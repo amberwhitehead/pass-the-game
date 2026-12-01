@@ -78,6 +78,15 @@ func _observatory() -> void:
 	_expect(_room.find_child("ObservatoryBoard", true, false) != null, "The sigil board is still there")
 	_expect(get_tree().get_nodes_in_group("code_rain").size() == 2, "Code falls on two panels only")
 	_expect(den.find_child("JackChair", true, false) != null, "It has the ship's chair")
+	var screen: Node3D = den.find_child("ConstructScreen", true, false)
+	var chair: Node3D = den.find_child("JackChair", true, false)
+	_expect(screen != null and screen.global_position.z > chair.global_position.z and absf(screen.global_position.x - chair.global_position.x) < 0.2,
+		"with a screen on the wall in front of it")
+	_expect(get_tree().get_nodes_in_group("vr_headset").size() >= 4, "and headsets about")
+	var door_side: Array = get_tree().get_nodes_in_group("code_rain").filter(func(n: Node3D) -> bool:
+		return n.global_position.z - chamber.global_position.z > 2.9 and (n as MeshInstance3D).mesh.size.y > 2.0)
+	_expect(door_side.size() == 1, "The big code panel is on the door wall, met on the way out")
+	_expect(get_tree().get_nodes_in_group("dj_bars").size() == 24, "The table front shows level bars")
 	var at := chamber.position
 	_expect(not _ray(at + Vector3(0, 1.0, 4.5), at + Vector3(0, 1.0, 0.8)), "Its doorway is clear")
 	var song := Song.compile(DenSong.all().den, Synth.RATE)

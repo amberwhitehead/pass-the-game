@@ -1,7 +1,7 @@
 extends Node3D
 ## 06 Observatory dressed as the inside of a salvaged ship: a great window into space, a
-## DJ's table with speakers that keeps the beat, and falling green code on two panels only
-## (the table's front and the wall by the door). The rest is observatory_ship.gd.
+## DJ's table with speakers that keeps the beat, and falling green code in two places only
+## (the table's laptop and the wall beside the door). The rest is observatory_ship.gd.
 ## Chamber space: the entrance is at +Z, the window at -Z. The dais is left alone.
 
 const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
@@ -52,22 +52,6 @@ void fragment() {
 	float band = exp(-pow((r.y - 0.18 - r.x * 0.35) * 4.0, 2.0));
 	colour += vec3(0.22, 0.20, 0.30) * band * cloud(r * 9.0);
 	colour += stars(r, 55.0, 0.90) + stars(r, 120.0, 0.88) * 0.6 + stars(r, 25.0, 0.975) * 1.4;
-	// A ringed giant, low on one side.
-	vec3 planet = normalize(vec3(-0.34, 0.10, -1.0));
-	vec3 right = normalize(cross(planet, vec3(0, 1, 0)));
-	vec3 up = cross(right, planet);
-	vec2 p = vec2(dot(d, right), dot(d, up)) / max(dot(d, planet), 0.2) / 0.17;
-	vec2 tilted = vec2(p.x * 0.94 + p.y * 0.34, p.y * 0.94 - p.x * 0.34);
-	float ring = length(vec2(tilted.x, tilted.y * 3.6));
-	float ringed = step(1.35, ring) * step(ring, 2.1) * (0.6 + 0.4 * sin(ring * 31.0));
-	float body = smoothstep(1.0, 0.98, length(p));
-	if (body > 0.0) {
-		vec3 n = vec3(p, sqrt(max(0.0, 1.0 - dot(p, p))));
-		float light = max(0.04, dot(n, normalize(vec3(0.7, 0.35, 0.55))));
-		float stripe = noise(vec3(tilted.y * 7.0 + noise(vec3(p * 3.0, 0.0)) * 1.2, 0.0, 0.0));
-		colour = mix(colour, mix(vec3(0.55, 0.30, 0.20), vec3(0.92, 0.72, 0.46), stripe) * light, body);
-	}
-	if (ringed > 0.0 && (tilted.y < 0.0 || body == 0.0)) colour = mix(colour, vec3(0.72, 0.62, 0.50), ringed * 0.75);
 	ALBEDO = colour;
 }
 """
@@ -116,6 +100,7 @@ var music: Node
 var controls: Array = []      ## The platters and mixer pads (dj_control.gd).
 var _table: Node3D
 var _pads: Array[StandardMaterial3D] = []
+var _bars: Array[MeshInstance3D] = []
 
 
 static func build(room: Node3D) -> Node3D:
@@ -253,14 +238,14 @@ func _window() -> void:
 	_box(WINDOW_AT + Vector3(0, -WINDOW.y / 2.0 - 0.18, 0.12), Vector3(WINDOW.x * 0.9, 0.07, 0.24), _metal)
 
 
-## The one big panel of code, on the wall to your right as you come in, and the plate
-## skin over the hall's wall by the doorway.
+## The one big panel of code, on the wall beside the door: it is met on the way out. Then
+## the plate skin over the hall's wall by the doorway.
 func _walls() -> void:
-	var at := Vector3(3.05, 2.05, 2.25)
-	_screen(at, Vector2(1.15, 2.7), Vector3(0, -PI / 2.0, 0), Vector2(15, 24), 6.0, 0.85)
+	var at := Vector3(2.34, 2.05, 2.99)
+	_screen(at, Vector2(1.15, 2.7), Vector3(0, PI, 0), Vector2(15, 24), 6.0, 0.85)
 	for edge: float in [-1.0, 1.0]:
-		_box(at + Vector3(-0.02, 0, edge * 0.62), Vector3(0.07, 2.86, 0.09), _metal)
-		_box(at + Vector3(-0.02, edge * 1.39, 0), Vector3(0.07, 0.09, 1.33), _metal)
+		_box(at + Vector3(edge * 0.62, 0, -0.02), Vector3(0.09, 2.86, 0.07), _metal)
+		_box(at + Vector3(0, edge * 1.39, -0.02), Vector3(1.33, 0.09, 0.07), _metal)
 	var skin := Ship.plate()
 	for side: float in [-1.0, 1.0]:
 		_box(Vector3(side * 2.34, 2.25, 3.045), Vector3(1.46, 4.5, 0.03), skin)
@@ -281,7 +266,12 @@ func _dj_table(at: Vector3) -> void:
 	_box(Vector3(0, 0.945, 0), Vector3(2.2, 0.05, 0.76), _metal, Vector3.ZERO, table)
 	# A strip of code and a line of light across the front.
 	_box(Vector3(0, 0.55, -0.34), Vector3(1.98, 0.58, 0.02), _metal, Vector3.ZERO, table)
-	_screen(Vector3(0, 0.55, -0.362), Vector2(1.9, 0.5), Vector3(0, PI, 0), Vector2(26, 6), 4.0, 1.0, table)
+	_box(Vector3(0, 0.55, -0.356), Vector3(1.9, 0.5, 0.012), _black, Vector3.ZERO, table)
+	for k in 24:
+		var bar := _box(Vector3(-0.874 + k * 0.076, 0.33, -0.368), Vector3(0.05, 1.0, 0.012),
+			_violet if k % 5 == 2 else _green, Vector3.ZERO, table)
+		bar.add_to_group("dj_bars")
+		_bars.append(bar)
 	_box(Vector3(0, 0.885, -0.34), Vector3(2.1, 0.025, 0.01), _violet, Vector3.ZERO, table)
 	for side: float in [-1.0, 1.0]:
 		var deck := Vector3(side * 0.66, 0.99, 0.0)
@@ -325,9 +315,7 @@ func _dj_table(at: Vector3) -> void:
 	# A laptop and the headphones.
 	_box(Vector3(-0.04, 1.075, 0.34), Vector3(0.5, 0.018, 0.2), _metal, Vector3.ZERO, table)
 	_box(Vector3(-0.04, 1.23, 0.46), Vector3(0.5, 0.3, 0.015), _metal, Vector3(0.18, 0, 0), table)
-	for k in 12:
-		_box(Vector3(-0.255 + k * 0.039, 1.17 + (k * 5 % 7) * 0.014, 0.449), Vector3(0.022, 0.04 + (k * 5 % 7) * 0.027, 0.004),
-			_violet if k % 3 == 0 else _green, Vector3(0.18, 0, 0), table)
+	_screen(Vector3(-0.04, 1.232, 0.448), Vector2(0.46, 0.27), Vector3(-0.18, PI, 0), Vector2(18, 9), 12.0, 1.0, table)
 	var band: Array = []
 	for i in 13:
 		var a := PI * i / 12.0
@@ -422,6 +410,14 @@ func _process(delta: float) -> void:
 		_records[i].rotate_y(-delta * 3.5 * (rate + rock))
 	for i in _pads.size():
 		_pads[i].emission_energy_multiplier = 1.8 if music.tracks[i] else 0.12
+	# The levels jump on the beat; each added track lifts them a little.
+	var lift: float = 0.55 + 0.11 * music.tracks.count(true)
+	for i in _bars.size():
+		var wave := absf(sin(_time * 5.3 + i * 1.7) * 0.6 + sin(_time * 2.1 + i * 0.55) * 0.4)
+		var level: float = 0.07 + (0.7 * wave * lift * (0.65 + thump * 0.65) if playing else 0.03 * (1.0 + (i * 7 % 5)))
+		level = minf(level, 0.44)
+		_bars[i].scale.y = level
+		_bars[i].position.y = 0.33 + level / 2.0
 	for cone in _cones:
 		cone.position.y = thump * 0.022
 	for lamp in _meters:

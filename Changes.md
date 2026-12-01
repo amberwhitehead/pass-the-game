@@ -740,3 +740,11 @@ Built with Claude Sonnet 5.5.
   and circuitry with every control on its rim, a sensor head on a ring round the
   cloud that can no longer pass into the table, a low-set segment display, and a
   green and pink palette. The old model file is kept.
+
+### Den adjustments
+
+- The window shows only the starfield.
+- The big code panel is on the wall beside the door, seen on the way out. On the DJ
+  table the code is now small on the laptop and the level bars are large on the front.
+- VR headsets by the chair and a wireframe screen on the wall it faces; the old tube
+  cluster moved back along the wall.

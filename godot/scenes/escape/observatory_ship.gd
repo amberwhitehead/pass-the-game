@@ -90,6 +90,28 @@ void fragment() {
 }
 """
 
+## A wireframe floor and sky rushing toward the viewer, with a slow targeting ring.
+const CONSTRUCT_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+float line(float v) { return 1.0 - smoothstep(0.0, fwidth(v) * 1.5, abs(fract(v) - 0.5) * -1.0 + 0.5); }
+void fragment() {
+	vec2 p = (UV - 0.5) * vec2(1.56, 1.0);
+	float h = abs(p.y) + 0.02;
+	float depth = 0.28 / h;
+	float grid = max(line(depth * 2.0 + TIME * 1.4), line(p.x * depth * 5.0));
+	float fade = smoothstep(0.03, 0.4, abs(p.y));
+	vec3 colour = vec3(0.004, 0.02, 0.03);
+	colour += mix(vec3(0.1, 0.85, 1.0), vec3(1.0, 0.3, 0.75), step(p.y, 0.0)) * grid * fade;
+	colour += vec3(0.9, 0.95, 1.0) * exp(-abs(p.y) * 90.0) * 0.8;
+	float r = length(p);
+	float ring = (1.0 - smoothstep(0.004, 0.01, abs(r - 0.16))) * step(0.25, fract(atan(p.y, p.x) * 0.9549 + TIME * 0.3));
+	colour += vec3(0.4, 1.0, 0.6) * ring;
+	colour *= 0.88 + 0.12 * sin(UV.y * 320.0);
+	ALBEDO = colour;
+}
+"""
+
 var _steel: StandardMaterial3D
 var _dark: StandardMaterial3D
 var _rust: StandardMaterial3D
@@ -138,6 +160,8 @@ func _assemble() -> void:
 	_looms()
 	_chair(Vector3(-2.3, 0, 1.45))
 	_tubes_on_arms()
+	_construct(Vector3(-2.3, 1.75, 2.99))
+	_headsets()
 	_lamps()
 	_extractor(Vector3(-2.96, 3.75, 1.5))
 
@@ -327,7 +351,8 @@ func _chair(at: Vector3) -> void:
 
 ## Salvaged tubes of every size, bracketed to a post beside the chair.
 func _tubes_on_arms() -> void:
-	var post := Vector3(-2.82, 0, 2.68)
+	var back := Vector3(0, 0, -2.15)
+	var post := Vector3(-2.88, 0, 2.68) + back
 	_rod([post, post + Vector3.UP * 2.3], 0.05, _dark)
 	# [position, size, yaw, kind, colour]
 	var screens := [
@@ -338,6 +363,7 @@ func _tubes_on_arms() -> void:
 	for i in screens.size():
 		var spec: Array = screens[i]
 		var size: Vector2 = spec[1]
+		spec[0] = (spec[0] as Vector3) + back
 		var set := Node3D.new()
 		set.position = spec[0]
 		set.rotation.y = spec[2]
@@ -360,6 +386,65 @@ func _tubes_on_arms() -> void:
 		view.position.z = 0.005
 		set.add_child(view)
 		_rod([Vector3(post.x, (spec[0] as Vector3).y - 0.05, post.z), (spec[0] as Vector3) + Vector3(-0.1, -0.04, 0)], 0.022, _steel, 6)
+
+
+## The screen the chair looks at: a wireframe world scrolling toward whoever is plugged in.
+func _construct(at: Vector3) -> void:
+	var shader := Shader.new()
+	shader.code = CONSTRUCT_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	var view := MeshInstance3D.new()
+	view.name = "ConstructScreen"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.25, 0.8)
+	view.mesh = quad
+	view.material_override = mat
+	view.position = at
+	view.rotation.y = PI
+	add_child(view)
+	for edge: float in [-1.0, 1.0]:
+		_box(at + Vector3(edge * 0.655, 0, -0.025), Vector3(0.07, 0.94, 0.07), _steel)
+		_box(at + Vector3(0, edge * 0.435, -0.025), Vector3(1.38, 0.07, 0.07), _steel)
+		_rod([at + Vector3(edge * 0.55, -0.47, -0.02), at + Vector3(edge * 0.6, -0.9, -0.03), at + Vector3(edge * 0.3, -1.7, -0.03)], 0.016, _rubber, 6)
+	_box(at + Vector3(0.52, -0.52, -0.03), Vector3(0.09, 0.05, 0.03), _amber)
+
+
+## A visor with its strap and lead. It faces local +Z.
+func _headset(at: Vector3, turn: Vector3, glow: Material) -> void:
+	var set := Node3D.new()
+	set.add_to_group("vr_headset")
+	set.position = at
+	set.rotation = turn
+	add_child(set)
+	_box(Vector3(0, 0, 0.055), Vector3(0.23, 0.11, 0.09), _dark, Vector3.ZERO, set)
+	_box(Vector3(0, 0, 0.103), Vector3(0.2, 0.075, 0.008), _steel, Vector3.ZERO, set)
+	_box(Vector3(0, 0.008, 0.109), Vector3(0.17, 0.018, 0.004), glow, Vector3.ZERO, set)
+	_box(Vector3(0, 0, 0.005), Vector3(0.2, 0.095, 0.025), _leather, Vector3.ZERO, set)
+	var strap: Array = []
+	for i in 13:
+		var a := PI * i / 12.0
+		strap.append(Vector3(cos(a) * 0.115, 0, 0.03 - sin(a) * 0.17))
+	_rod(strap, 0.014, _rubber, 6, set)
+	_rod([Vector3(0, 0.055, 0.05), Vector3(0, 0.085, -0.03), Vector3(0, 0.03, -0.14)], 0.011, _rubber, 6, set)
+	for side: float in [-1.0, 1.0]:
+		_disc(Vector3(side * 0.118, 0, -0.03), 0.04, 0.03, _copper, Vector3.RIGHT, set)
+
+
+func _headsets() -> void:
+	var cyan := _flat(Color(0.25, 0.9, 1.0), 2.0)
+	var green := _flat(Color(0.3, 1.0, 0.5), 2.0)
+	# One left on the seat, two on pegs on the wall beside the chair.
+	_headset(Vector3(-2.3, 0.70, 1.78), Vector3(-0.2, 0.5, 0), cyan)
+	for spec: Array in [[1.05, green], [1.75, cyan]]:
+		var at := Vector3(-2.9, 1.55, spec[0])
+		_rod([Vector3(-3.06, 1.64, at.z), Vector3(-2.92, 1.64, at.z), Vector3(-2.9, 1.6, at.z)], 0.016, _steel, 6)
+		_headset(at, Vector3(0.15, PI / 2.0, 0), spec[1])
+		_rod([at + Vector3(0, -0.02, 0.12), at + Vector3(-0.05, -0.5, 0.16), at + Vector3(-0.1, -1.0, 0.05), Vector3(-2.7, 0.55, 1.2)], 0.009, _rubber, 6)
+	# A crate of spares.
+	_box(Vector3(-2.83, 0.18, 2.55), Vector3(0.42, 0.36, 0.5), _olive)
+	_headset(Vector3(-2.82, 0.42, 2.46), Vector3(0, 2.3, 0.1), green)
+	_headset(Vector3(-2.84, 0.42, 2.68), Vector3(-0.1, 0.9, -0.15), _amber)
 
 
 ## Work lamps in wire cages, and one red one that is probably fine.
