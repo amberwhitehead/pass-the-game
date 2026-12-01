@@ -9,6 +9,7 @@ const Door := preload("res://scenes/escape/escape_door.gd")
 const BrothersRoom := preload("res://scenes/escape/brothers_room.gd")
 const ObservatoryBoard := preload("res://scenes/escape/observatory_board.gd")
 const CalendarAtrium := preload("res://scenes/escape/calendar_atrium.gd")
+const WorkshopComputers := preload("res://scenes/escape/workshop_computers.gd")
 const HEIGHT := 5.5
 const ROOM_HALF := 3.2
 const OPENING_HALF := 1.6
@@ -116,6 +117,10 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 			inward = Vector3.LEFT
 			yaw = -PI / 2.0
 	var tangent := Vector3(inward.z, 0, -inward.x)
+	# 04 Workshop is a painted 1950s machine room.
+	var machines: bool = spec.id == "challenge1"
+	if machines:
+		wall = WorkshopComputers.paint()
 	# Three full walls; the fourth is the already-split main-room wall.
 	for side: float in [-1.0, 1.0]:
 		var side_wall := tangent * side * ROOM_HALF + Vector3.UP * 2.25
@@ -125,6 +130,8 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	Geometry.box(room, -inward * ROOM_HALF + Vector3.UP * 2.25, back_size, wall, true)
 	if atrium:
 		CalendarAtrium.build(room, wall)
+	elif machines:
+		WorkshopComputers.build(room)
 	else:
 		# A single inset accent panel anchors each chamber's station.
 		var back_panel := Geometry.box(room, -inward * 3.05 + Vector3.UP * 2.1,
@@ -135,9 +142,12 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 		rear_strip.rotation.y = yaw
 	# The calendar's painted stone needs warm light to read true.
 	var glow := Color(1.0, 0.88, 0.70) if atrium else accent.lightened(0.4)
+	if machines:
+		glow = Color(1.0, 0.94, 0.84)
 	Geometry.lamp(room, Vector3(0, 3.9, 0), glow, 5.6, 1.25)
 	if not atrium:
-		var light_panel := Geometry.box(room, Vector3(0, 4.47, 0), Vector3(2.2, 0.04, 0.55), strip)
+		var tube := Geometry.material(Color(1.0, 0.95, 0.84), 0.0, 1.3) if machines else strip
+		var light_panel := Geometry.box(room, Vector3(0, 4.47, 0), Vector3(2.2, 0.04, 0.55), tube)
 		light_panel.rotation.y = yaw
 	var entry := inward * ROOM_HALF
 	var frame := Node3D.new()

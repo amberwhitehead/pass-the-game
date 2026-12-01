@@ -1,0 +1,76 @@
+extends "res://tests/test_suite.gd"
+## The dressed chambers: 05 Calendar's wheel and open atrium, and 04 Workshop's machine
+## room, whose racks are solid and whose doorway, portal ring and platform stay as they were.
+## Run: python3 tools/run_tests.py hall_dressing
+
+const ROOM := "res://scenes/room/room.tscn"
+var _checks := 0
+var _failures := 0
+var _room: Node3D
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var game := root.get_node("Game")
+	game.flags.clear()
+	game.completed_minigames.clear()
+	_room = load(ROOM).instantiate()
+	root.add_child(_room)
+	current_scene = _room
+	for i in 5:
+		await physics_frame
+	_calendar()
+	_workshop()
+	_room.queue_free()
+	await process_frame
+	print("Hall dressing: %d checks, %d failures" % [_checks, _failures])
+	quit(0 if _failures == 0 else 1)
+
+
+func _calendar() -> void:
+	var chamber: Node3D = _room.find_child("Challenge2Chamber", true, false)
+	var atrium: Node3D = chamber.get_node_or_null("CalendarAtrium")
+	_expect(atrium != null, "The Calendar room has its atrium")
+	var wheel: Node3D = atrium.get_node_or_null("MayaCalendar")
+	_expect(wheel != null and wheel.position.z > 2.9, "The calendar hangs on the back wall")
+	var highest := 0.0
+	var lids := 0
+	for view: MeshInstance3D in chamber.find_children("*", "MeshInstance3D", true, false):
+		var box: AABB = chamber.global_transform.affine_inverse() * view.global_transform * view.get_aabb()
+		highest = maxf(highest, box.end.y)
+		if box.size.x > 6.0 and box.size.z > 6.0 and box.position.y > 3.0 and box.position.y < 11.0:
+			lids += 1
+	_expect(highest > 11.0 and lids == 0, "Nothing closes the chamber below the atrium's roof")
+
+
+func _workshop() -> void:
+	var chamber: Node3D = _room.find_child("Challenge1Chamber", true, false)
+	var machines: Node3D = chamber.get_node_or_null("MachineRoom")
+	_expect(machines != null and machines.get_node_or_null("Carpet") != null, "The Workshop is a carpeted machine room")
+	_expect(get_tree().get_nodes_in_group("workshop_crt").size() >= 2, "It has CRT screens")
+	var cord: MeshInstance3D = machines.get_node("ExtensionCord")
+	var run := cord.get_aabb()
+	_expect(run.end.x > 2.9 and run.position.z < -4.0, "The cord runs from the east wall out into the hall")
+	var station: Node3D = _room.get_node("Challenge1")
+	var at := station.global_position
+	_expect(at.is_equal_approx(chamber.position + Vector3(0, 0, 0.9)) and station.get_node_or_null("PortalRing") != null
+		and station.get_node_or_null("Platform") != null, "The portal ring and platform are where they were")
+	var centre := chamber.position + Vector3(0, 1.0, 0)
+	_expect(not _ray(centre + Vector3(0, 0, -4.5), centre + Vector3(0, 0, -0.6)), "The doorway is clear")
+	_expect(_ray(centre + Vector3(0, 0, -0.75), centre + Vector3(3.0, 0, -0.75)), "The east racks are solid")
+	_expect(_ray(centre + Vector3(0, 0, -1.5), centre + Vector3(-3.0, 0, -1.5)), "The west racks are solid")
+
+
+func _ray(from: Vector3, to: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	return not _room.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func _expect(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+		printerr("FAIL: %s" % what)

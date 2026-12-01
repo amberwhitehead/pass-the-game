@@ -641,3 +641,14 @@ Built with Claude Sonnet 5.5.
 - The chamber's ceiling is gone, opening into a two-gallery atrium with upright
   frosted windows, hanging vines, planters and lanterns, under a solid roof
   (`scenes/escape/calendar_atrium.gd`).
+
+### The Workshop as a 1950s machine room
+
+- 04 Workshop is painted industrial blue and lined with computer racks and desk
+  consoles: blinking lamps, switches, buttons, meters, glowing vacuum tubes, patch
+  cables, turning tape reels and round CRTs (`scenes/escape/workshop_computers.gd`).
+- A short-pile mid-century carpet of boomerangs and starbursts, drawn by a shader
+  (`scenes/escape/workshop_carpet.gd`).
+- Wall sockets, with an orange extension cord from the east wall out into the main
+  hall. The portal ring and platform are unchanged.
+- `hall_dressing_test` covers both new rooms.
