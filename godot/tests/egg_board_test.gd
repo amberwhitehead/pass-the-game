@@ -106,7 +106,7 @@ func _assets() -> void:
 	var mapped: Array = []
 	for entry: Dictionary in Board.STAGES:
 		mapped.append(entry.piece)
-	_expect(mapped.size() == 6 and "phone" not in mapped, "Six stage pieces are mapped, apart from the phone")
+	_expect(mapped.size() == 7 and "phone" not in mapped, "Seven stage pieces are mapped, apart from the phone")
 	var plan: Node3D = Board.new()
 	root.add_child(plan)
 	var Architecture := preload("res://scenes/escape/hub_architecture.gd")

@@ -1,9 +1,10 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scenes/room/room.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/room/brothers_station.gd" id="s_cards_station"]
 [ext_resource type="Script" path="res://scenes/room/workshop_station.gd" id="s_workshop_station"]
 [ext_resource type="Script" path="res://scenes/escape/calendar_station.gd" id="s_calendar_station"]
+[ext_resource type="Script" path="res://scenes/escape/pachinko_station.gd" id="s_pachinko_station"]
 [ext_resource type="PackedScene" path="res://scenes/room/player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/room/npc.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/room/prop.tscn" id="4"]
@@ -121,9 +122,11 @@ color = Color(0.4, 1, 0.5, 1)
 shape = 2
 
 [node name="Challenge7" parent="." instance=ExtResource("4")]
-prompt = "Examine"
-label_text = "Seventh room · coming soon"
-color = Color(0.55, 0.7, 0.95, 1)
+script = ExtResource("s_pachinko_station")
+prompt = "Play the Garden Engine"
+minigame_id = "pachinko"
+label_text = "The Garden Engine"
+color = Color(0.5, 1, 0.7, 1)
 shape = 2
 
 [node name="Challenge8" parent="." instance=ExtResource("4")]

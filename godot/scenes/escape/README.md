@@ -4,8 +4,9 @@ The main room now hosts the optical connector puzzle. The existing station games
 and their NPCs occupy six small square chambers with real walkable doorways.
 Egypt (01) starts open; its first win reveals two portable prisms. Completing the
 beam route opens Roman Flow (02). Little Brother (03) remains accessible; the
-Workshop, Calendar and Observatory are games of their own, and rooms 07 and 08 keep
-placeholder stations. The hall is 29 m long with eight chambers (`ROOM_SPECS`).
+Workshop, Calendar and Observatory are games of their own, room 07 hosts the Garden
+Engine and room 08 keeps its placeholder station. The hall is 29 m long with eight
+chambers (`ROOM_SPECS`).
 
 ## Playing
 
@@ -93,7 +94,9 @@ Everything below dresses the hall or populates it; none of it is part of the opt
 - Creatures and charging: `jellyfish.gd` (flock), `jelly_panel.gd` (BLOOPS), `sugar.gd`
   and `sugar_cube.gd`, `calendar_station.gd`.
 - Rooms: `workshop_computers.gd`, `calendar_atrium.gd`, `egypt_quarters.gd`,
-  `observatory_den.gd` (+ `_ship`, `_music`, `_song`, `dj_control.gd`).
+  `observatory_den.gd` (+ `_ship`, `_music`, `_song`, `dj_control.gd`), and bay
+  seven's `pachinko_station.gd` / `pachinko_parlour.gd` (the [Garden
+  Engine](../minigames/pachinko/pachinko_model.gd) pachinko board).
 - Break room: `secret_room.gd`, `break_coffee.gd`, `mug.gd`, `break_cameras.gd`,
   `egg_board.gd`, `arcade_cabinet.gd`.
 

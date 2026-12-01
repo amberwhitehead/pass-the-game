@@ -23,6 +23,7 @@ const REGISTRY := {
 	"observatory": {"title": "The Observatory's Aetheric Foundry", "scene": "res://minigames/observatory/observatory.tscn",
 		"trophy": "res://minigames/observatory/observatory_trophy.gd"},
 	"calendar": {"title": "The Count of Days", "scene": "res://minigames/calendar/calendar.tscn"},
+	"pachinko": {"title": "The Garden Engine", "scene": "res://minigames/pachinko/pachinko.tscn"},
 	# The secret room's arcade cabinet: never won, so it adds no progress.
 	"arcade": {"title": "CHRONO RAIDER", "scene": "res://minigames/arcade/arcade.tscn"},
 }

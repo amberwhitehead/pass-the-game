@@ -18,7 +18,7 @@ const CARDS := {
 	"Challenge4": ["egypt", "FOR THE ADVISOR'S EYES"],
 	"Challenge5": ["roman", "TURN NOTHING YOU CANNOT TURN BACK"],
 	"Challenge6": ["future_north", "SIGIL PRESS  ·  KEEP HANDS CLEAR"],
-	"Challenge7": ["seventh", "NOTHING INSTALLED  ·  PARDON OUR DUST"],
+	"Challenge7": ["seventh", "THE GARDEN GROWS ITS OWN BOARD"],
 	"Challenge8": ["eighth", "ON LOAN FROM FURTHER AWAY"],
 }
 const CRYSTAL := preload("res://shaders/crystal.gdshader")

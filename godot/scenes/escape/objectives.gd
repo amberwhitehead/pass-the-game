@@ -19,6 +19,7 @@ const AFTER_BEAM := {
 	"workshop": ["04  /  Workshop", "The Engineer's ideas are still under construction."],
 	"calendar": ["05  /  Calendar", "Feed the engine sugar, then count the days."],
 	"observatory": ["06  /  Observatory", "The sigils wait in the Observatory."],
+	"pachinko": ["07  /  The Garden Engine", "The bay seven machine grows its own board."],
 }
 
 
