@@ -852,3 +852,8 @@ Built with Claude Sonnet 5.5.
   travellers at a time come out of the seventh room, sit with paperwork, coffee, tea
   or something luminous, and leave. Carried mugs are plain or patterned.
 - The aliens' walking code is shared with them (`walker.gd`).
+
+### The aliens' meeting
+
+- The aliens start in a ring in their room, facing each other, and walk away one by
+  one.

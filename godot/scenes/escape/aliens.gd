@@ -17,6 +17,11 @@ const HALL := [Vector3(-9.5, 0, 3.2), Vector3(-6.5, 0, 3.4), Vector3(-3.0, 0, 3.
 ## Inside the room, about its middle; the last is the doorway, just outside.
 const INSIDE := [Vector3(-2.0, 0, -1.0), Vector3(2.0, 0, -1.0), Vector3(-2.0, 0, 1.6), Vector3(2.0, 0, 1.6), Vector3(0.0, 0, -1.6)]
 const DOOR := Vector3(0, 0, -4.2)
+## The meeting they are just finishing when the hall opens: a ring, all facing in.
+const MEETING := Vector3(0, 0, -1.55)
+const RING := 0.68
+const FIRST_AWAY := 5.0       ## Seconds before the first walks off...
+const NEXT_AWAY := 3.5        ## ...and between the others.
 
 var aliens: Array = []
 var spots: Array[Vector3] = []   ## The room's spots first, then the doorway, then the hall.
@@ -52,9 +57,10 @@ func _ready() -> void:
 			"We are six so that one of us is always home.", "Your jellies are lovely. Ours bite.",
 			"We came for the cards and stayed for the plumbing.", "Is it Tuesday? We only travel to Tuesdays.",
 			"Mind the cord. It tickles."][i]])
-		alien.position = spots[i % INSIDE.size()] + (Vector3(0.55, 0, 0.4) if i >= INSIDE.size() else Vector3.ZERO)
-		alien.rotation.y = PI
-		alien.rest = 0.0 if i == 0 else 6.0 + i * 5.0
+		var angle := TAU * i / NAMES.size()
+		alien.position = _centre + MEETING + Vector3(sin(angle), 0, cos(angle)) * RING
+		alien.rotation.y = angle + PI  # facing the middle
+		alien.rest = FIRST_AWAY + i * NEXT_AWAY
 		alien.player = _player
 		add_child(alien)
 		aliens.append(alien)

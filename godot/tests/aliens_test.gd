@@ -30,6 +30,18 @@ func _run() -> void:
 	for mesh: MeshInstance3D in alien.find_children("*", "MeshInstance3D", true, false):
 		tall = maxf(tall, (mesh.global_transform * mesh.get_aabb()).end.y)
 	_expect(tall > 0.75 and tall < 1.15, "Half the height of everyone else (%.2f m)" % tall)
+	# They open in a meeting: a ring, facing in, breaking up one at a time.
+	var middle: Vector3 = _room.architecture.rooms.eighth + crew.MEETING
+	var facing := 0
+	for a: Node3D in crew.aliens:
+		var to := (middle - a.position).normalized()
+		facing += int(a.global_basis.z.dot(to) > 0.97 and a.position.distance_to(middle) < 0.8)
+	_expect(facing == 6, "All six stand in a ring facing each other (%d)" % facing)
+	var waits: Array = crew.aliens.map(func(a: Node3D) -> float: return a.rest)
+	var apart := 100.0
+	for i in 5:
+		apart = minf(apart, waits[i + 1] - waits[i])
+	_expect(waits[0] > 2.0 and apart > 2.0, "and leave one by one")
 	var reachable := 0
 	for i in range(crew.home_count + 1, crew.spots.size()):
 		reachable += int(crew.route(alien.position, i).size() > 1)
