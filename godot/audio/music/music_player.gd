@@ -24,6 +24,14 @@ var paused := false:
 		if _player:
 			_player.stream_paused = v
 var frames_pushed := 0           ## For checks: samples generated so far.
+## Channel index -> how loud (1 as written, 0 muted), for mixing a song live.
+var channel_gains: Dictionary = {}
+## Playback rate: faster or slower, pitch and all, like a turntable.
+var speed := 1.0:
+	set(v):
+		speed = v
+		if _player:
+			_player.pitch_scale = v
 
 var _player: AudioStreamPlayer
 var _playback: AudioStreamGeneratorPlayback
@@ -43,6 +51,7 @@ func _ready() -> void:
 	# generator; ask for stream mixing for this player only.
 	_player.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(_player)
+	_player.pitch_scale = speed
 	_player.play()
 	_player.stream_paused = paused
 	_playback = _player.get_stream_playback()
@@ -72,6 +81,20 @@ func play(id: String, fade := 0.6) -> void:
 		s.fade_to(1.0, fade * 0.5)
 	_synths.append([id, s])
 	current = id
+	_apply_gains()
+
+
+func set_channel_gain(channel: int, gain: float) -> void:
+	channel_gains[channel] = gain
+	_apply_gains()
+
+
+func _apply_gains() -> void:
+	for pair in _synths:
+		var voices: Array = pair[1]._voices
+		for channel: int in channel_gains:
+			if channel < voices.size():
+				voices[channel].volume = float(pair[1].song.channels[channel].volume) * float(channel_gains[channel])
 
 
 func stop(fade := 0.6) -> void:

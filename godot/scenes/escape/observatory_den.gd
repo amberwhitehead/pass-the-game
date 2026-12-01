@@ -8,6 +8,7 @@ const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 const Music := preload("res://scenes/escape/observatory_music.gd")
 const Song := preload("res://scenes/escape/observatory_song.gd")
 const Ship := preload("res://scenes/escape/observatory_ship.gd")
+const DjControl := preload("res://scenes/escape/dj_control.gd")
 const WINDOW := Vector2(4.7, 2.9)
 const WINDOW_AT := Vector3(0, 2.4, -3.03)
 
@@ -112,6 +113,9 @@ var _cones: Array[Node3D] = []
 var _meters: Array[MeshInstance3D] = []
 var _time := 0.0
 var music: Node
+var controls: Array = []      ## The platters and mixer pads (dj_control.gd).
+var _table: Node3D
+var _pads: Array[StandardMaterial3D] = []
 
 
 static func build(room: Node3D) -> Node3D:
@@ -140,6 +144,7 @@ func _assemble(room: Node3D) -> void:
 	music = Music.new()
 	music.name = "ObservatoryMusic"
 	room.add_child(music)
+	_wire_table()
 
 
 func _flat(colour: Color, glow := 0.0, metal := 0.0) -> StandardMaterial3D:
@@ -271,6 +276,7 @@ func _dj_table(at: Vector3) -> void:
 	table.position = at
 	table.rotation.y = PI / 2.0
 	add_child(table)
+	_table = table
 	_box(Vector3(0, 0.46, 0), Vector3(2.1, 0.92, 0.66), _black, Vector3.ZERO, table)
 	_box(Vector3(0, 0.945, 0), Vector3(2.2, 0.05, 0.76), _metal, Vector3.ZERO, table)
 	# A strip of code and a line of light across the front.
@@ -310,8 +316,6 @@ func _dj_table(at: Vector3) -> void:
 		var x := -0.18 + column * 0.12
 		for row in 3:
 			_cylinder(Vector3(x, 1.075, 0.02 + row * 0.085), 0.018, 0.022, 0.035, _chrome, table)
-		_box(Vector3(x, 1.058, -0.15), Vector3(0.008, 0.004, 0.17), _metal, Vector3.ZERO, table)
-		_box(Vector3(x, 1.072, -0.2 + 0.035 * column), Vector3(0.038, 0.025, 0.018), _white, Vector3.ZERO, table)
 	for side: float in [-1.0, 1.0]:
 		for step in 8:
 			var lamp := _box(Vector3(side * 0.235, 1.06, -0.12 + step * 0.045), Vector3(0.025, 0.012, 0.03),
@@ -331,7 +335,7 @@ func _dj_table(at: Vector3) -> void:
 	_rod(band, 0.016, _black, table)
 	for end: float in [-0.13, 0.13]:
 		_cylinder(Vector3(0.9 + end, 1.02, 0.27), 0.06, 0.06, 0.055, _violet, table).rotation.z = PI / 2.0
-	_solid(at + Vector3(0, 0.55, 0), Vector3(0.8, 1.1, 2.2))
+	_solid(at + Vector3(0, 0.48, 0), Vector3(0.8, 0.96, 2.2))
 
 
 ## A stack with two cones that thump on the beat, turned in toward the room.
@@ -375,14 +379,49 @@ func _cables() -> void:
 		_rod(run, 0.018, rubber)
 
 
+## The left platter wobbles the time, the right one sets the tempo, and four pads on the
+## mixer add or drop an extra track. (The table faces -Z, so its +X is the player's left.)
+func _wire_table() -> void:
+	_control("WobblePlatter", _records[1], Vector3(0.56, 0.09, 0.56),
+		func() -> bool: return music.change_wobble(1), func() -> bool: return music.change_wobble(-1),
+		func() -> Array: return ["Wobble more (%s)" % ["off", "a little", "more", "lots"][music.wobble], "Wobble less"])
+	_control("TempoPlatter", _records[0], Vector3(0.56, 0.09, 0.56),
+		func() -> bool: return music.change_tempo(1), func() -> bool: return music.change_tempo(-1),
+		func() -> Array: return ["Speed up (%d bpm)" % music.bpm(), "Slow down"])
+	var colours := [Color(1.0, 0.6, 0.15), Color(0.2, 0.85, 1.0), Color(1.0, 0.3, 0.5), Color(0.5, 1.0, 0.35)]
+	for i in Song.EXTRAS.size():
+		var mat := _flat(colours[i], 0.12)
+		_pads.append(mat)
+		var pad := _box(Vector3(0.18 - i * 0.12, 1.07, -0.19), Vector3(0.085, 0.03, 0.12), mat, Vector3.ZERO, _table)
+		var word: String = Song.EXTRAS[i]
+		_control("Pad%d" % i, pad, Vector3(0.11, 0.08, 0.15),
+			func() -> bool: return music.toggle_track(i), Callable(),
+			func() -> Array: return [("Drop the %s" if music.tracks[i] else "Add the %s") % word, ""])
+
+
+func _control(label: String, shown: Node3D, size: Vector3, press: Callable, second: Callable, words: Callable) -> void:
+	var control := DjControl.new()
+	control.name = label
+	control.position = _table.transform * (shown.position + Vector3(0, 0.03, 0))
+	control.rotation = _table.rotation
+	control.configure(size, shown, press, second, words)
+	add_child(control)
+	controls.append(control)
+
+
 func _process(delta: float) -> void:
-	_time += delta
+	_time += delta * music.tempo()
 	var playing: bool = music != null and music.is_playing()
 	var tempo: float = Song.all().den.tempo
 	var beat := fposmod(_time * tempo / 60.0, 1.0)
 	var thump := exp(-beat * 7.0) if playing else 0.0
-	for record in _records:
-		record.rotate_y(-delta * 3.5)
+	for i in _records.size():
+		# The left platter rocks with the wobble; both turn at the tempo.
+		var rate: float = music.speed_now() if i == 1 else music.tempo()
+		var rock: float = (music.speed_now() / music.tempo() - 1.0) * 40.0 if i == 1 else 0.0
+		_records[i].rotate_y(-delta * 3.5 * (rate + rock))
+	for i in _pads.size():
+		_pads[i].emission_energy_multiplier = 1.8 if music.tracks[i] else 0.12
 	for cone in _cones:
 		cone.position.y = thump * 0.022
 	for lamp in _meters:

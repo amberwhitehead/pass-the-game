@@ -725,3 +725,10 @@ Built with Claude Sonnet 5.5.
   button that opens a full explanation (`observatory_help.gd`).
 - Forged sigils appear on a wall behind the press (`observatory_sigils.gd`), and the
   last one is shown before the game closes.
+
+### Hands on the DJ table
+
+- The left platter wobbles the music back and forth in time, the right one changes the
+  tempo (104 to 140 bpm, pitch with it), and four lit pads add or drop a shaker,
+  arpeggio, toms and stabs (`scenes/escape/dj_control.gd`). The second button goes the
+  other way on the platters.

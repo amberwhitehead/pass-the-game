@@ -96,6 +96,7 @@ func _observatory() -> void:
 		await physics_frame
 	await process_frame
 	_expect(music.is_playing(), "Walking in starts the track")
+	await _dj(den, music)
 	player.global_position = Vector3(0, 0, 0)
 	for i in 10:
 		await physics_frame
@@ -103,6 +104,53 @@ func _observatory() -> void:
 	_expect(not music.is_playing(), "Walking out stops it")
 	await create_timer(2.0).timeout
 	_expect(music.music == null, "and the player is put away")
+
+
+## The table changes the music: tempo within limits, a wobble, and extra tracks.
+func _dj(den: Node3D, music: Node) -> void:
+	var player: Node3D = _room.get_node("Player")
+	var tempo: Node = den.get_node("TempoPlatter")
+	var wobble: Node = den.get_node("WobblePlatter")
+	var pad: Node = den.get_node("Pad1")
+	var voice: int = DenSong.FIRST_EXTRA + 1
+	await process_frame
+	var synth: Object = music.music._synths[0][1]
+	_expect(synth._voices.size() == 10 and synth._voices[voice].volume == 0.0, "The extra tracks start silent")
+	pad.interact(player)
+	await process_frame
+	await process_frame
+	_expect(synth._voices[voice].volume > 0.0 and pad.prompt == "Drop the arpeggio", "A pad adds its track")
+	pad.interact(player)
+	await process_frame
+	await process_frame
+	_expect(synth._voices[voice].volume == 0.0, "and takes it away again")
+	for i in 10:
+		tempo.interact(player)
+	_expect(music.bpm() == 140 and tempo.prompt == "Speed up (140 bpm)", "The tempo stops at its limit (%d)" % music.bpm())
+	for i in 10:
+		tempo.secondary(player)
+	_expect(music.bpm() == 104, "and at the slow end (%d)" % music.bpm())
+	await process_frame
+	_expect(is_equal_approx(music.music._player.pitch_scale, music.tempo()), "The record plays at that speed")
+	wobble.interact(player)
+	wobble.interact(player)
+	var low := 10.0
+	var high := 0.0
+	for i in 90:
+		await process_frame
+		low = minf(low, music.music._player.pitch_scale)
+		high = maxf(high, music.music._player.pitch_scale)
+	_expect(high - low > 0.05, "The wobble pushes the time back and forth (%.3f)" % (high - low))
+	# Every control can be put under the crosshair from in front of the table.
+	for control: Node3D in den.controls:
+		var eye: Vector3 = control.global_position + Vector3(-1.0, 0.65, 0)
+		var query := PhysicsRayQueryParameters3D.create(eye, eye + (control.global_position - eye) * 1.2)
+		query.collide_with_areas = true
+		var hit: Dictionary = _room.get_world_3d().direct_space_state.intersect_ray(query)
+		_expect(not hit.is_empty() and hit.collider == control, "%s can be aimed at" % control.name)
+	for i in 10:
+		tempo.interact(player)
+		wobble.secondary(player)
 
 
 func _egypt() -> void:
