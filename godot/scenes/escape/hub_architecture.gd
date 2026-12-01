@@ -159,7 +159,7 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	Geometry.box(frame, Vector3(0, 3.58, 0.225), Vector3(2.95, 0.045, 0.035), strip)
 	var titles: Dictionary = {"egypt": "Egypt Fractal", "future_north": "Observatory", "challenge1": "Workshop", "challenge2": "Calendar", "cards": "The Brothers", "roman": "Roman Flow"}
 	var subtitles: Dictionary = {"egypt": "LIGHT / FORM / PATTERN", "future_north": "BEYOND THE KNOWN", "challenge1": "IDEAS UNDER CONSTRUCTION", "challenge2": "THE SHAPE OF TIME", "cards": "A GAME OF SMALL WAGERS", "roman": "ORDER THROUGH FLOW"}
-	Sign.doorway(frame, String(spec.title).left(2), titles[spec.id], subtitles[spec.id], Vector3(0, 4.12, .22), accent)
+	Sign.doorway(frame, String(spec.title).left(2).to_int(), titles[spec.id], subtitles[spec.id], Vector3(0, 4.12, .22), accent)
 	Geometry.box(frame, Vector3(0, 0.014, 0), Vector3(2.8, 0.015, 0.18), strip)
 	for side in [-1.0, 1.0]:
 		Geometry.box(frame, Vector3(side * 1.72, 1.75, -.06), Vector3(.10, 3.48, .12), mats.frame)

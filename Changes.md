@@ -666,3 +666,8 @@ Built with Claude Sonnet 5.5.
   more neutral ambient light (this also brightens the side rooms and courtyard a
   little). The per-object light limit is raised to 16.
 - The refraction emitter is in the same place, now hung from a beam.
+
+### Pips on the doors
+
+- The chamber signs show one to six dots, laid out like a die, instead of numerals
+  (`ui/world_sign.gd`).

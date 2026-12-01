@@ -43,4 +43,4 @@ static func _entry(room: Node3D) -> void:
 	Craft.box(entry, "BrassThreshold", Vector3(2.75, .016, .34), Vector3(0, .01, 0), brass, .004)
 	for step in 3:
 		Craft.box(entry, "ThresholdGroove", Vector3(2.65, .005, .012), Vector3(0, .021, -.12 + step * .12), dark, .001)
-	Sign.doorway(entry, "03", "The Brothers", "A GAME OF SMALL WAGERS", Vector3(0, 4.12, .22), Sign.GOLD)
+	Sign.doorway(entry, 3, "The Brothers", "A GAME OF SMALL WAGERS", Vector3(0, 4.12, .22), Sign.GOLD)

@@ -23,12 +23,27 @@ func _run() -> void:
 	for i in 5:
 		await physics_frame
 	_hall()
+	_door_signs()
 	_calendar()
 	_workshop()
 	_room.queue_free()
 	await process_frame
 	print("Hall dressing: %d checks, %d failures" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
+
+
+## Every chamber's door wears its number as dots.
+func _door_signs() -> void:
+	var counts: Array[int] = []
+	for chamber: Node in _room.find_children("*Chamber", "Node3D", true, false):
+		var found := chamber.find_children("*", "MeshInstance3D", true, false).filter(
+			func(view: Node) -> bool: return view.is_in_group("door_pip")).size()
+		if found:
+			counts.append(found)
+		for label: Label3D in chamber.find_children("*", "Label3D", true, false):
+			_expect(not label.text.strip_edges().is_valid_int(), "No numerals on a door sign (%s)" % label.text)
+	counts.sort()
+	_expect(counts == [1, 2, 3, 4, 5, 6], "Six doors show one to six pips (%s)" % str(counts))
 
 
 ## The light court is all overhead, and the refraction emitter hasn't moved.
