@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scenes/room/brothers_station.gd" id="s_cards_station"]
 [ext_resource type="Script" path="res://scenes/room/workshop_station.gd" id="s_workshop_station"]
 [ext_resource type="Script" path="res://scenes/escape/calendar_station.gd" id="s_calendar_station"]
-[ext_resource type="Script" path="res://scenes/escape/pachinko_station.gd" id="s_pachinko_station"]
+[ext_resource type="Script" path="res://scenes/escape/pea_station.gd" id="s_pea_station"]
 [ext_resource type="PackedScene" path="res://scenes/room/player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/room/npc.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/room/prop.tscn" id="4"]
@@ -123,10 +123,10 @@ color = Color(0.4, 1, 0.5, 1)
 shape = 2
 
 [node name="Challenge7" parent="." instance=ExtResource("4")]
-script = ExtResource("s_pachinko_station")
-prompt = "Play Mendel's Pea Garden"
-minigame_id = "pachinko"
-label_text = "Mendel's Pea Garden"
+script = ExtResource("s_pea_station")
+prompt = "Open the pea studbook"
+minigame_id = "peas"
+label_text = "The Pea Studbook"
 color = Color(0.5, 1, 0.7, 1)
 shape = 2
 
@@ -138,8 +138,8 @@ shape = 3
 
 [node name="BrotherGregor" parent="." instance=ExtResource("3")]
 npc_name = "Brother Gregor"
-lines = Array[String](["Ah. A visitor in the pea beds. I am Brother Gregor, and these are my congregations: round, wrinkled, tall and short.", "The plant chooses its traits, not the gardener. We only count what it chooses.", "Seven traits, thousands of peas. The machine grows the vines; you decide where the pea falls."])
-lines_repeat = Array[String](["The same pea in the same soil grows the same tendril. Nobody believes it. I keep counting.", "Dominant or recessive. If you cannot tell them apart, count more peas.", "The golden mother pod at the centre of the floor is the goal. A pea that reaches it is true-breeding."])
+lines = Array[String](["Ah. A visitor. I am Brother Gregor, keeper of the pea studbook. Three specimens are still missing.", "Choose two parents; every child is one corner of the square. There is no luck in it, only counts.", "The card on the bench asks for the Wink, the Lantern, and the Warlord. Bring me their children."])
+lines_repeat = Array[String](["Dominant is loud; recessive hides. The pod shows all four corners. Read them.", "If the bed goes sour, take fresh stock. Even I start again in spring.", "A round pea is not a personality. A spiked, glowing warlord — that is a personality."])
 model = ExtResource("m_mali_scholar")
 
 [node name="MetricA" parent="." instance=ExtResource("3")]

@@ -238,7 +238,7 @@ func _objective_place(place: String) -> Variant:
 			return $Challenge2.global_position
 		"observatory":
 			return $Challenge6.global_position
-		"pachinko":
+		"peas":
 			return $Challenge7.global_position
 		"prisms":
 			return reward_pedestal.global_position
