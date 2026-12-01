@@ -163,6 +163,20 @@ ENTRIES = [
     # --- visitors from further off ---
     ("alien_green",   "#7fd65a", 0.65, 0.0, 0.0),
     ("alien_green_shade", "#59a83e", 0.7, 0.0, 0.0),
+    # --- travellers from other times ---
+    ("denim",         "#4a6c99", 0.9, 0.0, 0.0),
+    ("denim_dark",    "#31496b", 0.9, 0.0, 0.0),
+    ("indigo",        "#2a2f66", 0.8, 0.0, 0.0),
+    ("saffron",       "#d99526", 0.85, 0.0, 0.0),
+    ("rose_silk",     "#d4849f", 0.45, 0.05, 0.0),
+    ("powder_blue",   "#a9c6dc", 0.6, 0.0, 0.0),
+    ("hair_blond",    "#d8b66a", 0.8, 0.0, 0.0),
+    ("hair_red",      "#a4482a", 0.85, 0.0, 0.0),
+    ("flannel_red",   "#8e2f2c", 0.95, 0.0, 0.0),
+    ("fur_brown",     "#6d5136", 1.0, 0.0, 0.0),
+    ("wool_grey",     "#6f7378", 0.95, 0.0, 0.0),
+    ("tweed",         "#7a6448", 0.95, 0.0, 0.0),
+    ("spandex_violet", "#7b3fb5", 0.35, 0.15, 0.0),
 ]
 assert len(ENTRIES) <= GRID * GRID
 

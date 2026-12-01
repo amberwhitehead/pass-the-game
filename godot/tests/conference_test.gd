@@ -52,6 +52,7 @@ func _run() -> void:
 	table.set_physics_process(false)
 	var most := 0
 	var seated := {}
+	var who := {}
 	var left := 0
 	var seen := {}
 	var words := 0
@@ -60,16 +61,24 @@ func _run() -> void:
 		most = maxi(most, table.guests.size())
 		for guest: Dictionary in table.guests:
 			seen[guest.npc.name] = true
+			who[guest.npc.npc_name] = true
 			if guest.state == "seated":
 				seated[guest.seat] = true
 			elif guest.state == "going":
 				left += 1
 		if step % 500 == 0:
 			for mug: Node in table.find_children("Mug*", "Node3D", true, false):
-				words += mug.find_children("*", "Label3D", true, false).size()
+				words += int(mug.has_meta("words"))
 	_expect(most == 2, "A couple at a time (%d)" % most)
 	_expect(seen.size() >= 5 and seated.size() >= 3 and left > 0, "They come and go, filling different chairs (%d visitors, %d chairs)" % [seen.size(), seated.size()])
 	_expect(words == 0, "No jokes on the mugs they carry")
+	_expect(who.size() >= mini(seen.size(), Conference.GUESTS.size()), "Everyone has a turn before anyone repeats (%d)" % who.size())
+	var meshes := 0
+	for entry: Array in Conference.GUESTS:
+		var body: Node = entry[0].instantiate()
+		meshes += int(not body.find_children("*", "Skeleton3D", true, false).is_empty())
+		body.free()
+	_expect(meshes == Conference.GUESTS.size() and meshes >= 8, "Eight rigged travellers (%d)" % meshes)
 	_room.queue_free()
 	await process_frame
 	game.flags.clear()

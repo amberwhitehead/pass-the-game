@@ -905,3 +905,10 @@ Built with Claude Sonnet 5.5.
 
 - The cabin floor is open grating you can see through, with cable looms, pipes,
   junction boxes and support pedestals underneath (`observatory_ship.gd`).
+
+### Travellers at the table
+
+- The conference visitors are eight new models from their own times and places: a
+  Viking-age trader, a Timbuktu scholar, an Edo poet, a Versailles guest, a Victorian
+  engineer, a 1920s dancer, a 1977 disco regular and a 1993 grunge kid
+  (`blends/characters/travellers.py`). Each has their own line.

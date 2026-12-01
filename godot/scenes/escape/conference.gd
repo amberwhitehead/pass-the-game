@@ -17,9 +17,25 @@ const SEAT_SHIFT := 0.8     ## Chairs stand this far either side of the middle.
 const SEATS := [Vector2(-0.5, -1), Vector2(0.5, -1), Vector2(-0.5, 1), Vector2(0.5, 1)]  ## x, side
 ## From the seventh room's hidden corner out to the table (world).
 const WAY_IN := [Vector3(-8.15, 0, -9.25), Vector3(-5.6, 0, -9.1), Vector3(-5.5, 0, -7.0), Vector3(-6.5, 0, -2.4)]
-const GUESTS := [preload("res://assets/characters/engineer.glb"), preload("res://assets/characters/metric_a.glb"),
-	preload("res://assets/characters/augmented.glb"), preload("res://assets/characters/egyptian.glb"),
-	preload("res://assets/characters/mayan_astronomer.glb"), preload("res://assets/characters/metric_c.glb")]
+## Each from their own time and place: model, who they are, what they say if asked.
+const GUESTS := [
+	[preload("res://assets/characters/viking_trader.glb"), "Trader from Hedeby",
+		"Amber for coffee. It is a fair rate. I have checked it in several centuries."],
+	[preload("res://assets/characters/mali_scholar.glb"), "Scholar from Timbuktu",
+		"I brought one book. I will go home with the reading list of a thousand years."],
+	[preload("res://assets/characters/edo_poet.glb"), "Poet from Edo",
+		"A meeting runs long. Even the clock on the wall has stopped to listen."],
+	[preload("res://assets/characters/rococo_lady.glb"), "Guest from Versailles",
+		"They asked me to remove my hair for the portal. It is not that kind of hair."],
+	[preload("res://assets/characters/victorian_engineer.glb"), "Engineer from London",
+		"Your time machine has no boiler. I have raised this in writing."],
+	[preload("res://assets/characters/flapper.glb"), "Dancer from Harlem",
+		"Honey, I have been to the year two thousand. The music gets louder."],
+	[preload("res://assets/characters/disco_dancer.glb"), "Regular from Chicago, 1977",
+		"Somebody in room six has decks. I am only here until the beat drops."],
+	[preload("res://assets/characters/grunge_kid.glb"), "Visitor from Seattle, 1993",
+		"I was told there would be forms. Whatever. I brought a pen. Not really."],
+]
 const SMALL_TALK := ["Just a quick one. The meeting is in nineteen hundred and four.", "I have filled in this form before. I will fill it in again.",
 	"Sit if you like. Time is not the shortage here.", "This is minutes from a meeting that has not happened.",
 	"The coffee is better downstairs. Not that there is a downstairs.", "Reading ahead. Do not tell me how it ends."]
@@ -40,7 +56,7 @@ func _ready() -> void:
 	_random.seed = 1969
 	_furniture()
 	# Someone is already at the table, and someone else will be along.
-	var first := _arrive(0, 1)
+	var first := _arrive(0, 0)
 	_seat(first, true)
 
 
@@ -64,9 +80,10 @@ func _arrive(seat: int, model: int) -> Dictionary:
 	npc.set_script(Visitor)
 	_made += 1
 	npc.name = "Guest%d" % _made
-	npc.npc_name = "Traveller"
-	npc.model = GUESTS[model % GUESTS.size()]
-	npc.lines.assign([SMALL_TALK[(_made - 1) % SMALL_TALK.size()]])
+	var who: Array = GUESTS[model % GUESTS.size()]
+	npc.npc_name = who[1]
+	npc.model = who[0]
+	npc.lines.assign([who[2], SMALL_TALK[(_made - 1) % SMALL_TALK.size()]])
 	npc.player = player
 	npc.position = WAY_IN[0]
 	npc.path = way_to(seat).slice(1)
@@ -198,7 +215,7 @@ func step(delta: float) -> void:
 		var taken: Array = guests.map(func(g: Dictionary) -> int: return g.seat)
 		var free: Array = range(SEATS.size()).filter(func(i: int) -> bool: return i not in taken)
 		var wearing: Array = guests.map(func(g: Dictionary) -> int: return g.model)
-		var model := _random.randi() % GUESTS.size()
+		var model := _made % GUESTS.size()
 		while model in wearing:
 			model = (model + 1) % GUESTS.size()
 		_arrive(free[_random.randi() % free.size()], model)
