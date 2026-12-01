@@ -38,7 +38,7 @@ func _hall() -> void:
 	var bounds: AABB = atrium.get_meta("bounds")
 	var lowest := bounds.position.y
 	var highest := bounds.end.y
-	_expect(highest > 12.0, "It rises well above the old ceiling (%.1f)" % highest)
+	_expect(highest > 10.0, "The dome rises well above the old ceiling (%.1f)" % highest)
 	_expect(lowest > 4.2, "Nothing hangs into the player's view (%.2f)" % lowest)
 	var emitter := preload("res://scenes/escape/optics_model.gd").world(Vector2.ZERO, 4.8)
 	var found := false

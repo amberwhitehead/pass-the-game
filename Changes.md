@@ -655,12 +655,14 @@ Built with Claude Sonnet 5.5.
 
 ### The main hall's atrium
 
-- The flat ceiling is now a two-tier light court (`scenes/escape/hall_atrium.gd`):
-  cantilevered concrete planting trays over oak slat soffits, upright art glass
-  between slim fins, two tie beams, and a solid waffle roof.
-- Planters, ferns, trailing vines, hanging bowls and bird perches
-  (`scenes/escape/hall_atrium_planting.gd`).
-- White grow lamps, and a brighter hall: six white lights in place of four tinted
-  ones and a stronger, more neutral ambient light (this also brightens the side
-  rooms and courtyard a little). The per-object light limit is raised to 16.
+- From the flat ceiling at the old height, a pill-shaped opening rises a couple of
+  metres under a smooth dome with a lit cove, shading deeper toward its crown (`scenes/escape/hall_atrium.gd`).
+- The upright walls are softly lit ribbed panels between flaring columns, every
+  third bay planted instead.
+- A lobed planting trough and three arched beams at ceiling level, trailing vines,
+  ferns, hanging bowls, swings and branch perches
+  (`hall_atrium_planting.gd`; curved shapes in `hall_atrium_mesh.gd`).
+- A brighter hall: six white lights in place of four tinted ones and a stronger,
+  more neutral ambient light (this also brightens the side rooms and courtyard a
+  little). The per-object light limit is raised to 16.
 - The refraction emitter is in the same place, now hung from a beam.
