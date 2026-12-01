@@ -5,7 +5,7 @@ extends MiniGame
 ## sharpen it with Focus, then spin the press wheel, which stamps the sigil after four
 ## turns. Moving the aim knocks the focus loose, and it only comes fully sharp on a true
 ## aim. Five sigils; forging all of them wins. A Reset button starts the current sigil
-## again and a Help button explains it all.
+## again; a Help button shows or hides the cheat sheet and the marker over the next control.
 ##
 ## Controls match the other table games: A/D (or the stick) walks round the table; facing
 ## a control, click or interact takes hold of it, A/D turns it, interact (or back) lets
@@ -14,7 +14,6 @@ extends MiniGame
 const Math := preload("res://minigames/observatory/observatory_math.gd")
 const Guide := preload("res://minigames/observatory/observatory_guide.gd")
 const SigilWall := preload("res://minigames/observatory/observatory_sigils.gd")
-const Help := preload("res://minigames/observatory/observatory_help.gd")
 const PadLabels := preload("res://autoload/pad_labels.gd")
 const LAYERS := Math.LAYERS
 const SIGIL_COUNT := Math.SIGIL_COUNT
@@ -61,7 +60,7 @@ var _refuse_t := 0.0     ## Spaces out the "it won't turn" sound.
 var _tick_t := 0.0
 var _finale := 0.0
 var _sigil_wall: Node3D
-var _help: Control
+var help_on := false     ## The cheat sheet: checklist, turn directions and the marker.
 var _sigil_cooldown := 0.0
 var _press_platen: Node3D
 var _lcd_vp: SubViewport
@@ -166,8 +165,6 @@ func _ready() -> void:
 	_build_hud()
 	_build_marker()
 	_build_table_extras()
-	_help = Help.new()
-	add_child(_help)
 	super()
 	for c in _controls:
 		if c.has("def"):
@@ -187,6 +184,7 @@ func _resume(state: Dictionary) -> void:
 	for i in SIGIL_COUNT:
 		_collected[i] = bool(coll[i]) if i < coll.size() else false
 	_solved = bool(state.get("solved", _solved))
+	help_on = bool(state.get("help", help_on))
 	for c in _controls:
 		match c.id:
 			"sigil": c["value"] = float(_sigil_target)
@@ -202,7 +200,7 @@ func save_state() -> Dictionary:
 		"sigil_target": _sigil_target,
 		"az": _az, "el": _el, "focus": _focusv,
 		"layer": _layer,
-		"collected": _collected.duplicate(), "solved": _solved,
+		"collected": _collected.duplicate(), "solved": _solved, "help": help_on,
 	}
 
 
@@ -216,8 +214,6 @@ func _process(delta: float) -> void:
 		_finale -= delta
 		if _finale <= 0.0:
 			finish({"won": true})
-	if _help.visible:
-		return
 	# +1 = right. A/D are strafe actions (the hall's sidestep), arrows/D-pad are move_*.
 	var steer := clampf(Input.get_axis("move_left", "move_right") + Input.get_axis("strafe_left", "strafe_right"), -1.0, 1.0)
 	_notice_time = maxf(0.0, _notice_time - delta)
@@ -456,14 +452,6 @@ func _back_leaves() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if Sound.settings_open:
 		return
-	if _help.visible:
-		var shut: bool = event.is_action_pressed("interact") or event.is_action_pressed("back") \
-			or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
-		if shut and not event.is_echo():
-			get_viewport().set_input_as_handled()
-			_help.hide()
-			Sound.play("dial_grab", self)
-		return
 	if _grabbed >= 0 and event.is_action_pressed("back") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		_grabbed = -1
@@ -499,7 +487,8 @@ func _press_button(c: Dictionary) -> void:
 		"reset":
 			_reset_sigil()
 		"help":
-			_help.open()
+			help_on = not help_on
+			_notice_time = 0.0
 			Sound.play("dial_grab", self)
 
 
@@ -1248,11 +1237,14 @@ func _refresh_hud() -> void:
 	if _hud == null:
 		return
 	var state := guide_state()
+	(_hud.values.get_parent() as Control).visible = help_on
 	_hud.values.text = Guide.checklist(state)
 	var next := Guide.next(state)
 	var hint := ""
 	if _notice_time > 0.0:
 		hint = _notice
+	elif not help_on:
+		hint = _plain_hint()
 	elif _grabbed >= 0:
 		var id: String = _controls[_grabbed].id
 		var word := ""
@@ -1276,6 +1268,22 @@ func _refresh_hud() -> void:
 	else:
 		hint = "Next: %s.     Walk %s to the marker ({steer})" % [Guide.task(next, state), _way_to(next)]
 	_hud.set_hint(hint)
+
+
+## Just the controls, as at the other tables: no advice.
+func _plain_hint() -> String:
+	if _grabbed >= 0:
+		var id: String = _controls[_grabbed].id
+		var word := ""
+		if id == "sigil":
+			word = ": %s" % Math.sigil(_sigil_target).name
+		elif id == "crank":
+			word = ": %d of %d turns" % [_layer, LAYERS] if _crank_ready() else ": locked"
+		return "{steer} turn %s%s     {interact} let go" % [Guide.NAMES[id], word]
+	if _focus >= 0:
+		var c: Dictionary = _controls[_focus]
+		return "{interact} %s %s     {steer} walk round" % ["press" if c.type == "button" else "hold", Guide.NAMES[c.id]]
+	return "{steer} walk round the table"
 
 
 ## Which way round the table is the shorter walk to control `id`.
@@ -1352,7 +1360,7 @@ func _update_marker() -> void:
 			if not first and bounds.size.length() > 0.01:
 				top = Vector3(bounds.get_center().x, bounds.end.y, bounds.get_center().z)
 		_marker.position = top + Vector3.UP * (0.34 + sin(_time * 4.0) * 0.06)
-	_marker.visible = _grabbed < 0 and not _solved
+	_marker.visible = help_on and _grabbed < 0 and not _solved
 
 
 func _count_collected() -> int:
@@ -1365,6 +1373,6 @@ func _count_collected() -> int:
 func _build_hud() -> void:
 	var hud := preload("res://ui/puzzle_hud.gd").new()
 	add_child(hud)
-	hud.setup("06", "Observatory", "Forge all five sigil plates with the brass press.")
+	hud.setup("06", "Observatory", "Forge all five sigils. HELP on the table shows what to do.")
 	(hud.values.get_parent().get_parent() as Control).size.x = 400  # keep the table in view
 	_hud = hud

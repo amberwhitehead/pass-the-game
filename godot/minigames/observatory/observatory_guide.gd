@@ -71,4 +71,6 @@ static func checklist(state: Dictionary) -> String:
 		"2  Sharpen it",
 		"      Focus: %s" % advice("focus", state),
 		"3  Spin the Press wheel: %d of %d turns" % [int(state.layer), Math.LAYERS],
-		"The HELP button on the table explains more."])
+		"Moving the aim loosens the focus, which only comes",
+		"fully sharp on a true aim. RESET restarts this sigil.",
+		"Press HELP again to hide this."])

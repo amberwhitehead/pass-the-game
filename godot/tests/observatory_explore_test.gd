@@ -172,18 +172,21 @@ func _run() -> void:
 	_puzzle._update_camera(0.0)
 	_puzzle._unhandled_input(_key(KEY_E))
 	_expect(_puzzle._az == 0.0 and _puzzle._layer == 0 and _puzzle._collected[1], "Reset clears the aim and plate, keeping forged sigils")
+	_puzzle._process(0.02)
+	var sheet: Control = _puzzle._hud.values.get_parent()
+	_expect(not sheet.visible and not _puzzle._marker.visible, "no cheat sheet or marker until asked")
+	_expect(not "▶" in _puzzle._hud.hint.text and not "Next" in _puzzle._hud.hint.text, "and the hint gives no advice")
 	_puzzle._theta = 3.75
 	_puzzle._update_camera(0.0)
 	_puzzle._unhandled_input(_key(KEY_E))
-	_expect(_puzzle._help.visible and "press stamps" in _puzzle._help.copy.text, "Help opens the full explanation")
-	var held: float = _puzzle._theta
-	Input.action_press("strafe_right")
-	for i in 10:
-		_puzzle._process(0.03)
-	Input.action_release("strafe_right")
-	_expect(_puzzle._theta == held, "the table waits while it is open")
-	_puzzle._unhandled_input(_key(KEY_ESCAPE))
-	_expect(not _puzzle._help.visible and not _puzzle._done, "Back closes Help without leaving the game")
+	_puzzle._process(0.02)
+	_expect(sheet.visible and _puzzle._marker.visible and "Azimuth" in _puzzle._hud.values.text, "Help shows the sheet and marker")
+	var kept: Dictionary = _puzzle.save_state()
+	_expect(kept.help, "and stays on across a visit")
+	_puzzle._update_camera(0.0)
+	_puzzle._unhandled_input(_key(KEY_E))
+	_puzzle._process(0.02)
+	_expect(not sheet.visible and not _puzzle._marker.visible, "Help again hides them")
 	var valves: Node3D = _puzzle._model.get_node("ValveA")
 	_expect(not valves.visible and _puzzle._controls.size() == 7, "no valves: seven controls remain")
 	_close()
@@ -192,6 +195,7 @@ func _run() -> void:
 	_open()
 	await physics_frame
 	var Guide := preload("res://minigames/observatory/observatory_guide.gd")
+	_puzzle.help_on = true
 	for step in 400:
 		var state: Dictionary = _puzzle.guide_state()
 		var want: String = Guide.next(state)

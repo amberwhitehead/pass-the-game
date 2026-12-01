@@ -722,7 +722,7 @@ Built with Claude Sonnet 5.5.
   Moving the aim knocks the focus loose, and Focus stops short until the aim is true.
 - The crank and press lever are one press wheel, which stamps after four turns.
 - The two-handed reset is replaced by a Reset button for the current sigil and a Help
-  button that opens a full explanation (`observatory_help.gd`).
+  button that shows and hides the checklist, turn directions and marker.
 - Forged sigils appear on a wall behind the press (`observatory_sigils.gd`), and the
   last one is shown before the game closes.
 
