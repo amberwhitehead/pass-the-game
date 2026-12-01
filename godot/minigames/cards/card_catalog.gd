@@ -40,6 +40,8 @@ const CARDS := {
 		"kind": "unit", "ability": "diagonal", "collectible": true, "description": "A ginger cat from 1955. Pounces on both diagonal lanes."},
 	"scarab": {"id": "scarab", "name": "Sun Scarab", "cost": 1, "power": 0, "health": 0,
 		"kind": "heal", "ability": "", "amount": 6, "collectible": true, "description": "The Egyptian's thanks. Restore 6 health to one injured ally."},
+	"little_brother": {"id": "little_brother", "name": "Little Brother", "cost": 1, "power": 2, "health": 5,
+		"kind": "unit", "ability": "", "collectible": true, "description": "His lucky card, given up with a grin. Attacks for 2 each turn."},
 	"sigil_focus": {"id": "sigil_focus", "name": "Lantern Sigil", "cost": 2, "power": 2, "health": 4,
 		"kind": "unit", "ability": "", "collectible": true, "description": "A focused mind. Attacks for 2 each turn."},
 	"sigil_flow": {"id": "sigil_flow", "name": "Coil Sigil", "cost": 1, "power": 0, "health": 0,

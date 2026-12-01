@@ -82,6 +82,10 @@ func _run() -> void:
 	await process_frame
 	_expect("BROTHERS" in console._chapter.text and Objectives.current().place == "cards", "With Roman Flow won, the card moves on to the Brothers")
 	await _point_at(console, _room.get_node("Challenge3").global_position, "the card table")
+	MiniGames.ended.emit("cards", {"won": true})
+	_expect("little_brother" in _game.collected_cards and "little_brother" in preload("res://minigames/cards/deck_progression.gd").build(_game.collected_cards), "Beating Little Brother earns his card, which joins the deck")
+	MiniGames.ended.emit("cards", {"won": true})
+	_expect(_game.collected_cards.count("little_brother") == 1, "once")
 	for id in ["cards", "cards_older", "workshop"]:
 		_game.record_win(id, {"won": true})
 	MiniGames.ended.emit("workshop", {"won": true})

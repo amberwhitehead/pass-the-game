@@ -943,3 +943,8 @@ Built with Claude Sonnet 5.5.
 
 - The break room's wall shows six feeds now, adding the front desk and the card parlour.
 - Blender is acknowledged in the end credits (`ui/credits.gd`).
+
+### Little Brother's card
+
+- Beating Little Brother earns his lucky card (a bonus card, "Little Brother": cost 1,
+  2 power, 5 health), which joins Older Brother's deck.

@@ -254,6 +254,9 @@ func _start_at_entrance() -> void:
 
 
 func _on_minigame_ended(id: String, result: Dictionary) -> void:
+	# Beaten, Little Brother hands over his lucky card.
+	if id == "cards" and result.get("won", false) and Game.collect_card("little_brother"):
+		hud.notify("Little Brother gives you his lucky card. It joins your deck: take it to Older Brother.", 6.0)
 	if id != "newton" or not result.get("won", false):
 		return
 	if _reward_pending or Game.get_flag("escape_rewards_revealed"):
