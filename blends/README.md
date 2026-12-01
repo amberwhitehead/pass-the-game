@@ -9,6 +9,7 @@ Low-poly blocky characters, flat-coloured from a tiny shared palette texture.
     blender -b -P blends/characters/augmented.py       # augmented person, rigged
     blender -b -P blends/characters/ancient.py         # roman, egyptian, mayan, rigged
     blender -b -P blends/characters/townsfolk.py       # metric_c, roman_guard, egyptian_scribe, mayan_astronomer, rigged
+    blender -b -P blends/characters/alien.py           # the little green hosts, rigged (shown at half scale)
     blender -b -P blends/props/newton_platform.py      # Newton's Table platform + controls (Egyptian machine) -> godot/assets/props/
     blender -b -P blends/props/turing_platform.py      # Turing Table platform + controls (Roman machine-house) -> godot/assets/props/
     blender -b -P blends/props/time_machine.py         # the time machine outside the exit -> godot/assets/props/

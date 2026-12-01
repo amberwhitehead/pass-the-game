@@ -160,6 +160,9 @@ ENTRIES = [
     ("tape_brown",    "#6b4a33", 0.7, 0.0, 0.0),
     ("lamp_red",      "#ff4b3a", 0.3, 0.0, 1.0),
     ("lamp_white",    "#fff1cf", 0.3, 0.0, 1.0),
+    # --- visitors from further off ---
+    ("alien_green",   "#7fd65a", 0.65, 0.0, 0.0),
+    ("alien_green_shade", "#59a83e", 0.7, 0.0, 0.0),
 ]
 assert len(ENTRIES) <= GRID * GRID
 

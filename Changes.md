@@ -797,3 +797,10 @@ Built with Claude Sonnet 5.5.
 - Eight people about the main hall (`scenes/escape/hall_people.gd`): pairs in
   conversation, others working at the wall machinery, and the Roman guard at the
   gate. Each can be talked to, then goes back to what they were doing.
+
+### Aliens in the eighth room
+
+- Six half-height green aliens (`blends/characters/alien.py`) host room 08. One
+  always minds the room; the others wander the hall along paths checked to be clear,
+  stop for anyone in the way, and take turns at home (`scenes/escape/aliens.gd`).
+- Two green cells appended to the character palette.

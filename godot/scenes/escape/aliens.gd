@@ -1,0 +1,163 @@
+extends Node3D
+## Six aliens host the eighth room. One is always at home minding it; the others wander
+## the hall along a web of spots that are checked to be clear, calling back now and then
+## (when one comes home, it can take over the minding).
+
+const NpcScene := preload("res://scenes/room/npc.tscn")
+const Alien := preload("res://scenes/escape/alien.gd")
+const Model := preload("res://assets/characters/alien.glb")
+const NAMES := ["Zib", "Quorra", "Plim", "Ossik", "Nim", "Vel"]
+const ROOM_ID := "eighth"
+## Out in the hall; the web joins those that can see each other. The laser puzzle's floor,
+## the way in and the desk are left alone.
+const HALL := [Vector3(-9.5, 0, 3.2), Vector3(-6.5, 0, 3.4), Vector3(-3.0, 0, 3.0), Vector3(0.0, 0, 4.2), Vector3(3.0, 0, 4.6),
+	Vector3(7.0, 0, 4.8), Vector3(9.4, 0, 4.2), Vector3(-9.5, 0, -3.2), Vector3(-6.0, 0, -3.6), Vector3(-3.0, 0, -3.0),
+	Vector3(0.0, 0, -4.4), Vector3(-0.5, 0, -0.8), Vector3(-5.0, 0, 0.2), Vector3(-8.4, 0, 0.0), Vector3(0.0, 0, 1.8),
+	Vector3(-12.5, 0, 3.6), Vector3(-12.5, 0, -3.6), Vector3(-15.3, 0, 4.0), Vector3(-15.3, 0, -4.4)]
+## Inside the room, about its middle; the last is the doorway, just outside.
+const INSIDE := [Vector3(-2.0, 0, -1.0), Vector3(2.0, 0, -1.0), Vector3(-2.0, 0, 1.6), Vector3(2.0, 0, 1.6), Vector3(0.0, 0, -1.6)]
+const DOOR := Vector3(0, 0, -4.2)
+
+var aliens: Array = []
+var spots: Array[Vector3] = []   ## The room's spots first, then the doorway, then the hall.
+var home_count := INSIDE.size()
+var links: Array = []            ## Per spot, the spots it can walk to directly.
+var minder: Node3D               ## The one that stays in the room.
+var _centre := Vector3.ZERO
+var _random := RandomNumberGenerator.new()
+var _ready_to_walk := false
+var _player: Node3D
+
+
+func configure(centre: Vector3, player: Node3D) -> void:
+	_centre = centre
+	_player = player
+
+
+func _ready() -> void:
+	name = "Aliens"
+	_random.seed = 51
+	for offset: Vector3 in INSIDE:
+		spots.append(_centre + offset)
+	spots.append(_centre + DOOR)
+	for point: Vector3 in HALL:
+		spots.append(point)
+	for i in NAMES.size():
+		var alien: Node = NpcScene.instantiate()
+		alien.set_script(Alien)
+		alien.name = NAMES[i]
+		alien.npc_name = NAMES[i]
+		alien.model = Model
+		alien.lines.assign([["Welcome to the eighth room. It is not finished. Neither is time.",
+			"We are six so that one of us is always home.", "Your jellies are lovely. Ours bite.",
+			"We came for the cards and stayed for the plumbing.", "Is it Tuesday? We only travel to Tuesdays.",
+			"Mind the cord. It tickles."][i]])
+		alien.position = spots[i % INSIDE.size()] + (Vector3(0.55, 0, 0.4) if i >= INSIDE.size() else Vector3.ZERO)
+		alien.rotation.y = PI
+		alien.rest = 0.0 if i == 0 else 6.0 + i * 5.0
+		alien.player = _player
+		add_child(alien)
+		aliens.append(alien)
+	minder = aliens[0]
+	_link.call_deferred()
+
+
+## Joins every pair of nearby spots with nothing solid between them.
+func _link() -> void:
+	for i in 3:
+		await get_tree().physics_frame
+	var space := get_world_3d().direct_space_state
+	var body := SphereShape3D.new()
+	body.radius = 0.28
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	var skip: Array[RID] = [_player.get_rid()]
+	for alien: Node in aliens:
+		skip.append((alien.get_node("Blocker") as StaticBody3D).get_rid())
+	query.exclude = skip
+	query.collide_with_areas = false
+	links.clear()
+	for i in spots.size():
+		links.append([])
+	for i in spots.size():
+		for j in range(i + 1, spots.size()):
+			var a := spots[i]
+			var b := spots[j]
+			if a.distance_to(b) > 7.5:
+				continue
+			# The room is only reached through its doorway.
+			if (i < home_count) != (j < home_count) and i != home_count and j != home_count:
+				continue
+			var clear := true
+			var steps := ceili(a.distance_to(b) / 0.2)
+			for k in steps + 1:
+				query.transform = Transform3D(Basis.IDENTITY, a.lerp(b, float(k) / steps) + Vector3.UP * 0.42)
+				if not space.intersect_shape(query, 1).is_empty():
+					clear = false
+					break
+			if clear:
+				links[i].append(j)
+				links[j].append(i)
+	_ready_to_walk = true
+
+
+## The shortest way from the spot nearest `from` to spot `goal`.
+func route(from: Vector3, goal: int) -> Array:
+	var start := 0
+	for i in spots.size():
+		if from.distance_squared_to(spots[i]) < from.distance_squared_to(spots[start]) and not links[i].is_empty():
+			start = i
+	var came := {start: -1}
+	var queue := [start]
+	while not queue.is_empty():
+		var at: int = queue.pop_front()
+		if at == goal:
+			break
+		for next: int in links[at]:
+			if not came.has(next):
+				came[next] = at
+				queue.append(next)
+	if not came.has(goal):
+		return []
+	var path: Array = []
+	var step := goal
+	while step != -1:
+		path.push_front(spots[step])
+		step = came[step]
+	return path
+
+
+func at_home(alien: Node3D) -> bool:
+	var offset := alien.position - _centre
+	return absf(offset.x) < 3.1 and absf(offset.z) < 3.1
+
+
+func _physics_process(delta: float) -> void:
+	if not _ready_to_walk or MiniGames.is_running():
+		return
+	for alien: Node3D in aliens:
+		var arrived: bool = alien.advance(delta)
+		if arrived:
+			alien.rest = _random.randf_range(2.0, 9.0)
+			# Home again: take a turn at minding the room, and let the old minder out.
+			if alien != minder and at_home(alien) and _random.randf() < 0.6:
+				minder = alien
+		elif alien.path.is_empty() and alien.rest <= 0.0 and not alien.chatting:
+			_set_off(alien)
+
+
+func _set_off(alien: Node3D) -> void:
+	var goal: int
+	if alien == minder:
+		goal = _random.randi() % home_count
+	elif _random.randf() < 0.15:
+		goal = _random.randi() % home_count  # calling in
+	else:
+		goal = home_count + 1 + _random.randi() % (spots.size() - home_count - 1)
+	var path := route(alien.position, goal)
+	if path.size() < 2:
+		alien.rest = 1.0
+		return
+	if alien.position.distance_to(path[0]) < 0.05:
+		path.pop_front()
+	alien.path = path
