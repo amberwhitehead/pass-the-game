@@ -73,7 +73,7 @@ talked_flag = "met_officer"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 npc_name = "Colonel"
 lines = Array[String](["Why 1963? Who knows."])
-lines_repeat = Array[String](["The Major is being polite. I am not. Six tests, then the door."])
+lines_repeat = Array[String](["The Major is being polite. I am not. Every test, then the door."])
 model = ExtResource("m_officer_colonel")
 
 [node name="Captain" parent="." instance=ExtResource("3")]
@@ -111,8 +111,10 @@ model = ExtResource("m_engineer")
 
 [node name="Challenge2" parent="." instance=ExtResource("4")]
 transform = Transform3D(1.0, 0, 0, 0, 1, 0, 0.0, 0, 1.0, 0.0, 0.0, 3.6)
-prompt = "Examine"
-label_text = "Calendar · coming soon"
+prompt = "Play"
+minigame_id = "calendar"
+label_text = "Calendar"
+retain_marker_on_win = true
 color = Color(0.4, 1, 0.5, 1)
 shape = 2
 
