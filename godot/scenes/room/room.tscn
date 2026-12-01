@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scenes/room/room.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/room/brothers_station.gd" id="s_cards_station"]
@@ -25,6 +25,7 @@
 [ext_resource type="PackedScene" path="res://assets/characters/officer_colonel.glb" id="m_officer_colonel"]
 [ext_resource type="PackedScene" path="res://assets/characters/egyptian.glb" id="m_egyptian"]
 [ext_resource type="PackedScene" path="res://assets/characters/officer_captain.glb" id="m_officer_captain"]
+[ext_resource type="PackedScene" path="res://assets/characters/mali_scholar.glb" id="m_mali_scholar"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -123,9 +124,9 @@ shape = 2
 
 [node name="Challenge7" parent="." instance=ExtResource("4")]
 script = ExtResource("s_pachinko_station")
-prompt = "Play the Garden Engine"
+prompt = "Play Mendel's Pea Garden"
 minigame_id = "pachinko"
-label_text = "The Garden Engine"
+label_text = "Mendel's Pea Garden"
 color = Color(0.5, 1, 0.7, 1)
 shape = 2
 
@@ -134,6 +135,12 @@ prompt = "Examine"
 label_text = "Eighth room · coming soon"
 color = Color(0.95, 0.55, 0.65, 1)
 shape = 3
+
+[node name="BrotherGregor" parent="." instance=ExtResource("3")]
+npc_name = "Brother Gregor"
+lines = Array[String](["Ah. A visitor in the pea beds. I am Brother Gregor, and these are my congregations: round, wrinkled, tall and short.", "The plant chooses its traits, not the gardener. We only count what it chooses.", "Seven traits, thousands of peas. The machine grows the vines; you decide where the pea falls."])
+lines_repeat = Array[String](["The same pea in the same soil grows the same tendril. Nobody believes it. I keep counting.", "Dominant or recessive. If you cannot tell them apart, count more peas.", "The golden mother pod at the centre of the floor is the goal. A pea that reaches it is true-breeding."])
+model = ExtResource("m_mali_scholar")
 
 [node name="MetricA" parent="." instance=ExtResource("3")]
 transform = Transform3D(0.94386, 0, 0.33035, 0, 1, 0, -0.33035, 0, 0.94386, 2.6, 0.0, -3.6)

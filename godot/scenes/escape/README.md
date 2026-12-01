@@ -95,8 +95,9 @@ Everything below dresses the hall or populates it; none of it is part of the opt
   and `sugar_cube.gd`, `calendar_station.gd`.
 - Rooms: `workshop_computers.gd`, `calendar_atrium.gd`, `egypt_quarters.gd`,
   `observatory_den.gd` (+ `_ship`, `_music`, `_song`, `dj_control.gd`), and bay
-  seven's `pachinko_station.gd` / `pachinko_parlour.gd` (the [Garden
-  Engine](../minigames/pachinko/pachinko_model.gd) pachinko board).
+  seven's `pachinko_station.gd` / `pachinko_parlour.gd` (Mendel's Pea Garden:
+  the [3D vine chamber](../minigames/pachinko/pachinko_model.gd), Brother Gregor
+  and the pea ledger).
 - Break room: `secret_room.gd`, `break_coffee.gd`, `mug.gd`, `break_cameras.gd`,
   `egg_board.gd`, `arcade_cabinet.gd`.
 

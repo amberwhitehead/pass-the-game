@@ -1,201 +1,279 @@
 extends RefCounted
-## The Garden Engine's board: a pachinko field whose pegs are the live cells of
-## Conway's Life. The automaton keeps growing while the ball falls, so the same
-## seed and generation always give the same run.
+## The Garden Engine's 3D chamber: a vine grown by a deterministic automaton on a
+## cylindrical trellis, and a ball that falls through it.
 ##
-## Board space: x runs 0..COLS across, y runs 0..ROWS down, one unit per cell. A
-## live cell at (col, row) is a peg at (col + .5, row + .5). Gravity pulls +y. The
-## ball enters from a chute above column two and must land in the middle pocket
-## (the seed vault) to win; the outer pockets drain it.
+## Trellis geometry
+##   * 12 angular slots round a cylinder, 12 levels high, 2 rings (inner and outer).
+##   * A node lives at (slot, level, ring). Every node is a joint; every parent-child
+##     pair is a vine segment, and those segments are what the ball collides with.
 ##
-## The simulation is deterministic and free of nodes, so it runs in tests and in
-## headless tuning without a renderer. The scene calls advance() with fixed steps.
+## The automaton (one "step" = one generation)
+##   * A planted seed is a root at level 0 on the outer ring. Its turn direction is
+##     clockwise for even slots and anticlockwise for odd slots.
+##   * Every tip climbs one level, alternating straight up with a one-slot turn (a
+##     climbing stem with a gentle twist). A blocked tip tries the other turn, then
+##     the other ring; if all are full it waits.
+##   * A first-generation strand also splits once, at level 4, into a strand turning
+##     the other way. That braid is the vine.
+##   * The rule is local, deterministic and previewable: the next generation is always
+##     the faint ghost ring above the vine.
+##
+## The ball
+##   * Enters at the top of the chamber beside the wall, moving round it, and falls
+##     under gravity. It bounces off vine segments and the wall.
+##   * It ends in one of three baskets on the floor, or the central drain. Only the
+##     lit basket wins.
+##
+## Everything here is pure and fixed-step, so tests, the browser and the scene all
+## get exactly the same run for the same seeds, steps and drop.
 
-const COLS := 9
-const ROWS := 12
+const SLOTS := 12
+const LEVELS := 12
+const RINGS := 2
+const RADII := [1.08, 1.38]
 
-const PEG_RADIUS := 0.20
-const BALL_RADIUS := 0.19
-const GRAVITY := 24.0
-const PEG_BOUNCE := 0.46
+const BASE_Y := 0.30
+const PITCH := 0.34
+const WALL_R := 1.70
+
+const BALL_R := 0.12
+const SEG_R := 0.03
+const GRAVITY := 11.0
+const MAX_SPEED := 14.0
+const SEG_BOUNCE := 0.42
 const WALL_BOUNCE := 0.28
-const TANGENT_KEEP := 0.93
-const MAX_SPEED := 18.0
+const TANGENT_KEEP := 0.94
 
-## The automaton beats at this rate once the ball is away.
-const CA_BEAT := 0.55
-const CA_START := 0.35
+const SOCKET_R := 1.54
+const SOCKET_Y := 0.10
+## The lit target is the seed heart at the middle of the floor: the ball must be
+## knocked inward past this radius. Anything that stays by the wall is a miss.
+const HEART_R := 0.82
+const MAX_SEEDS := 3
+const NODE_CAP := 110
+const BRANCH_LEVEL := 4
 
-const SEPARATOR_X := [3.0, 6.0]
-const SEPARATOR_HALF := 0.07
-const SEPARATOR_TOP := ROWS - 1.25
+const SPAWN_ANGLE := 0.0
+const SPAWN_R := 1.22
+const SPAWN_Y := 4.35
+const SPAWN_VELOCITY := Vector3(0.0, 0.0, 0.95)
 
-const CHUTE_COL := 2   ## The chute's guide: no peg ever stands in these cells.
-const CHUTE_ROWS := 3
-const CHUTE_X := 2.5
-const SPAWN_Y := 0.3
-const SPAWN_VX := 0.15
-const SPAWN_VY := 0.0
-
-const MAX_FALL := 30.0
-const STILL_SPEED := 0.06
-const STILL_TIME := 2.4
+const MAX_FALL := 18.0
+const STILL_SPEED := 0.05
+const STILL_TIME := 2.5
 const TRAIL_EVERY := 0.03
-const TRAIL_LENGTH := 46
+const TRAIL_LENGTH := 54
 const STEP := 1.0 / 120.0
 
-## The starting garden: a small, quiet pattern with nothing above the chute.
-## Rows are written top to bottom; X is a live cell.
-const SEED_ROWS := [
-	".........",
-	".........",
-	".....XX..",
-	"....XX...",
-	".....X...",
-	".........",
-	".........",
-	".........",
-	".........",
-	".........",
-	".........",
-	".........",
-]
+enum Outcome { NONE, TARGET, RIM, STUCK, TIMEOUT }
 
-enum Outcome { NONE, JACKPOT, LEFT, RIGHT, STUCK, TIMEOUT }
+var seeds: Array[int] = []
+var steps := 0
+var nodes: Array = []
+var node_positions := PackedVector3Array()
+var preview := PackedVector3Array()
+var _seg_a := PackedVector3Array()
+var _seg_b := PackedVector3Array()
 
-var cells := PackedByteArray()   ## Current generation, row-major.
-var generation := 0
 var ball_active := false
-var ball_pos := Vector2.ZERO
-var ball_vel := Vector2.ZERO
+var ball_pos := Vector3.ZERO
+var ball_vel := Vector3.ZERO
 var elapsed := 0.0
 var outcome := Outcome.NONE
-var trail := PackedVector2Array()
-var bounces := 0                 ## Peg and wall contacts, for the scene's ticks.
-var ca_clock := 0.0
+var trail := PackedVector3Array()
+var bounces := 0
 var _still := 0.0
 var _trail_clock := 0.0
+
+var _built_seeds: Array[int] = []
+var _built_steps := -1
 
 
 func _init() -> void:
 	reset()
 
 
-## The unfallen board: the seed at generation zero, no ball.
+## A fresh, unplanted chamber.
 func reset() -> void:
-	cells = seed_cells()
-	generation = 0
-	ball_active = false
-	ball_pos = Vector2(CHUTE_X, SPAWN_Y)
-	ball_vel = Vector2.ZERO
-	elapsed = 0.0
-	outcome = Outcome.NONE
-	trail = PackedVector2Array([ball_pos])
-	bounces = 0
-	ca_clock = 0.0
-	_still = 0.0
-	_trail_clock = 0.0
+	seeds.clear()
+	steps = 0
+	rebuild()
+	reset_ball()
 
 
-static func seed_cells() -> PackedByteArray:
-	var result := PackedByteArray()
-	result.resize(COLS * ROWS)
-	for row in ROWS:
-		var line: String = SEED_ROWS[row]
-		for col in COLS:
-			result[row * COLS + col] = 1 if line[col] == "X" else 0
-	return result
+func rebuild() -> void:
+	_built_seeds = seeds.duplicate()
+	_built_steps = steps
+	nodes = build_vine(seeds, steps)
+	node_positions = PackedVector3Array()
+	node_positions.resize(nodes.size())
+	for i in nodes.size():
+		node_positions[i] = position_of(nodes[i])
+	_seg_a = PackedVector3Array()
+	_seg_b = PackedVector3Array()
+	for i in nodes.size():
+		var parent := int(nodes[i].parent)
+		if parent >= 0 and parent < node_positions.size():
+			_seg_a.append(node_positions[parent])
+			_seg_b.append(node_positions[i])
+	preview = PackedVector3Array()
+	if steps < LEVELS - 1:
+		var next := build_vine(seeds, steps + 1)
+		for node: Dictionary in next:
+			if int(node.level) == steps + 1:
+				preview.append(position_of(node))
 
 
-static func index_of(col: int, row: int) -> int:
-	return row * COLS + col
-
-
-static func peg_at(col: int, row: int) -> Vector2:
-	return Vector2(col + 0.5, row + 0.5)
-
-
-func is_alive(col: int, row: int) -> bool:
-	return col >= 0 and col < COLS and row >= 0 and row < ROWS \
-		and cells[index_of(col, row)] != 0
-
-
-func set_alive(col: int, row: int, alive: bool) -> void:
-	if col < 0 or col >= COLS or row < 0 or row >= ROWS:
-		return
-	cells[index_of(col, row)] = 1 if alive else 0
-
-
-## The top row is the chute's housing, so it never takes a peg.
-static func can_plant(col: int, row: int) -> bool:
-	return col >= 0 and col < COLS and row >= 0 and row < ROWS \
-		and not (col == CHUTE_COL and row < CHUTE_ROWS)
-
-
-func toggle(col: int, row: int) -> bool:
-	if not can_plant(col, row):
+## True if anything changed; the scene uses it for the growth sound and flash.
+func plant(slot: int) -> bool:
+	if slot < 0 or slot >= SLOTS or slot in seeds:
 		return false
-	var now := not is_alive(col, row)
-	set_alive(col, row, now)
-	return now
+	if seeds.size() >= MAX_SEEDS:
+		return false
+	seeds.append(slot)
+	seeds.sort()
+	rebuild()
+	return true
+
+
+func lift(slot: int) -> bool:
+	if slot not in seeds:
+		return false
+	seeds.erase(slot)
+	rebuild()
+	return true
+
+
+## One generation. Returns false at the top of the trellis.
+func grow() -> bool:
+	if steps >= LEVELS - 1:
+		return false
+	steps += 1
+	rebuild()
+	return true
 
 
 func live_count() -> int:
-	var count := 0
-	for value in cells:
-		if value != 0:
-			count += 1
-	return count
+	return nodes.size()
 
 
-## One generation of Conway's Life (B3/S23). The board has hard edges: everything
-## outside it is dead, so the pattern cannot wrap round.
-func step() -> void:
-	var previous := cells
-	var next := PackedByteArray()
-	next.resize(COLS * ROWS)
-	for row in ROWS:
-		for col in COLS:
-			var n := 0
-			for dy in [-1, 0, 1]:
-				for dx in [-1, 0, 1]:
-					if dx == 0 and dy == 0:
-						continue
-					if is_alive(col + dx, row + dy):
-						n += 1
-			var here := previous[index_of(col, row)] != 0
-			next[index_of(col, row)] = 1 if (here and (n == 2 or n == 3)) or (not here and n == 3) else 0
-	cells = next
-	generation += 1
-	_clear_ball_from_new_pegs(previous)
+func can_grow() -> bool:
+	return steps < LEVELS - 1
 
 
-## Puts the ball in the chute and lets the garden grow underneath it.
-func drop() -> void:
-	reset_ball()
-	ball_active = true
+# --- The vine automaton -------------------------------------------------------------
+
+static func build_vine(seed_slots: Array, generations: int) -> Array:
+	var wanted: Array[int] = []
+	for raw in seed_slots:
+		var slot := int(raw)
+		if slot >= 0 and slot < SLOTS and slot not in wanted:
+			wanted.append(slot)
+	wanted.sort()
+	if wanted.size() > MAX_SEEDS:
+		wanted = wanted.slice(0, MAX_SEEDS)
+	var result: Array = []
+	for slot in wanted:
+		result.append({"slot": slot, "level": 0, "ring": 1,
+			"dir": 1 if slot % 2 == 0 else -1,
+			"parent": -1, "branch": false, "branched": false})
+	for generation in maxi(generations, 0):
+		advance_vine(result)
+	return result
 
 
-## Puts the ball back in the chute without touching the garden.
+static func advance_vine(nodes: Array) -> void:
+	var used := {}
+	for i in nodes.size():
+		used[_key(int(nodes[i].slot), int(nodes[i].level), int(nodes[i].ring))] = i
+	var has_child := {}
+	for node: Dictionary in nodes:
+		if int(node.parent) >= 0:
+			has_child[int(node.parent)] = true
+	var tips: Array[int] = []
+	for i in nodes.size():
+		if not has_child.has(i):
+			tips.append(i)
+	for index in tips:
+		var tip: Dictionary = nodes[index]
+		var level := int(tip.level)
+		if level >= LEVELS - 1 or nodes.size() >= NODE_CAP:
+			continue
+		var slot := int(tip.slot)
+		var ring := int(tip.ring)
+		var dir := int(tip.dir)
+		var turn := dir if level % 2 == 0 else 0
+		var added := _add(nodes, used, index, slot + turn, level + 1, ring, dir, false)
+		if added < 0 and turn == 0:
+			added = _add(nodes, used, index, slot + dir, level + 1, ring, dir, false)
+		if added < 0 and turn == 0:
+			added = _add(nodes, used, index, slot - dir, level + 1, ring, dir, false)
+		if added < 0:
+			added = _add(nodes, used, index, slot, level + 1, 1 - ring, dir, false)
+		if added >= 0:
+			has_child[index] = true
+		# The first-generation strand braids once, six levels up.
+		if level == BRANCH_LEVEL and not bool(tip.branch) and not bool(tip.branched) \
+				and nodes.size() < NODE_CAP:
+			var braid := _add(nodes, used, index, slot - dir, level + 1, ring, -dir, true)
+			if braid >= 0:
+				tip.branched = true
+				has_child[index] = true
+
+
+static func _add(nodes: Array, used: Dictionary, parent: int, slot: int, level: int,
+		ring: int, dir: int, branch: bool) -> int:
+	var wrapped := posmod(slot, SLOTS)
+	var taken := _key(wrapped, level, ring)
+	if used.has(taken) or nodes.size() >= NODE_CAP:
+		return -1
+	nodes.append({"slot": wrapped, "level": level, "ring": ring, "dir": dir,
+		"parent": parent, "branch": branch, "branched": false})
+	used[taken] = nodes.size() - 1
+	return nodes.size() - 1
+
+
+static func _key(slot: int, level: int, ring: int) -> String:
+	return "%d|%d|%d" % [slot, level, ring]
+
+
+static func position_of(node: Dictionary) -> Vector3:
+	var angle := TAU * float(node.slot) / float(SLOTS)
+	var radius: float = RADII[int(node.ring)]
+	return Vector3(cos(angle) * radius, BASE_Y + int(node.level) * PITCH, sin(angle) * radius)
+
+
+static func socket_position(slot: int) -> Vector3:
+	var angle := TAU * float(slot) / float(SLOTS)
+	return Vector3(cos(angle) * SOCKET_R, SOCKET_Y, sin(angle) * SOCKET_R)
+
+
+# --- The ball -----------------------------------------------------------------------
+
 func reset_ball() -> void:
-	ball_pos = Vector2(CHUTE_X, SPAWN_Y)
-	ball_vel = Vector2(SPAWN_VX, SPAWN_VY)
+	var angle := SPAWN_ANGLE
+	ball_pos = Vector3(cos(angle) * SPAWN_R, SPAWN_Y, sin(angle) * SPAWN_R)
+	ball_vel = SPAWN_VELOCITY
 	elapsed = 0.0
 	outcome = Outcome.NONE
-	trail = PackedVector2Array([ball_pos])
-	ca_clock = 0.0
-	_still = 0.0
-	_trail_clock = 0.0
+	trail = PackedVector3Array([ball_pos])
 	bounces = 0
 	ball_active = false
+	_still = 0.0
+	_trail_clock = 0.0
+
+
+func drop() -> void:
+	if steps != _built_steps or not _same_seeds(_built_seeds):
+		rebuild()
+	reset_ball()
+	ball_active = true
 
 
 func is_done() -> bool:
 	return outcome != Outcome.NONE
 
 
-## Advances the run by `delta` seconds in fixed steps. A frame-rate change cannot
-## change the outcome because the arithmetic is stepped on STEP.
 func advance(delta: float) -> void:
 	if not ball_active or is_done():
 		return
@@ -210,22 +288,16 @@ func advance(delta: float) -> void:
 
 func _integrate(dt: float) -> void:
 	elapsed += dt
-	ball_vel.y += GRAVITY * dt
+	ball_vel.y -= GRAVITY * dt
 	ball_vel = ball_vel.limit_length(MAX_SPEED)
 	ball_pos += ball_vel * dt
 
-	_collide_walls()
-	_collide_pegs()
-	_collide_separators()
+	_collide_wall()
+	_collide_vine()
 	_trail(dt)
 
-	ca_clock += dt
-	if elapsed >= CA_START and ca_clock >= CA_BEAT:
-		ca_clock -= CA_BEAT
-		step()
-
-	if ball_pos.y > ROWS + 0.2:
-		_finish_pocket()
+	if ball_pos.y <= 0.12:
+		_finish_floor()
 	elif elapsed >= MAX_FALL:
 		outcome = Outcome.TIMEOUT
 		ball_active = false
@@ -238,78 +310,51 @@ func _integrate(dt: float) -> void:
 		_still = 0.0
 
 
-func _collide_walls() -> void:
-	if ball_pos.x < BALL_RADIUS:
-		ball_pos.x = BALL_RADIUS
-		if ball_vel.x < 0.0:
-			ball_vel.x = -ball_vel.x * WALL_BOUNCE
-			bounces += 1
-	elif ball_pos.x > COLS - BALL_RADIUS:
-		ball_pos.x = COLS - BALL_RADIUS
-		if ball_vel.x > 0.0:
-			ball_vel.x = -ball_vel.x * WALL_BOUNCE
-			bounces += 1
+func _collide_wall() -> void:
+	var flat := Vector2(ball_pos.x, ball_pos.z)
+	var radius := flat.length()
+	var limit := WALL_R - BALL_R
+	if radius <= limit or radius < 0.00001:
+		return
+	var normal := Vector3(flat.x / radius, 0.0, flat.y / radius)
+	ball_pos = Vector3(normal.x * limit, ball_pos.y, normal.z * limit)
+	var outward := ball_vel.dot(normal)
+	if outward > 0.0:
+		ball_vel -= normal * outward * (1.0 + WALL_BOUNCE)
+		bounces += 1
 
 
-func _collide_pegs() -> void:
-	var reach := PEG_RADIUS + BALL_RADIUS
-	for row in ROWS:
-		for col in COLS:
-			if cells[index_of(col, row)] == 0:
-				continue
-			_bounce_off_point(peg_at(col, row), reach, PEG_BOUNCE)
+func _collide_vine() -> void:
+	var reach := SEG_R + BALL_R
+	for i in _seg_a.size():
+		var a := _seg_a[i]
+		var b := _seg_b[i]
+		var ab := b - a
+		var length_sq := ab.length_squared()
+		var t := 0.0 if length_sq < 0.000001 else clampf((ball_pos - a).dot(ab) / length_sq, 0.0, 1.0)
+		_bounce_off_point(a + ab * t, reach, SEG_BOUNCE)
 
 
-func _collide_separators() -> void:
-	for sx: float in SEPARATOR_X:
-		var nearest := Vector2(
-			clampf(ball_pos.x, sx - SEPARATOR_HALF, sx + SEPARATOR_HALF),
-			clampf(ball_pos.y, SEPARATOR_TOP, ROWS + 2.0))
-		_bounce_off_point(nearest, BALL_RADIUS, WALL_BOUNCE)
-
-
-## Circle-vs-point contact: move the ball out and reflect its inward velocity.
-func _bounce_off_point(center: Vector2, reach: float, bounce: float) -> void:
+func _bounce_off_point(center: Vector3, reach: float, bounce: float) -> void:
 	var offset := ball_pos - center
 	var distance := offset.length()
 	if distance >= reach:
 		return
-	var normal := offset / distance if distance > 0.00001 else Vector2.RIGHT
+	var normal := offset / distance if distance > 0.00001 else Vector3.RIGHT
 	ball_pos = center + normal * (reach + 0.0005)
 	var inward := ball_vel.dot(normal)
 	if inward < 0.0:
 		ball_vel -= normal * inward * (1.0 + bounce)
-		ball_vel = normal * ball_vel.dot(normal) + (ball_vel - normal * ball_vel.dot(normal)) * TANGENT_KEEP
+		var normal_part := normal * ball_vel.dot(normal)
+		ball_vel = normal_part + (ball_vel - normal_part) * TANGENT_KEEP
 		bounces += 1
 
 
-## A cell that is born under the ball pushes it clear rather than trapping it.
-func _clear_ball_from_new_pegs(previous: PackedByteArray) -> void:
-	if not ball_active:
-		return
-	var reach := PEG_RADIUS + BALL_RADIUS
-	for row in ROWS:
-		for col in COLS:
-			var i := index_of(col, row)
-			if cells[i] == 0 or previous[i] != 0:
-				continue
-			var offset := ball_pos - peg_at(col, row)
-			if offset.length() >= reach:
-				continue
-			var normal := offset.normalized() if offset.length() > 0.00001 else Vector2.RIGHT
-			ball_pos = peg_at(col, row) + normal * (reach + 0.002)
-			if ball_vel.dot(normal) < 0.0:
-				ball_vel -= normal * ball_vel.dot(normal) * 1.4
-
-
-func _finish_pocket() -> void:
+func _finish_floor() -> void:
 	ball_active = false
-	if ball_pos.x < SEPARATOR_X[0]:
-		outcome = Outcome.LEFT
-	elif ball_pos.x < SEPARATOR_X[1]:
-		outcome = Outcome.JACKPOT
-	else:
-		outcome = Outcome.RIGHT
+	ball_pos.y = 0.12
+	var radius := Vector2(ball_pos.x, ball_pos.z).length()
+	outcome = Outcome.TARGET if radius <= HEART_R else Outcome.RIM
 
 
 func _trail(dt: float) -> void:
@@ -322,15 +367,12 @@ func _trail(dt: float) -> void:
 		trail.remove_at(0)
 
 
-## The pocket name for a finished (or running) ball, for the scene and tests.
 func pocket() -> String:
 	match outcome:
-		Outcome.JACKPOT:
-			return "jackpot"
-		Outcome.LEFT:
-			return "left"
-		Outcome.RIGHT:
-			return "right"
+		Outcome.TARGET:
+			return "heart"
+		Outcome.RIM:
+			return "rim"
 		Outcome.STUCK:
 			return "stuck"
 		Outcome.TIMEOUT:
@@ -339,38 +381,35 @@ func pocket() -> String:
 
 
 func won() -> bool:
-	return outcome == Outcome.JACKPOT
+	return outcome == Outcome.TARGET
 
 
-## Plain data for the save file, or {} after a win.
+func _same_seeds(other: Array[int]) -> bool:
+	if other.size() != seeds.size():
+		return false
+	for slot in seeds:
+		if slot not in other:
+			return false
+	return true
+
+
+# --- Saved progress -----------------------------------------------------------------
+
 func save_state() -> Dictionary:
-	return {"gen": generation, "cells": to_text(cells)}
+	return {"seeds": seeds.duplicate(), "steps": steps}
 
 
 func load_state(state: Dictionary) -> void:
-	var gen := int(state.get("gen", 0))
-	var parsed := from_text(str(state.get("cells", "")))
-	if parsed.size() == COLS * ROWS:
-		cells = parsed
-		generation = maxi(gen, 0)
-	else:
-		reset()
-
-
-static func to_text(board: PackedByteArray) -> String:
-	var text := ""
-	for value in board:
-		text += "1" if value != 0 else "0"
-	return text
-
-
-static func from_text(text: String) -> PackedByteArray:
-	var result := PackedByteArray()
-	if text.length() != COLS * ROWS:
-		return result
-	result.resize(COLS * ROWS)
-	for i in COLS * ROWS:
-		if text[i] != "0" and text[i] != "1":
-			return PackedByteArray()
-		result[i] = 1 if text[i] == "1" else 0
-	return result
+	var loaded: Array[int] = []
+	var raw: Variant = state.get("seeds", [])
+	if raw is Array:
+		for value in raw:
+			var slot := int(value)
+			if slot >= 0 and slot < SLOTS and slot not in loaded:
+				loaded.append(slot)
+	loaded.sort()
+	seeds = loaded.slice(0, MAX_SEEDS)
+	# An empty bed has no growth, even if a save from another board carried steps.
+	steps = 0 if seeds.is_empty() else clampi(int(state.get("steps", 0)), 0, LEVELS - 1)
+	rebuild()
+	reset_ball()
