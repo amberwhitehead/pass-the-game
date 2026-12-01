@@ -919,3 +919,10 @@ Built with Claude Sonnet 5.5.
   a sandstone pylon, a ship's bulkhead, riveted machine-room steel, a carved Maya
   arch, bare studwork for the unopened bay, a grown arch for the aliens, and marble
   columns round the Roman gate. The Brothers keep their walnut.
+
+### Signs that live there
+
+- Door signs, apparatus cards and the hall's name are now in-world objects: made of
+  each room's materials, lit by its lamps instead of glowing, and worded by the people
+  who work there (`scenes/escape/hall_signs.gd`). "Challenge awaits" is gone; the
+  hall's name is stencilled on the wall. Door numbers are still pips.

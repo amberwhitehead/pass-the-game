@@ -3,7 +3,7 @@ extends RefCounted
 const Chamber := preload("res://scenes/escape/brothers_chamber.gd")
 const Decor := preload("res://scenes/escape/brothers_decor.gd")
 const Craft := preload("res://minigames/cards/table_craft.gd")
-const Sign := preload("res://ui/world_sign.gd")
+const Signs := preload("res://scenes/escape/hall_signs.gd")
 
 static func build(room: Node3D) -> void:
 	Chamber.build(room)
@@ -43,4 +43,4 @@ static func _entry(room: Node3D) -> void:
 	Craft.box(entry, "BrassThreshold", Vector3(2.75, .016, .34), Vector3(0, .01, 0), brass, .004)
 	for step in 3:
 		Craft.box(entry, "ThresholdGroove", Vector3(2.65, .005, .012), Vector3(0, .021, -.12 + step * .12), dark, .001)
-	Sign.doorway(entry, 3, "The Brothers", "A GAME OF SMALL WAGERS", Vector3(0, 4.12, .22), Sign.GOLD)
+	Signs.door(entry, "cards", 3, "The Brothers", "MEMBERS' PARLOUR  ·  SETTLE UP BEFORE LEAVING", Vector3(0, 4.12, .22))

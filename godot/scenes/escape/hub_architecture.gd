@@ -5,7 +5,7 @@ extends RefCounted
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Details := preload("res://scenes/escape/hub_details.gd")
 const DoorFrames := preload("res://scenes/escape/door_frames.gd")
-const Sign := preload("res://ui/world_sign.gd")
+const Signs := preload("res://scenes/escape/hall_signs.gd")
 const Door := preload("res://scenes/escape/escape_door.gd")
 const BrothersRoom := preload("res://scenes/escape/brothers_room.gd")
 const ObservatoryBoard := preload("res://scenes/escape/observatory_board.gd")
@@ -60,7 +60,7 @@ static func build(parent: Node3D) -> Dictionary:
 		for z: float in [-4.0, 4.0]:
 			Geometry.lamp(root, Vector3(x, HEIGHT - 0.5, z), Color(0.95, 0.97, 1.0), 12.0, 2.3)
 	Details.build(root)
-	Sign.plaque(root, "REFRACTION HALL", "A PLACE BETWEEN TESTS", Vector3(8.2, 4.02, -7.73), Vector2(4.7, .73), Sign.GOLD)
+	Signs.stencil(root, "REFRACTION HALL", "SECTOR 0  ·  KEEP THE LIGHT PATHS CLEAR", Vector3(8.2, 4.02, -7.83), 4.4)
 	var result := {"root": root, "stations": {}, "rooms": {}, "locked_door": null}
 	for spec in ROOM_SPECS:
 		_build_room(root, spec, mats)
@@ -182,8 +182,10 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	room.add_child(frame)
 	DoorFrames.build(frame, spec.id, accent)
 	var titles: Dictionary = {"egypt": "Egypt Fractal", "future_north": "Observatory", "challenge1": "Workshop", "challenge2": "Calendar", "cards": "The Brothers", "roman": "Roman Flow", "seventh": "Unopened", "eighth": "Unopened"}
-	var subtitles: Dictionary = {"egypt": "LIGHT / FORM / PATTERN", "future_north": "BEYOND THE KNOWN", "challenge1": "IDEAS UNDER CONSTRUCTION", "challenge2": "THE SHAPE OF TIME", "cards": "A GAME OF SMALL WAGERS", "roman": "ORDER THROUGH FLOW", "seventh": "AN EXHIBIT YET TO COME", "eighth": "AN EXHIBIT YET TO COME"}
-	Sign.doorway(frame, String(spec.title).left(2).to_int(), titles[spec.id], subtitles[spec.id], Vector3(0, 4.12, .22), accent)
+	var notes: Dictionary = {"egypt": "QUARTERS OF THE ROYAL ADVISOR", "future_north": "DECK SIX  ·  MIND THE GRATING",
+		"challenge1": "AUTHORISED PERSONNEL  ·  NO COFFEE ON CONSOLES", "challenge2": "HOUSE OF THE DAY COUNT",
+		"seventh": "BAY SEVEN  ·  FITTING OUT", "eighth": "VISITING DELEGATION IN RESIDENCE", "roman": "WATERWORKS, BY ORDER OF THE AEDILE"}
+	Signs.door(frame, spec.id, String(spec.title).left(2).to_int(), titles[spec.id], notes[spec.id], Vector3(0, 4.12, .22))
 	# The Observatory's blackboard: the sigils forged in its minigame.
 	if spec.id == "future_north":
 		var board: Node3D = ObservatoryBoard.new()

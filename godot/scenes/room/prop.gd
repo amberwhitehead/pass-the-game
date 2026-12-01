@@ -9,7 +9,18 @@ enum Shape { SPHERE, BOX, PRISM, PYRAMID }
 @export var shape: Shape = Shape.SPHERE
 @export var retain_marker_on_win := false  ## Replayable tables without a replacement trophy.
 
+const Signs := preload("res://scenes/escape/hall_signs.gd")
 const Sign := preload("res://ui/world_sign.gd")
+## By station: the sign style of its room and the note on its card.
+const CARDS := {
+	"Challenge1": ["challenge1", "DESIGN BENCH  ·  ONE INVENTOR AT A TIME"],
+	"Challenge2": ["challenge2", "THE ENGINE KEEPS THE COUNT"],
+	"Challenge4": ["egypt", "FOR THE ADVISOR'S EYES"],
+	"Challenge5": ["roman", "TURN NOTHING YOU CANNOT TURN BACK"],
+	"Challenge6": ["future_north", "SIGIL PRESS  ·  KEEP HANDS CLEAR"],
+	"Challenge7": ["seventh", "NOTHING INSTALLED  ·  PARDON OUR DUST"],
+	"Challenge8": ["eighth", "ON LOAN FROM FURTHER AWAY"],
+}
 const CRYSTAL := preload("res://shaders/crystal.gdshader")
 
 @onready var _mesh: MeshInstance3D = $Mesh
@@ -44,10 +55,13 @@ func _ready() -> void:
 	var title := label_text.split(" · ")[0]
 	if minigame_id == "cards":
 		title = "Little Brother"
-	var subtitle := "CHALLENGE AWAITS" if not minigame_id.is_empty() else "AN EXHIBIT YET TO COME"
-	Sign.plaque(self, title, subtitle, Vector3(0, .66, 1.1), Vector2(1.65, .40), color)
+	# The card the room's keepers have stood in front of it.
+	var card: Array = CARDS.get(String(name), ["cards", "TABLE IN USE  ·  PLEASE DO NOT PEEK"])
+	if minigame_id.is_empty():
+		title = title.split(" ")[0] + " bay"
+	Signs.placard(self, card[0], title, card[1], Vector3(0, .66, 1.1), Vector2(1.65, .40))
 	for x in [-.56, .56]:
-		Sign.box(self, Vector3(.045, .5, .045), Vector3(x, .25, 1.1), Color("74654c"), true)
+		Signs.slab(self, Vector3(.045, .5, .045), Vector3(x, .25, 1.1), Color(Signs.STYLES[card[0]][0]), 0.4)
 	_refresh_completed()
 
 

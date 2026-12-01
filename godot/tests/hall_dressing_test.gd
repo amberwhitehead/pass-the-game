@@ -67,6 +67,14 @@ func _door_frames() -> void:
 				var box := AABB(view.transform * corners[i], Vector3.ZERO).expand(view.transform * corners[i + 1]).expand(view.transform * corners[i + 2])
 				blocking += int(box.position.x < 0.9 and box.end.x > -0.9 and box.position.y < 2.5 and box.end.y > 0.1)
 		_expect(blocking == 0, "%s leaves the way through clear (%d)" % [frame.get_meta("style"), blocking])
+	var signs := _room.find_children("HallSign*", "Node3D", true, false)
+	var kinds := {}
+	for board: Node3D in signs:
+		kinds[board.get_meta("style")] = true
+		for label: Label3D in board.find_children("*", "Label3D", true, false):
+			_expect(label.shaded and not "AWAITS" in label.text, "A sign takes the room's light (%s)" % label.text)
+	_expect(kinds.size() == 8, "Signs come in each room's materials (%d)" % kinds.size())
+	_expect(_room.find_child("WallStencil", true, false) != null, "The hall's name is painted on its wall")
 	_expect(styles.size() == 7, "Seven rooms have frames of their own, besides the Brothers' (%d)" % styles.size())
 
 
