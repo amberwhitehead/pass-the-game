@@ -961,3 +961,33 @@ Built with Claude Sonnet 5.5.
 - The empty seventh room has the 1950s workshop's brass portal on its west wall
   (`scenes/escape/bay_portal.gd`). The conference visitors now arrive from it and leave
   by it. It is scenery: no collision, nothing to use.
+
+## Amber Whitehead — December 1, 2026
+
+### `c672381` — Room 07: The Garden Engine
+
+The seventh bay is a pachinko stand now, and its machine is alive: every peg is a
+cell of Conway's Life. Plant pegs or step the garden, then pull the lever; the
+automaton keeps beating while the ball falls, and only the seed vault in the
+middle pocket wins.
+
+- **The board** (`minigames/pachinko/pachinko_model.gd`). A 9 by 12 Life field with
+  hard edges, a fixed chute down column two, three pockets and a ball under gravity.
+  The model is pure and deterministic, so a seed, a generation and a pattern always
+  give the same run; the tests drive it without a scene.
+  An untouched seed drains to the left gutter, generation eleven reaches the vault,
+  and a small painted deflector works too.
+- **The cabinet** (`minigames/pachinko/pachinko.gd`, `pachinko_board.gd`). A drawn
+  cabinet with a STEP and RESET bar, a DROP THE BALL lever, generation and peg
+  counters, ball trail, pocket labels and a live peg field. A miss returns the garden
+  exactly to its state when the lever was pulled; progress is saved between visits.
+- **Controls.** A cell cursor moves with the stick, D-pad, arrows/WASD or the mouse;
+  the main button is contextual, the second action (R2, Square, R) grows a
+  generation from anywhere, and holding it grows continuously. Taps pick a cell
+  directly.
+- **The room** (`scenes/escape/pachinko_station.gd`, `pachinko_parlour.gd`). Bay
+  seven has a 3D cabinet showing the same seed on its playfield, neon tubes, a prize
+  shelf and a mat; its visitors' portal is untouched.
+- **Progress.** Registered as a required stage, so it opens the exit like the other
+  games; the front desk points at it after the Observatory, and its win lights the
+  travellers' board with a new pachinko piece.
