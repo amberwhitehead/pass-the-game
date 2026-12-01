@@ -64,5 +64,5 @@ Every keyboard key can be changed in **Escape → Controls**.
 **Escape** opens a pause menu (Resume, Sound, Quit to title, or leave the current
 minigame) whenever it has nothing else to do. Progress saves automatically, with as many
 save slots as you like; the title screen offers **Continue**, **New game** and **Load game**.
-There is no final escape sequence
-yet.
+Winning every minigame unlatches the hall's west exit, where the
+time machine waits outside; there is no ending sequence yet.

@@ -39,8 +39,8 @@ static func build(parent: Node3D) -> Dictionary:
 	_wall_with_openings(root, -11.0, 11.0, 8.0, true, [-7.0, 0.0, 7.0], mats.wall)
 	_wall_with_openings(root, -8.0, 8.0, 11.0, false, [0.0], mats.wall)
 	_wall_with_openings(root, -8.0, 8.0, -11.0, false, [0.0], mats.wall)
-	# The legacy west door has visual leaves but no blocking body.
-	Geometry.box(root, Vector3(-11.18, 1.75, 0), Vector3(0.15, 3.5, 3.2), mats.wall, true)
+	# Above the west exit. The wall behind its leaves belongs to exit_courtyard.gd.
+	Geometry.box(root, Vector3(-11.18, 3.1, 0), Vector3(0.15, 0.8, 3.2), mats.wall, true)
 	Geometry.box(root, Vector3(0, HEIGHT + 0.1, 0), Vector3(22.4, 0.2, 16.4), mats.ceiling)
 	for x in [-7.0, 0.0, 7.0]:
 		Geometry.box(root, Vector3(x, HEIGHT - 0.12, 0), Vector3(0.22, 0.25, 16), mats.frame)

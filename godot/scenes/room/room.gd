@@ -17,6 +17,7 @@ const Revisits := preload("res://scenes/escape/revisits.gd")
 const HallResume := preload("res://scenes/escape/hall_resume.gd")
 const ObjectiveConsole := preload("res://scenes/escape/objective_console.gd")
 const ControlsPlacard := preload("res://scenes/escape/controls_placard.gd")
+const ExitCourtyard := preload("res://scenes/exit/exit_courtyard.gd")
 
 @onready var _player: Player = $Player
 var inventory: Node
@@ -29,6 +30,7 @@ var revisits: Node3D
 var hands: Node3D  ## Hands: the player's first-person hands (walk, reach, wave, hold).
 var resume: Node  ## HallResume: the saved spot, and reopening an interrupted room.
 var objective_console: Node3D  ## Shows the next objective and points its laser at it.
+var exit_courtyard: Node3D  ## The west exit's lock, and the time machine outside.
 var _reward_pending := false
 
 
@@ -83,6 +85,7 @@ func _ready() -> void:
 	if Game.get_flag("escape_prism_solved"):
 		architecture.locked_door.unlock(false)
 	_start_at_entrance()
+	_create_exit()
 	resume = HallResume.new()
 	resume.name = "HallResume"
 	resume.configure(_player)
@@ -116,7 +119,13 @@ func _move_stations() -> void:
 	$Major.lines.assign(["Each room holds a test. The machines out here connect them. Start in the amber room."])
 	$DoorWest.position = Vector3(-11, 0, 0)
 	$DoorWest.rotation.y = PI / 2
-	$DoorWest.locked_message = "The exit is sealed. The amber room is a better place to start."
+
+
+func _create_exit() -> void:
+	exit_courtyard = ExitCourtyard.new()
+	exit_courtyard.message.connect(hud.notify)
+	add_child(exit_courtyard)
+	exit_courtyard.configure($DoorWest)
 
 
 func _create_rewards() -> void:
@@ -158,6 +167,8 @@ func _create_controls_placard() -> void:
 
 func _objective_place(place: String) -> Variant:
 	match place:
+		"exit":
+			return $DoorWest.global_position
 		"egypt":
 			return $Challenge4.global_position
 		"roman":

@@ -53,6 +53,7 @@ func _ready() -> void:
 	Game.flag_changed.connect(func(flag: String, _v: Variant):
 		if flag in Objectives.FLAGS:
 			refresh())
+	MiniGames.ended.connect(func(_id: String, _result: Dictionary): refresh())
 
 
 func refresh() -> void:

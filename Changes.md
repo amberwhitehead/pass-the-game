@@ -605,3 +605,22 @@ collected set. `observatory_test` (11 checks) covers the full forge loop.
 
 Built with the real-testing skill's approach: a scene-level smoke test drives the
 forge loop through the real minigame instance.
+
+## rmurrish — November 30, 2026
+
+### The time machine, and an exit that opens
+
+Built with Claude Sonnet 5.5.
+
+- **The exit.** The west doors stay sealed until every winnable minigame is won
+  (Egypt Fractal, Roman Flow, both card tables, the Workshop and the
+  Observatory; the arcade does not count). The officer's refusal names what is
+  left. Once all are won a message says the exit has unlatched, the objective
+  console points there, and pressing the doors swings them open for good. New
+  entries in `MiniGames.REGISTRY` are required automatically
+  (`scenes/exit/exit_rules.gd`).
+- **Outside.** A walled night courtyard with stars and a lit path.
+- **The time machine.** A new Blender prop (`blends/props/time_machine.py`):
+  red leather chair, brass console dated 1963, a spinning disc, two gimbal rings
+  and a crystal. Inspecting it spins it up. It does not travel anywhere yet.
+- `exit_courtyard_test` covers the lock, walking out and reloading.
