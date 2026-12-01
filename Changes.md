@@ -812,3 +812,14 @@ Built with Claude Sonnet 5.5.
 - Jellies keep coming, one after another, to placed cubes and to the end of the
   Workshop's extension cord; a fed jelly glows until it is home. They go into a
   chamber only when there is sugar in it, by the doorway.
+
+### The Count of Days (05 Calendar)
+
+- A new game (`minigames/calendar/`): walk round a stone court, step the Maya
+  calendar's two meshing wheels by 1, 13 or 20 days, and rain each of three maize
+  plots on its own day. HELP explains the stones and suggests presses.
+- In the Calendar room an engine with three copper coils (`scenes/escape/calendar_station.gd`)
+  has to be charged first: put sugar in the room and each fed jelly that flies the
+  coils fills one of eight notches. The charge is kept.
+- Winning it is now one of the seven required to open the exit, and it places the
+  Maya temple on the travellers' board.

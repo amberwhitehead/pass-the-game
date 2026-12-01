@@ -304,6 +304,7 @@ func send_to(jelly: Dictionary, item: Dictionary) -> void:
 	path.append(table + Vector3(around.x * 3.0, 0.8, around.z * 3.0))
 	path.append(table + around)
 	jelly.meal = item
+	jelly.spent = false
 	jelly.path = path
 	jelly.trail = path.duplicate()
 	jelly.state = "feed"

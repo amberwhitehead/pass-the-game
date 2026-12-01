@@ -82,6 +82,8 @@ func _ready() -> void:
 	sugar.configure(inventory, _player, architecture.rooms, get_node("Jellyfish"))
 	sugar.message.connect(hud.notify)
 	add_child(sugar)
+	$Challenge2.connect_jellies(get_node("Jellyfish"))
+	$Challenge2.message.connect(hud.notify)
 	# Changes in the hall after other rooms are won; see docs/INTERCONNECTION.md.
 	revisits = Revisits.new()
 	add_child(revisits)

@@ -1,8 +1,9 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scenes/room/room.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/room/brothers_station.gd" id="s_cards_station"]
 [ext_resource type="Script" path="res://scenes/room/workshop_station.gd" id="s_workshop_station"]
+[ext_resource type="Script" path="res://scenes/escape/calendar_station.gd" id="s_calendar_station"]
 [ext_resource type="PackedScene" path="res://scenes/room/player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/room/npc.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/room/prop.tscn" id="4"]
@@ -110,8 +111,9 @@ lines_repeat = Array[String](["Through the ring. Fuse is probably asleep on the 
 model = ExtResource("m_engineer")
 
 [node name="Challenge2" parent="." instance=ExtResource("4")]
+script = ExtResource("s_calendar_station")
 transform = Transform3D(1.0, 0, 0, 0, 1, 0, 0.0, 0, 1.0, 0.0, 0.0, 3.6)
-prompt = "Play"
+prompt = "Examine the calendar engine"
 minigame_id = "calendar"
 label_text = "Calendar"
 retain_marker_on_win = true
@@ -212,7 +214,7 @@ color = Color(0.77, 0.48, 0.9, 1)
 [node name="Mayan" parent="." instance=ExtResource("3")]
 transform = Transform3D(-0.94386, 0, 0.33035, 0, 1, 0, -0.33035, 0, -0.94386, -1.0, 0.0, 3.6)
 npc_name = "Mayan"
-lines = Array[String](["Our power source always failed before we could get past 2012."])
+lines = Array[String](["Our power source always failed before we could get past 2012.", "The coils want something electric to fly through them. A fed jelly, perhaps. They are fond of sugar."])
 lines_repeat = Array[String](["We count the days. The count says today is unremarkable. The count is rarely wrong."])
 model = ExtResource("m_mayan")
 label_height = 2.5
