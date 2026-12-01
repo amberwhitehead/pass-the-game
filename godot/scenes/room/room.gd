@@ -175,13 +175,13 @@ func _create_rewards() -> void:
 		slot.message.connect(hud.notify)
 
 
-## The jellyfish overhead, and their tuning desk against the south side, facing in.
+## The jellyfish overhead, and their BLOOPS unit racked into the south wall.
 func _create_jellyfish() -> void:
 	var swarm := Jellyfish.new()
 	add_child(swarm)
 	var panel := JellyPanel.new()
 	panel.configure(swarm)
-	panel.position = Vector3(3.5, 0, 6.3)  # The clear bay: the west one holds a card.
+	panel.position = Vector3(3.5, 0, 7.52)  # Racked into the greeble bank; its back to the south wall.
 	panel.rotation.y = PI
 	add_child(panel)
 

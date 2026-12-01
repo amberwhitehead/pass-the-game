@@ -67,7 +67,7 @@ func _run() -> void:
 
 	var count: Node = panel.rows.count.control
 	count.interact(null)
-	_expect(swarm.flock.size() == 56 and panel.rows.count.value.text == "56", "A press on the desk adds jellies")
+	_expect(swarm.flock.size() == 56 and panel.rows.count.value.text == "56", "A press on the unit adds jellies")
 	count.secondary(null)
 	count.secondary(null)
 	_expect(swarm.flock.size() == 40, "and the second press takes them away")
@@ -82,6 +82,9 @@ func _run() -> void:
 	_room.get_node("JellyPanel").rows.reset.control.interact(null)
 	_expect(_room.get_node("Jellyfish").flock.size() == 48 and _room.get_node("Jellyfish").params.chase == 0.3, "Reset restores them")
 
+	var unit: Node3D = _room.get_node("JellyPanel")
+	_expect(unit.global_position.z > 7.3 and unit.find_children("*", "Label3D", true, false).any(
+		func(l: Label3D) -> bool: return l.text.begins_with("BLOOPS")), "It is BLOOPS, on the greeble wall")
 	for row: Dictionary in _room.get_node("JellyPanel").rows.values():
 		var control: Node3D = row.control
 		var eye: Vector3 = control.global_position + Vector3(0, 0.45, -1.1)

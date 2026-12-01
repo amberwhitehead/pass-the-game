@@ -894,3 +894,9 @@ Built with Claude Sonnet 5.5.
 
 - The lettering wraps round each mug instead of floating in front of it, and the mugs
   hang in a shuffled order with varied glazes.
+
+### BLOOPS
+
+- The jellies' tuning desk is now a wall unit in the greeble bank between room 08 and
+  the Brothers, built like the machinery round it: stencilled channels, knobs, lamp
+  segments and readouts, titled BLOOPS (`scenes/escape/jelly_panel.gd`).
