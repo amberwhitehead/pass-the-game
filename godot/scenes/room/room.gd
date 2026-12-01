@@ -164,7 +164,7 @@ func _create_jellyfish() -> void:
 	add_child(swarm)
 	var panel := JellyPanel.new()
 	panel.configure(swarm)
-	panel.position = Vector3(-3.5, 0, 6.3)
+	panel.position = Vector3(3.5, 0, 6.3)  # The clear bay: the west one holds a card.
 	panel.rotation.y = PI
 	add_child(panel)
 

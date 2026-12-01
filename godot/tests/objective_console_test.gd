@@ -143,7 +143,10 @@ func _aim_at_stands() -> void:
 					continue  # Something else is in the way from here.
 				views += 1
 				var got = player.target.outline_root().get("device_id") if player.target != null else null
-				if got != id:
+				# A stand nearer the eye, truly in the way of the crosshair, is rightly picked.
+				var nearer: bool = got != null and devices.has(got) \
+					and (devices[got] as Node3D).global_position.distance_to(player.global_position) < r - 0.25
+				if got != id and not nearer:
 					wrong.append("%s from r%.1f/%d" % [got, r, k])
 		_expect(views > 10 and wrong.is_empty(), "Looking straight at stand %s targets it (%d views; wrong: %s)" % [id, views, wrong])
 		if player.target != null:

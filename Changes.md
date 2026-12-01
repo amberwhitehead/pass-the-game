@@ -758,3 +758,10 @@ Built with Claude Sonnet 5.5.
 - A tuning desk on the south side (`jelly_panel.gd`) sets their number, speed,
   separation, alignment, cohesion, chase, sight, bloop and restlessness, sends them
   all up or home, and resets. Settings are saved.
+
+### Targeting what you are looking at
+
+- The crosshair now picks by the visible surfaces of things, nearest first, instead of
+  the middle of their trigger zones: doors work from point blank, and a stand in front
+  of you wins over one behind. Looking just over something close still means it.
+- The jellyfish desk moved to the east bay of the south wall; it hid a found card.
