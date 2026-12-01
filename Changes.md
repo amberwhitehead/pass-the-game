@@ -889,3 +889,8 @@ Built with Claude Sonnet 5.5.
 
 - The first-person hands are tucked below the view unless there is something for them
   to do: carrying, reaching, waving or shrugging.
+
+### Mugs
+
+- The lettering wraps round each mug instead of floating in front of it, and the mugs
+  hang in a shuffled order with varied glazes.

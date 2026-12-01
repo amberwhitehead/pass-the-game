@@ -7,6 +7,7 @@ const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 
 const RADIUS := 0.085
 const HEIGHT := 0.18
+const WRAP := 1.95       ## Radians of the mug the widest line may cover.
 ## Glaze and the ink that reads on it.
 const GLAZES := [[Color(0.93, 0.9, 0.83), Color(0.1, 0.1, 0.12)], [Color(0.62, 0.14, 0.1), Color(1.0, 0.94, 0.8)],
 	[Color(0.1, 0.25, 0.45), Color(0.92, 0.96, 1.0)], [Color(0.9, 0.68, 0.16), Color(0.16, 0.08, 0.02)],
@@ -30,20 +31,15 @@ static func build(words: String, pick := 0, design := "plain") -> Node3D:
 		handle.append(Vector3(RADIUS - .006 + cos(a) * .05, HEIGHT / 2.0 + sin(a) * .055, 0))
 	mug.add_child(Shapes.surface(Shapes.tube(handle, [Vector2(0.012, 0.012)], 6), body))
 	if words != "":
-		var label := Label3D.new()
-		label.text = words
-		label.font_size = 48
-		# As big as fits: the longest line across the face, the lines down it.
-		var longest := 1.0
-		var lines := words.split("\n")
-		for line: String in lines:
-			longest = maxf(longest, ThemeDB.fallback_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x)
-		label.pixel_size = minf(minf(RADIUS * 1.65 / longest, (HEIGHT - .025) / (lines.size() * 60.0)), 0.036 / 48.0)
-		label.modulate = glaze[1]
-		label.outline_size = 0
-		label.line_spacing = -6
-		label.position = Vector3(0, HEIGHT / 2.0, RADIUS + .004)
-		mug.add_child(label)
+		mug.set_meta("words", words)
+		var print := MeshInstance3D.new()
+		print.name = "Print"
+		print.mesh = _wrapped(words)
+		var paint := StandardMaterial3D.new()
+		paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		paint.albedo_color = glaze[1]
+		print.material_override = paint
+		mug.add_child(print)
 		return mug
 	match design:
 		"stripe":
@@ -60,12 +56,42 @@ static func build(words: String, pick := 0, design := "plain") -> Node3D:
 	return mug
 
 
+## The words as flat lettering bent round the mug: as big as fits within WRAP radians of
+## the front, centred, just proud of the glaze.
+static func _wrapped(words: String) -> ArrayMesh:
+	var text := TextMesh.new()
+	text.text = words
+	text.font_size = 48
+	text.depth = 0.0
+	text.curve_step = 1.0
+	text.line_spacing = -6.0
+	var longest := 1.0
+	var lines := words.split("\n")
+	for line: String in lines:
+		longest = maxf(longest, ThemeDB.fallback_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x)
+	text.pixel_size = minf(minf(RADIUS * WRAP / longest, (HEIGHT - .022) / (lines.size() * 60.0)), 0.038 / 48.0)
+	var arrays := text.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for i in points.size():
+		var angle := points[i].x / RADIUS
+		var out := Vector3(sin(angle), 0, cos(angle))
+		points[i] = out * (RADIUS + .0045) + Vector3(0, points[i].y + HEIGHT / 2.0, 0)
+		normals[i] = out
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 static func _can(parent: Node3D, at: Vector3, radius: float, height: float, mat: Material) -> void:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
 	mesh.height = height
-	mesh.radial_segments = 20
+	mesh.radial_segments = 36
 	var view := MeshInstance3D.new()
 	view.mesh = mesh
 	view.material_override = mat

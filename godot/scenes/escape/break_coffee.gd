@@ -8,15 +8,14 @@ const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 const Sign := preload("res://ui/world_sign.gd")
 const Mug := preload("res://scenes/escape/mug.gd")
 
-## Row by row from the top; "" is an empty peg, its mug out in someone's hand.
-const RACK := [
-	["ROME WASN'T\nBREWED\nIN A DAY", "STILL HERE\nAFTER 2012", "", "TAKE ME\nTO YOUR\nLATTE", "WORLD'S\nOKAYEST\nENGINEER",
-		"I SURVIVED\nTHE FOURTH\nDYNASTY", "#1\nBROTHER"],
-	["404:\nMORNING\nNOT FOUND", "XII O'CLOCK\nSOMEWHERE", "THERE IS\nNO SPOON.\nTAKE A\nSTIRRER", "", "ASTRONOMERS\nDO IT\nALL NIGHT",
-		"FUSE'S\nHUMAN", "ACTUAL\n#1\nBROTHER"],
-	["TOP SECRET:\nDECAF", "", "ASK ME\nABOUT\nVACUUM\nTUBES", "THIS MUG\nIS UNDER\nGUARD", "I COUNT\nON ALL\nTWENTY",
-		"SCRIBE FUEL.\nDO NOT BLOT", ""],
-]
+## Whose is whose is anyone's guess: they are hung in no particular order.
+const JOKES := ["ROME WASN'T\nBREWED\nIN A DAY", "STILL HERE\nAFTER 2012", "TAKE ME\nTO YOUR\nLATTE", "WORLD'S\nOKAYEST\nENGINEER",
+	"I SURVIVED\nTHE FOURTH\nDYNASTY", "#1\nBROTHER", "404:\nMORNING\nNOT FOUND", "XII O'CLOCK\nSOMEWHERE",
+	"THERE IS\nNO SPOON.\nTAKE A\nSTIRRER", "ASTRONOMERS\nDO IT\nALL NIGHT", "FUSE'S\nHUMAN", "ACTUAL\n#1\nBROTHER",
+	"TOP SECRET:\nDECAF", "ASK ME\nABOUT\nVACUUM\nTUBES", "THIS MUG\nIS UNDER\nGUARD", "I COUNT\nON ALL\nTWENTY",
+	"SCRIBE FUEL.\nDO NOT BLOT"]
+const ROWS := 3
+const COLUMNS := 7            ## The pegs left over are the mugs in use.
 const COUNTER := 0.92
 const SPACING := 0.47
 
@@ -39,17 +38,29 @@ func _ready() -> void:
 	_bits()
 	# The rack: a pegboard with three rails.
 	Geometry.box(self, Vector3(0, 1.84, .02), Vector3(3.42, 1.02, .03), board)
-	for row in RACK.size():
-		var y := 2.15 - row * .31
-		for column in RACK[row].size():
-			var x: float = (column - 3) * SPACING
-			Geometry.box(self, Vector3(x, y + .1, .07), Vector3(.025, .025, .09), steel)
-			var words: String = RACK[row][column]
-			if words == "":
-				continue
-			var mug := Mug.build(words, row * 7 + column)
-			mug.position = Vector3(x, y - .08, .125)
-			add_child(mug)
+	var random := RandomNumberGenerator.new()
+	random.seed = 1999
+	var pegs: Array = JOKES.duplicate()
+	while pegs.size() < ROWS * COLUMNS:
+		pegs.append("")
+	for i in range(pegs.size() - 1, 0, -1):
+		var j := random.randi() % (i + 1)
+		var keep: String = pegs[i]
+		pegs[i] = pegs[j]
+		pegs[j] = keep
+	var colour := 0
+	for i in pegs.size():
+		var row := i / COLUMNS
+		var x: float = (i % COLUMNS - (COLUMNS - 1) / 2.0) * SPACING + random.randf_range(-.045, .045)
+		var y := 2.15 - row * .31 + random.randf_range(-.012, .012)
+		Geometry.box(self, Vector3(x, y + .1, .07), Vector3(.025, .025, .09), steel)
+		if pegs[i] == "":
+			continue
+		colour = (colour + 1 + random.randi() % (Mug.GLAZES.size() - 1)) % Mug.GLAZES.size()
+		var mug := Mug.build(pegs[i], colour)
+		mug.position = Vector3(x, y - .08, .125)
+		mug.rotation.y = random.randf_range(-.08, .08)
+		add_child(mug)
 
 
 func _can(at: Vector3, top: float, bottom: float, height: float, mat: Material) -> MeshInstance3D:

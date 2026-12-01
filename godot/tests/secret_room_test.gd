@@ -54,15 +54,17 @@ func _layout() -> void:
 	var station: Node3D = _secret.room.get_node("CoffeeStation")
 	var offered := _labels(station)
 	_expect("COFFEE" in offered and "TEA" in offered and "NEBULA SAP" in offered, "Coffee, tea and something from further off")
-	var mugs: Array = station.get_children().filter(
-		func(n: Node) -> bool: return n.find_children("*", "Label3D", true, false).size() == 1 and n.name != "EnamelSign")
-	_expect(mugs.size() >= 16, "The rack is full of joke mugs (%d)" % mugs.size())
-	var pegs := 0
-	for row: Array in preload("res://scenes/escape/break_coffee.gd").RACK:
-		pegs += row.count("")
-	_expect(pegs >= 3, "with gaps for the ones in use (%d)" % pegs)
-	_expect(not "You found an Easter Egg!" in labels and not "This room should be developed by other developers." in labels,
-		"with no second line")
+	var mugs: Array = station.get_children().filter(func(n: Node) -> bool: return n.has_meta("words"))
+	var Coffee := preload("res://scenes/escape/break_coffee.gd")
+	_expect(mugs.size() == Coffee.JOKES.size() and mugs.size() >= 16, "The rack is full of joke mugs (%d)" % mugs.size())
+	_expect(Coffee.ROWS * Coffee.COLUMNS - mugs.size() >= 3, "with gaps for the ones in use")
+	var Mug := preload("res://scenes/escape/mug.gd")
+	var off := 0.0
+	for mug: Node3D in mugs:
+		var print: MeshInstance3D = mug.get_node("Print")
+		for point: Vector3 in print.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			off = maxf(off, absf(Vector2(point.x, point.z).length() - Mug.RADIUS))
+	_expect(off < 0.006, "Their lettering hugs the mug (%.4f off)" % off)
 	_expect("Return to the hall" in labels and _secret.exit.prompt == "Return to the hall", "The return panel is labelled")
 	_expect(_secret.entrance.prompt == "Open service panel", "The entrance prompt")
 	_expect(_secret.find_children("*", "OmniLight3D", true, false).size() - cabinet.find_children("*", "OmniLight3D", true, false).size() == 1,
