@@ -64,21 +64,21 @@ func _run() -> void:
 	_puzzle._unhandled_input(_key(KEY_E))
 	_expect(_puzzle._grabbed == first_focus, "E grabs the focused control")
 	var before: float = float(_puzzle._controls[first_focus].get("value", 0.0))
-	Input.action_press("move_down")
+	var theta_before: float = _puzzle._theta
+	Input.action_press("strafe_right")
 	for i in 20:
 		_puzzle._process(0.03)
-	Input.action_release("move_down")
-	_expect(float(_puzzle._controls[first_focus].get("value", 0.0)) != before, "W/S turns the grabbed control")
-	# A/D orbits while still grabbed
-	var theta_before: float = _puzzle._theta
+	Input.action_release("strafe_right")
+	_expect(float(_puzzle._controls[first_focus].get("value", 0.0)) > before, "D turns the held control up")
+	_expect(is_equal_approx(_puzzle._theta, theta_before), "and the view stays put while holding it")
+	_expect(_puzzle._grabbed == first_focus, "the grab survives turning")
+	_puzzle._unhandled_input(_key(KEY_E))
+	_expect(_puzzle._grabbed < 0, "E releases the grabbed control")
 	Input.action_press("strafe_right")
 	for i in 10:
 		_puzzle._process(0.03)
 	Input.action_release("strafe_right")
-	_expect(absf(_puzzle._theta - theta_before) > 0.01, "A/D orbits the view while a control is grabbed")
-	_expect(_puzzle._grabbed == first_focus, "the grab survives orbiting")
-	_puzzle._unhandled_input(_key(KEY_E))
-	_expect(_puzzle._grabbed < 0, "E releases the grabbed control")
+	_expect(not is_equal_approx(_puzzle._theta, theta_before), "D walks round the table when nothing is held")
 	_close()
 
 	# --- 1b. the sigil dial steps one detent per short hold ---
@@ -94,11 +94,11 @@ func _run() -> void:
 	_puzzle._grabbed = si
 	_puzzle._controls[si]["value"] = 0.0
 	_puzzle._sigil_target = 0
-	Input.action_press("move_down")
+	Input.action_press("move_right")
 	for i in 12:
 		_puzzle._process(0.05)
-	Input.action_release("move_down")
-	_expect(_puzzle._sigil_target > 0, "holding S steps the sigil dial to another sigil")
+	Input.action_release("move_right")
+	_expect(_puzzle._sigil_target > 0, "holding right steps the sigil dial to another sigil")
 	_close()
 
 	# --- 2. clamp: a valve cannot exceed its range ---
@@ -111,10 +111,10 @@ func _run() -> void:
 			vi = i
 	_puzzle._grabbed = vi
 	_puzzle._controls[vi]["value"] = 1.0
-	Input.action_press("move_down")
+	Input.action_press("move_right")
 	for i in 40:
 		_puzzle._process(0.03)
-	Input.action_release("move_down")
+	Input.action_release("move_right")
 	_expect(float(_puzzle._controls[vi].value) <= 1.0001, "valve clamps at its maximum")
 	_expect(float(_puzzle._controls[vi].value) >= 0.9999, "valve reaches its maximum")
 	_close()
@@ -127,10 +127,10 @@ func _run() -> void:
 	_puzzle._az = 99.0
 	_puzzle._controls[6]["value"] = 0.9
 	_puzzle._grabbed = 6  # crank
-	Input.action_press("move_down")
+	Input.action_press("move_right")
 	for i in 20:
 		_puzzle._process(0.05)
-	Input.action_release("move_down")
+	Input.action_release("move_right")
 	_expect(_puzzle._layer == 0, "crank refuses a layer while the telescope is unresolved")
 	# resolve + clean, then crank
 	var s = OMath.sigil(_puzzle._sigil_target)
@@ -141,10 +141,10 @@ func _run() -> void:
 	_puzzle._v2 = s.v2
 	_expect(_puzzle._crank_ready(), "crank is ready when resolved and clean")
 	_puzzle._controls[6]["value"] = 0.9
-	Input.action_press("move_down")
+	Input.action_press("move_right")
 	for i in 20:
 		_puzzle._process(0.05)
-	Input.action_release("move_down")
+	Input.action_release("move_right")
 	_expect(_puzzle._layer == 1, "crank advances a layer when ready")
 	_close()
 
@@ -189,6 +189,29 @@ func _run() -> void:
 	_puzzle._update_reset(4.1) # ready window expires
 	_puzzle._press_reset("b")  # late: starts a new arm, does not reset
 	_expect(_puzzle._layer == 2, "a late press after the ready window does not reset")
+	_close()
+
+	# --- 4c. the guide leads a player who does only what it says ---
+	_open()
+	await physics_frame
+	var Guide := preload("res://minigames/observatory/observatory_guide.gd")
+	for step in 400:
+		var state: Dictionary = _puzzle.guide_state()
+		var want: String = Guide.next(state)
+		if want == "crank":
+			break
+		var error: float = Guide.error(want, state)
+		for c in _puzzle._controls:
+			if c.id == want:
+				c.value = clampf(float(c.value) + signf(error) * minf(0.05, absf(error)), float(c.min), float(c.max))
+		_puzzle._sync_state_from_controls()
+	_expect(_puzzle._crank_ready(), "following the turn advice makes the crank ready")
+	_puzzle._process(0.05)
+	_expect(_puzzle._hud.values.text.contains("Azimuth: ✓") and _puzzle._hud.values.text.contains("Valve B: ✓"),
+		"and the checklist ticks it off")
+	_expect(_puzzle._marker.visible, "a marker shows the next control")
+	_puzzle._try_inscribe()
+	_expect(_puzzle._notice.contains("isn't built"), "an early lever pull says why nothing happened")
 	_close()
 
 	# --- 5. save/resume round-trip mid-forge ---

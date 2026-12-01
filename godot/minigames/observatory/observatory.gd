@@ -7,11 +7,12 @@ extends MiniGame
 ## inscription lever to capture the sigil as a plate. Five distinct sigils to
 ## collect; collecting all wins the game.
 ##
-## View: orbit camera around the table (A/D or right stick). When in front of a
-## control, interact grabs it; A/D turns it; interact releases. Buttons trigger
-## on press.
+## Controls match the other table games: A/D (or the stick) walks round the table; facing
+## a control, click or interact takes hold of it, A/D turns it, interact (or back) lets
+## go. Buttons trigger on press. observatory_guide.gd says what to do next.
 
 const Math := preload("res://minigames/observatory/observatory_math.gd")
+const Guide := preload("res://minigames/observatory/observatory_guide.gd")
 const PadLabels := preload("res://autoload/pad_labels.gd")
 const LAYERS := Math.LAYERS
 const SIGIL_COUNT := Math.SIGIL_COUNT
@@ -31,7 +32,9 @@ var _grabbed := -1
 var _focus := -1
 var _camera: Camera3D
 var _hud: Control
-var _hud_text: Label
+var _marker: MeshInstance3D   ## Hovers over the control to go to next.
+var _notice := ""             ## A short answer to the last press.
+var _notice_time := 0.0
 var _moving := false
 var _grab_hold := 0.0
 var _time := 0.0
@@ -179,6 +182,7 @@ func _ready() -> void:
 	_make_materials()
 	_build_world()
 	_build_hud()
+	_build_marker()
 	super()
 	for c in _controls:
 		if c.has("def"):
@@ -232,14 +236,14 @@ func _process(delta: float) -> void:
 	_sigil_cooldown = maxf(0.0, _sigil_cooldown - delta)
 	_update_stamp(delta)
 	_update_reset(delta)
-	var steer := 0.0
-	# view orbits with A/D (and left/right arrows) at any time
-	var orbit := clampf(Input.get_axis("move_left", "move_right") + Input.get_axis("strafe_left", "strafe_right"), -1.0, 1.0)
-	if orbit != 0.0:
-		_theta -= orbit * ORBIT_SPEED * delta
-	if _grabbed >= 0:
-		# turn the grabbed control with W/S (and up/down)
-		var turn := clampf(Input.get_axis("move_up", "move_down"), -1.0, 1.0)
+	# +1 = right. A/D are strafe actions (the hall's sidestep), arrows/D-pad are move_*.
+	var steer := clampf(Input.get_axis("move_left", "move_right") + Input.get_axis("strafe_left", "strafe_right"), -1.0, 1.0)
+	_notice_time = maxf(0.0, _notice_time - delta)
+	if _grabbed < 0:
+		_moving = false
+		_theta -= steer * ORBIT_SPEED * delta   # moving right = clockwise seen from above
+	else:
+		var turn := steer
 		var c: Dictionary = _controls[_grabbed]
 		_moving = turn != 0.0
 		_grab_hold = _grab_hold + delta if _moving else 0.0
@@ -277,11 +281,10 @@ func _process(delta: float) -> void:
 			if _valve_sound_t <= 0.0:
 				_valve_sound_t = 0.35
 				Sound.play("dial_turn", self)
-	else:
-		_moving = false
 	_update_camera(delta)
 	_sync_visuals_from_state()
 	_update_highlights()
+	_update_marker()
 	_update_flow_dots(delta)
 	_refresh_visuals()
 	if not _solved and _all_collected():
@@ -408,17 +411,21 @@ func _advance_layer() -> void:
 func _try_inscribe() -> void:
 	if _layer < LAYERS:
 		Sound.play("unavailable", self)
+		_say("The plate isn't built yet: %d of %d layers." % [_layer, LAYERS])
 		return
 	if not Math.all_clean(_plate):
 		for i in LAYERS:
 			_plate[i] = false
 		_layer = 0
 		Sound.play("unavailable", self)
+		_say("A layer was flawed. The plate has been cleared: crank again.")
 		return
 	if _collected[_sigil_target]:
 		for i in LAYERS:
 			_plate[i] = false
 		_layer = 0
+		Sound.play("unavailable", self)
+		_say("You have already forged that sigil. Turn the Sigil dial.")
 		return
 	_collected[_sigil_target] = true
 	Game.collect_card(Math.sigil(_sigil_target).card)
@@ -428,6 +435,7 @@ func _try_inscribe() -> void:
 	_start_stamp()
 	Sound.play("confirm", self)
 	Sound.play("reward_rise", self)
+	_say("Forged: %s! It joins Older Brother's deck." % Math.sigil(_sigil_target).name)
 	_advance_target()
 
 
@@ -500,7 +508,15 @@ func _back_leaves() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if Sound.settings_open:
 		return
+	if _grabbed >= 0 and event.is_action_pressed("back") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		_grabbed = -1
+		_grab_hold = 0.0
+		Sound.play("dial_grab", self)
+		return
 	super(event)
+	if _done:
+		return
 	var is_interact := event.is_action_pressed("interact")
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		is_interact = true
@@ -1257,7 +1273,7 @@ func _refresh_visuals() -> void:
 	var align := align_az * align_el
 	var focus_f := clampf((_focusv - 0.1) / 0.85, 0.0, 1.0)
 	var tune := clampf(0.55 * align + 0.45 * focus_f, 0.0, 1.0)
-	var res := align > 0.75 and focus_f > 0.75
+	var res := Math.resolved(_az, _el, _focusv, s)
 	if _attractor_mat:
 		_attractor_mat.albedo_color = Color(0.22, 0.32, 0.48, 0.6).lerp(Color(0.7, 0.92, 1.0, 0.98), tune)
 		_attractor_mat.emission_energy_multiplier = lerpf(0.5, 2.8, tune)
@@ -1357,46 +1373,103 @@ func _refresh_visuals() -> void:
 		_lcd_label.text = "SIGIL: %s\nLAYER %d/%d   SIGILS %d/%d\n%s   FLOW: %s" % [
 			String(s.name).to_upper(), _layer, LAYERS, _count_collected(), SIGIL_COUNT, res_txt, flow_txt]
 
-	# hud
-	if _hud_text:
-		var status := "COLLECTED %d/%d" % [_count_collected(), SIGIL_COUNT]
-		var plate_str := "LAYER %d/%d" % [_layer, LAYERS]
-		var res_str := "RESOLVED" if res else "tune telescope"
-		var flow_str := "CLEAN" if Math.layer_clean(_v1, _v2, s) else "turbulent"
-		var focus_name := ""
-		if _focus >= 0:
-			focus_name = _controls[_focus].label
-		var grab_hint := ""
-		var act_key := _interact_key()
-		var orbit_key := _orbit_key()
-		if _grabbed >= 0:
-			var gc = _controls[_grabbed]
-			grab_hint = "GRABBED: %s — %s turn  ·  %s orbit  ·  %s release" % [gc.label, _turn_key(gc.id), orbit_key, act_key]
-		elif _focus >= 0:
-			var fc = _controls[_focus]
-			var action := "press" if fc.type == "button" else "grab"
-			grab_hint = "%s %s: %s   |   %s orbit" % [act_key, action, focus_name, orbit_key]
-		else:
-			grab_hint = "%s orbit   |   face a control and %s grab" % [orbit_key, act_key]
-		_hud_text.text = "%s\n%s\n%s | %s\nsigil: %s\n%s" % [status, plate_str, res_str, flow_str, s.name, grab_hint]
+	_refresh_hud()
 
 
-func _has_pad() -> bool:
-	return not Input.get_connected_joypads().is_empty()
+## Everything the guide needs to know.
+func guide_state() -> Dictionary:
+	return {"sigil": _sigil_target, "az": _az, "el": _el, "focus": _focusv, "v1": _v1, "v2": _v2,
+		"layer": _layer, "collected": _collected}
 
 
-func _interact_key() -> String:
-	return PadLabels.face(JOY_BUTTON_A) if _has_pad() else "Click"
+func _say(text: String) -> void:
+	_notice = text
+	_notice_time = 4.0
 
 
-func _turn_key(id: String) -> String:
-	if _has_pad():
-		return "Stick ↓" if id == "crank" else "Stick"
-	return "S" if id == "crank" else "W/S"
+func _refresh_hud() -> void:
+	if _hud == null:
+		return
+	var state := guide_state()
+	_hud.values.text = Guide.checklist(state)
+	var next := Guide.next(state)
+	var hint := ""
+	if _notice_time > 0.0:
+		hint = _notice
+	elif _grabbed >= 0:
+		var id: String = _controls[_grabbed].id
+		var word := ""
+		match id:
+			"crank":
+				word = "keep turning right  (%d of %d layers)" % [_layer, LAYERS] if _crank_ready() \
+					else ("plate built: let go, then pull the Press lever" if _layer >= LAYERS else "locked until aim, focus and valves are all ✓")
+			"sigil":
+				word = "choose a sigil: %s" % Math.sigil(_sigil_target).name
+			_:
+				word = Guide.advice(id, state)
+				if word == "✓":
+					word = "✓ right: let go"
+		hint = "%s: %s     {steer} turn     {interact} let go" % [Guide.NAMES[id], word]
+	elif _focus >= 0:
+		var c: Dictionary = _controls[_focus]
+		var verb := "press" if c.type == "button" else "hold"
+		hint = "{interact} %s %s     {steer} walk round" % [verb, Guide.NAMES[c.id]]
+		if c.id != next:
+			hint += "     (next: %s)" % Guide.NAMES[next]
+	else:
+		hint = "Next: %s.     Walk %s to the marker ({steer})" % [Guide.task(next, state), _way_to(next)]
+	_hud.set_hint(hint)
 
 
-func _orbit_key() -> String:
-	return "Stick" if _has_pad() else "A/D"
+## Which way round the table is the shorter walk to control `id`.
+func _way_to(id: String) -> String:
+	for c in _controls:
+		if c.id == id:
+			return "left ◀" if _angle_diff(c.angle, _theta) > 0.0 else "right ▶"
+	return ""
+
+
+func _build_marker() -> void:
+	_marker = MeshInstance3D.new()
+	_marker.name = "NextMarker"
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.2
+	cone.bottom_radius = 0.0
+	cone.height = 0.36
+	cone.radial_segments = 16
+	_marker.mesh = cone
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.4, 1.0, 0.85, 0.75)
+	mat.emission_enabled = true
+	mat.emission = Color(0.3, 0.95, 0.8)
+	mat.emission_energy_multiplier = 1.4
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.no_depth_test = true   # never lost behind the cloud or the press
+	mat.render_priority = 10
+	_marker.material_override = mat
+	_world.add_child(_marker)
+
+
+func _update_marker() -> void:
+	if _marker == null:
+		return
+	var next := Guide.next(guide_state())
+	for c in _controls:
+		if c.id != next:
+			continue
+		var top := Vector3(cos(c.angle) * c.radius, 0.5, sin(c.angle) * c.radius)
+		var node: Node3D = _control_nodes.get(c.id, null)
+		if node:
+			var bounds := AABB()
+			var first := true
+			for mesh: MeshInstance3D in _control_meshes(node):
+				var box := mesh.global_transform * mesh.get_aabb()
+				bounds = box if first else bounds.merge(box)
+				first = false
+			if not first and bounds.size.length() > 0.01:
+				top = Vector3(bounds.get_center().x, bounds.end.y, bounds.get_center().z)
+		_marker.position = top + Vector3.UP * (0.34 + sin(_time * 4.0) * 0.06)
+	_marker.visible = _grabbed < 0 and not _solved
 
 
 func _count_collected() -> int:
@@ -1407,12 +1480,8 @@ func _count_collected() -> int:
 
 
 func _build_hud() -> void:
-	_hud = Control.new()
-	_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hud)
-	_hud_text = Label.new()
-	_hud_text.position = Vector2(16, 16)
-	_hud_text.add_theme_font_size_override("font_size", 18)
-	_hud_text.text = ""
-	_hud.add_child(_hud_text)
+	var hud := preload("res://ui/puzzle_hud.gd").new()
+	add_child(hud)
+	hud.setup("06", "Observatory", "Forge all five sigil plates with the brass press.")
+	(hud.values.get_parent().get_parent() as Control).size.x = 400  # keep the table in view
+	_hud = hud

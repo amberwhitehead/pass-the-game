@@ -687,9 +687,21 @@ Built with Claude Sonnet 5.5.
 - A large window into space on the back wall, looked up along the line of sight so it
   shifts as you move: drifting stars, nebulae and a ringed planet. The sigil board
   moved to the west wall.
-- Falling green code on screens round the room, a DJ table with turning records and
-  level lamps, speaker stacks that pulse on the beat, and a heap of old monitors
+- The room is a salvaged ship's cabin: riveted rusty plate, a grated deck, hull ribs,
+  patched pipework, looms of cable, a jack-in chair with mismatched tubes, caged work
+  lamps and an extractor fan (`scenes/escape/observatory_ship.gd`).
+- A DJ table with turning records and level lamps and speaker stacks that pulse on the
+  beat. Falling green code is on two panels only: the table front and by the door
   (`scenes/escape/observatory_den.gd`).
 - A quiet minimal-techno loop of about a minute, made with the game's own synth, that
   plays only inside the room (`observatory_song.gd`, `observatory_music.gd`). The
   Sound panel's Music slider and Mute apply.
+
+### The Observatory game explains itself
+
+- The table controls now match the others: A/D or the stick walks round, and turns
+  a control once you hold it (it was W/S). Back lets go of a held control.
+- A checklist for the current sigil, which way to turn each dial, a marker over the
+  next control, and a reason whenever the lever does nothing
+  (`minigames/observatory/observatory_guide.gd`).
+- Fixed: the console screen could read RESOLVED while the crank stayed locked.
