@@ -43,7 +43,7 @@ Every screen must be fully playable with a controller, and with mouse and keyboa
 
 ## Targeting
 
-- Target **what the crosshair is on**: a ray from the crosshair picks the object it hits (any part of it); the nearest-in-angle rule is only the fallback (`player.gd` `_update_target`). An object made of parts returns its whole self from `Interactable.outline_root()`.
+- Target **what the crosshair is on**: the line of sight is tested against the visible surfaces of everything in reach, nearest first, however close you stand; looking just over a small thing in front of you still means it. The nearest-in-angle rule is only the fallback (`player.gd` `_update_target`). An object made of parts returns its whole self from `Interactable.outline_root()`; what you can aim at is its meshes, not its collision or trigger shapes, so don't put solid furniture in front of one.
 - The target gets a **2 px white outline round its silhouette** (`shaders/focus_mask.gdshader` + `focus_outline.gdshader`, applied by `Interactable._set_outline`).
 
 ## Feedback
