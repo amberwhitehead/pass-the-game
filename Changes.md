@@ -1053,3 +1053,5 @@ Lantern and the Pea Warlord.
   (`scenes/escape/pea_garden.gd`). The old floating pods are gone.
 - The bay's ceiling lamp is warm greenhouse light over the beds instead of the green
   accent glow, so the foliage and pods read as plants.
+- Side shoots are kept short (about a quarter of a metre) so the plants read as
+  bushes rather than bare sticks.

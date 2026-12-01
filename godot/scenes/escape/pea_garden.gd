@@ -122,10 +122,10 @@ static func _plant(parent: Node3D, z0: float, index: int, stem: Material, leaf: 
 		var shoot: Array[Vector3] = []
 		for s in 4:
 			var t := float(s) / 3.0
-			shoot.append(shoot_base + Vector3(-0.02 * t, t * 0.50,
-				side * 0.22 * t + sin(t * 2.6 + index) * 0.025))
+			shoot.append(shoot_base + Vector3(-0.02 * t, t * 0.27,
+				side * 0.13 * t + sin(t * 3.4 + index) * 0.015))
 		for s in 3:
-			_segment(parent, shoot[s], shoot[s + 1], 0.009, 0.014, stem)
+			_segment(parent, shoot[s], shoot[s + 1], 0.008, 0.012, stem)
 		for s in [1, 2, 3]:
 			var direction := Vector3(-0.82, 0.25, side * 0.5).normalized()
 			_leaf(parent, shoot[s] + direction * 0.03, direction, leaf, leaf_mesh, 0.35 * s)
