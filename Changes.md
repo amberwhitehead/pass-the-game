@@ -862,3 +862,8 @@ Built with Claude Sonnet 5.5.
 
 - No alien is the permanent minder. All of them wander; the last one in the room
   waits until another comes in, and one is called home if it waits too long.
+
+### The front desk arranged for its user
+
+- The keyboard now sits in front of the officer's left hand with its space bar
+  nearest, the telephone by their right hand turned toward them.

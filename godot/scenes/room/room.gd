@@ -193,7 +193,7 @@ func _create_entry_desk() -> void:
 	entry_desk.position = Vector3(-13.9, 0, 0.1)
 	add_child(entry_desk)
 	var mat := ControlsPlacard.new()
-	mat.position = entry_desk.position + Vector3(-0.1, EntryDesk.TOP, -0.12)
+	mat.position = entry_desk.position + Vector3(-0.15, EntryDesk.TOP, -0.12)
 	mat.rotation.y = -PI / 2.0
 	add_child(mat)
 	roster = DutyRoster.new()

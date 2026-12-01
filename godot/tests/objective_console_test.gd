@@ -68,6 +68,7 @@ func _run() -> void:
 	await _aim_at_stands()
 	await _point_at(console, _room.get_node("Challenge4").global_position, "Egypt's station")
 	await _watches()
+	_desk_reach()
 
 	_game.set_flag("escape_prism_solved")
 	await process_frame
@@ -99,6 +100,19 @@ func _point_at(console: Node3D, place: Vector3, what: String) -> void:
 			break
 		await process_frame
 	_expect(not console.pointing and pose.point_weight == 0.0, "Then the arm comes down")
+
+
+## The keyboard and telephone are where whoever sits there can use them.
+func _desk_reach() -> void:
+	var desk: Node3D = _room.entry_desk
+	var officer: Node3D = _room.roster.on_desk()
+	var hips: Vector3 = officer.global_position
+	var keys: Node3D = desk.get_node("Keyboard")
+	var phone: Node3D = desk.get_node("Telephone")
+	for thing: Node3D in [keys, phone]:
+		var flat := thing.global_position - hips
+		_expect(Vector2(flat.x, flat.z).length() < 0.66 and flat.x < -0.3, "%s is within the seated officer's reach, in front of them" % thing.name)
+	_expect(keys.global_position.z > hips.z and phone.global_position.z < hips.z, "Keyboard by the left hand, telephone by the right")
 
 
 func _watches() -> void:

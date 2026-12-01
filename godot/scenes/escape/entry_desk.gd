@@ -1,8 +1,8 @@
 extends Node3D
 ## The front desk just inside the entrance, circa 1963: a walnut writing desk on splayed
-## brass-footed legs with a swivel chair, a green-shaded lamp, a rotary telephone and
-## trays. At one end, out of step with the period, a flat keyboard and a hologram of the
-## hall. The controls mat and the "next test" card lie on top (added by room.gd).
+## brass-footed legs with a swivel chair, a green-shaded lamp, trays, and within reach of
+## whoever sits there a rotary telephone at the right hand and, out of step with the
+## period, a flat keyboard in front of the left. A hologram of the hall stands beyond. The controls mat and the "next test" card lie on top (added by room.gd).
 ## Desk space: the visitor stands at -X, the officer sits at +X.
 
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
@@ -10,6 +10,10 @@ const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 
 const TOP := 0.76
 const MIDDLE_X := -3.5               ## The middle of the hall, for the hologram.
+## The officer sits at +X, facing -X, centred on z -0.1: their right hand is toward -Z.
+const SEAT_Z := -0.1
+const KEYBOARD_AT := Vector3(0.31, TOP, 0.08)
+const PHONE_AT := Vector3(0.3, TOP, -0.49)
 const SIZE := Vector2(0.92, 2.3)    ## Depth (x) and width (z).
 
 const HOLOGRAM := """
@@ -63,10 +67,10 @@ func _ready() -> void:
 	_desk()
 	_chair()
 	_lamp(Vector3(0.22, TOP, -1.0))
-	_telephone(Vector3(0.18, TOP, -0.62))
-	_trays(Vector3(0.24, TOP, 0.42))
-	_keyboard(Vector3(-0.08, TOP, 0.78))
-	_hologram(Vector3(0.18, TOP, 0.92))
+	_telephone(PHONE_AT)
+	_trays(Vector3(0.16, TOP, 0.58))
+	_keyboard(KEYBOARD_AT)
+	_hologram(Vector3(0.16, TOP, 0.92))
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var volume := BoxShape3D.new()
@@ -153,14 +157,19 @@ func _lamp(at: Vector3) -> void:
 
 
 func _telephone(at: Vector3) -> void:
-	_box(at + Vector3(0, 0.04, 0), Vector3(0.16, 0.08, 0.2), _black)
-	_turned(at + Vector3(-0.025, 0.08, 0), [Vector2(0.0, 0.016), Vector2(0.058, 0.012), Vector2(0.062, 0.0)], _chrome)
+	var phone := Node3D.new()
+	phone.name = "Telephone"
+	phone.position = at
+	phone.rotation.y = PI + 0.35  # Dial toward the chair, turned a little to the right hand.
+	add_child(phone)
+	_box(Vector3(0, 0.04, 0), Vector3(0.16, 0.08, 0.2), _black, phone)
+	_turned(Vector3(-0.025, 0.08, 0), [Vector2(0.0, 0.016), Vector2(0.058, 0.012), Vector2(0.062, 0.0)], _chrome, phone)
 	for k in 10:
 		var a := TAU * k / 12.0
-		_turned(at + Vector3(-0.025 + cos(a) * 0.042, 0.094, sin(a) * 0.042), [Vector2(0.0, 0.004), Vector2(0.008, 0.002)], _black)
-	_rod([at + Vector3(0.045, 0.12, -0.12), at + Vector3(0.05, 0.14, -0.06), at + Vector3(0.05, 0.14, 0.06), at + Vector3(0.045, 0.12, 0.12)], 0.022, 0.022, _black)
+		_turned(Vector3(-0.025 + cos(a) * 0.042, 0.094, sin(a) * 0.042), [Vector2(0.0, 0.004), Vector2(0.008, 0.002)], _black, phone)
+	_rod([Vector3(0.045, 0.12, -0.12), Vector3(0.05, 0.14, -0.06), Vector3(0.05, 0.14, 0.06), Vector3(0.045, 0.12, 0.12)], 0.022, 0.022, _black, phone)
 	for side: float in [-1.0, 1.0]:
-		_turned(at + Vector3(0.045, 0.085, side * 0.12), [Vector2(0.0, 0.0), Vector2(0.036, 0.01), Vector2(0.026, 0.042)], _black)
+		_turned(Vector3(0.045, 0.085, side * 0.12), [Vector2(0.0, 0.0), Vector2(0.036, 0.01), Vector2(0.026, 0.042)], _black, phone)
 
 
 func _trays(at: Vector3) -> void:
@@ -172,14 +181,20 @@ func _trays(at: Vector3) -> void:
 			_box(at + Vector3(x, y + 0.035, -0.095), Vector3(0.012, 0.07, 0.012), _brass)
 
 
-## A thin modern board with softly lit keys, set at the far end.
+## A thin modern board with softly lit keys under the officer's hands, its space bar
+## nearest them.
 func _keyboard(at: Vector3) -> void:
-	_box(at + Vector3(0, 0.012, 0), Vector3(0.17, 0.02, 0.4), _chrome)
+	var board := Node3D.new()
+	board.name = "Keyboard"
+	board.position = at
+	add_child(board)
+	_box(Vector3(0, 0.012, 0), Vector3(0.16, 0.02, 0.38), _chrome, board)
 	var glow := _flat(Color(0.35, 0.9, 1.0), 0.8)
-	for row in 5:
+	for row in 4:
 		for column in 12:
-			_box(at + Vector3(0.056 - row * 0.028, 0.026, -0.165 + column * 0.03), Vector3(0.021, 0.008, 0.023),
-				glow if (row * 5 + column * 3) % 11 == 0 else _black)
+			_box(Vector3(-0.054 + row * 0.028, 0.026, -0.154 + column * 0.028), Vector3(0.021, 0.008, 0.022),
+				glow if (row * 5 + column * 3) % 11 == 0 else _black, board)
+	_box(Vector3(0.058, 0.026, 0.0), Vector3(0.022, 0.008, 0.15), _black, board)
 
 
 ## A puck throwing up a little turning model of the hall, the next place marked.
