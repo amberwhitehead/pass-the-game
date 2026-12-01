@@ -399,10 +399,11 @@ func _control(label: String, shown: Node3D, size: Vector3, press: Callable, seco
 
 func _process(delta: float) -> void:
 	_time += delta * music.tempo()
-	var playing: bool = music != null and music.is_playing()
+	# The gear keeps the beat whether or not anyone can hear it: from the hall you still
+	# see the levels jump.
 	var tempo: float = Song.all().den.tempo
 	var beat := fposmod(_time * tempo / 60.0, 1.0)
-	var thump := exp(-beat * 7.0) if playing else 0.0
+	var thump := exp(-beat * 7.0)
 	for i in _records.size():
 		# The left platter rocks with the wobble; both turn at the tempo.
 		var rate: float = music.speed_now() if i == 1 else music.tempo()
@@ -414,12 +415,12 @@ func _process(delta: float) -> void:
 	var lift: float = 0.55 + 0.11 * music.tracks.count(true)
 	for i in _bars.size():
 		var wave := absf(sin(_time * 5.3 + i * 1.7) * 0.6 + sin(_time * 2.1 + i * 0.55) * 0.4)
-		var level: float = 0.07 + (0.7 * wave * lift * (0.65 + thump * 0.65) if playing else 0.03 * (1.0 + (i * 7 % 5)))
+		var level: float = 0.07 + 0.7 * wave * lift * (0.65 + thump * 0.65)
 		level = minf(level, 0.44)
 		_bars[i].scale.y = level
 		_bars[i].position.y = 0.33 + level / 2.0
 	for cone in _cones:
 		cone.position.y = thump * 0.022
 	for lamp in _meters:
-		var level := 1.5 + thump * 6.5 if playing else 1.0
+		var level := 1.5 + thump * 6.5
 		lamp.visible = int(lamp.get_meta("step")) < level

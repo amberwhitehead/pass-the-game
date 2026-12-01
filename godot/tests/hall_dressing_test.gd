@@ -100,6 +100,14 @@ func _observatory() -> void:
 	var music: Node = chamber.get_node("ObservatoryMusic")
 	var player: Node3D = _room.get_node("Player")
 	_expect(not music.is_playing(), "It is silent out in the hall")
+	var bar: Node3D = get_tree().get_nodes_in_group("dj_bars")[3]
+	var low := 10.0
+	var high := 0.0
+	for i in 60:
+		await process_frame
+		low = minf(low, bar.scale.y)
+		high = maxf(high, bar.scale.y)
+	_expect(high - low > 0.05, "yet the levels still jump (%.2f)" % (high - low))
 	player.global_position = at + Vector3(0, 0, 1.6)
 	for i in 10:
 		await physics_frame

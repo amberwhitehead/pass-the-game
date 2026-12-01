@@ -874,3 +874,8 @@ Built with Claude Sonnet 5.5.
   (`scenes/escape/break_cameras.gd`): a fisheye down from the atrium, one outside
   the exit watching the time machine, the laser puzzle floor and the calendar engine.
   They only render while someone is in the room, one per frame.
+
+### The den's meters
+
+- The level bars, mixer lamps and speaker cones move as if the music is always
+  playing, so you see it from the hall.
