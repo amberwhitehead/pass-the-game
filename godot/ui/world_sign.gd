@@ -100,18 +100,6 @@ static func pips(parent: Node3D, count: int, at: Vector3, color: Color) -> void:
 		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(view)
 
-static func doorway(parent: Node3D, number: int, title: String, subtitle: String,
-		at: Vector3, accent := GOLD) -> Node3D:
-	var sign: Dictionary = plaque(parent, "", "", at, Vector2(3.5, .78), accent)
-	var root: Node3D = sign.root
-	(sign.title as Label3D).queue_free()
-	box(root, Vector3(.57, .59, .015), Vector3(-1.36, 0, .060), accent.darkened(.75))
-	pips(root, number, Vector3(-1.36, 0, .076), accent.lightened(.35))
-	box(root, Vector3(.012, .49, .012), Vector3(-.99, 0, .065), accent.darkened(.2), true)
-	text(root, title, Vector3(.33, .09, .068), .26, PAPER, 2.35, true)
-	text(root, subtitle, Vector3(.33, -.22, .068), .085, accent.lightened(.25), 2.3)
-	return root
-
 static func tag(parent: Node3D, copy: String, at: Vector3, width := .9,
 		accent := GOLD, distance := 3.2) -> Label3D:
 	# Compact contextual tags: the face follows the text instead of filling a

@@ -606,7 +606,7 @@ collected set. `observatory_test` (11 checks) covers the full forge loop.
 Built with the real-testing skill's approach: a scene-level smoke test drives the
 forge loop through the real minigame instance.
 
-## rmurrish — November 30, 2026
+## rmurrish — November 30 – December 1, 2026
 
 ### The time machine, and an exit that opens
 

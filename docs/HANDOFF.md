@@ -1,185 +1,143 @@
 # Pass The Game handoff
 
-Handoff snapshot: **November 22, 2026**, at the end of eternaldensity's turn.
-Earlier handoffs are kept in [`docs/handoffs/`](handoffs/). The
-[November 16 handoff](handoffs/2026-11-16-cee.wtf.md) still describes the hall,
-prism connector and card game in depth; the
-[November 17 handoff](handoffs/2026-11-17-tesseract.md) covers saves and
-tooling. This file records the state after three more turns (Workshop, UI, and
-the Observatory).
+Handoff snapshot: **December 1, 2026**, at the end of rmurrish's second turn, built
+with Claude Sonnet 5.5. Earlier handoffs are kept in [`docs/handoffs/`](handoffs/):
+[Nov 16, cee.wtf](handoffs/2026-11-16-cee.wtf.md) (the hall, prism connector and card
+game in depth), [Nov 17, tesseract](handoffs/2026-11-17-tesseract.md) (saves and
+tooling) and [Nov 22, eternaldensity](handoffs/2026-11-22-eternaldensity.md) (the
+Observatory game, Workshop, UI and controllers).
 
 New here? Start with [Getting started](GETTING_STARTED.md), then
-[`Changes.md`](../Changes.md) for every commit by contributor.
+[`Changes.md`](../Changes.md), which has an entry for every feature below.
 
-## What changed since the previous handoff
+## What changed this turn
 
-**Patrick Doane — November 19.** Room 04 Workshop became a hand-drawn
-point-and-click story (the Engineer, Fuse the cat, a time loop, a Futurescope TV,
-a three-station radio), drawn entirely in code. CHRONO RAIDER, a 1985 arcade
-shooter, sits in the secret room. A procedural chiptune music system (MML songs,
-a Music bus) was added. `docs/INTERCONNECTION.md` introduced room revisits:
-after the Workshop is won, Fuse naps in the hall and Egypt's sun disc can be relit
-for two bonus cards.
+The game now has an ending, and every room has something in it. In order of how
+much a player notices:
 
-**Daniel Pennypacker — November 20.** Full controller support from any pad slot
-with drawn PlayStation/Xbox glyphs; a small prompt under the crosshair naming the
-target; a white silhouette outline on what you aim at; first-person hands that
-reach, wave and shrug; an objective console with a laser pointer; a How-to-play
-placard. Continue and Pause → Relaunch return you to where you were.
-[`docs/UI_PATTERNS.md`](UI_PATTERNS.md) records the rules every screen follows.
-
-**eternaldensity — November 22.** Room 06 Observatory became a playable
-minigame: **The Observatory's Aetheric Foundry**. See below.
-
-## What this turn added
-
-**For players**
-
-- **06 Observatory** is open. A brass-and-stone engine with a telescope, aether
-  valves, sight glasses, a press and a two-hand guarded reset. Five named sigils
-  (The Lantern, The Coil, The Weave, The Bell, The Hollow) are tuned, forged and
-  inscribed; each grants a bonus card that joins Older Brother's deck. Collecting
-  all five wins, leaves a sigil-plate trophy on the platform, and places the
-  Observatory's piece on the travellers' board.
-- **Ghost alignment**: a faint gold ghost shows the target sigil; the blue live
-  cloud is tuned (azimuth, elevation, focus) until it matches. The crank has a
-  physical lock bar that lifts only when the sigil is matched and flow is clean.
-- **The Observatory chamber's blackboard** in the hall fills with chalk sketches
-  of each sigil you forge (blank until you have some).
-- **Title easter egg**: a warm gold star low on the right opens a dancing-cat
-  screen when clicked while at least half bright.
-- **Controls**: A/D orbits the view at all times; while a control is grabbed,
-  W/S turns it (the crank only advances on S). Drawn pad glyphs in the prompts.
-
-**For contributors**
-
-- New minigame module: `godot/minigames/observatory/` (main scene, pure
-  `observatory_math.gd`, trophy), Blender generator
-  `blends/props/observatory_platform.py`, and the shaders
-  `observatory_plate.gdshader` (layer solidification), `trail_field.gdshader`
-  and `lcd_display.gdshader` (dot/screen display).
-- New hall module `godot/scenes/escape/observatory_board.gd`.
-- New title module `godot/ui/easter_egg_cat.gd`; the secret star is in
-  `story_bg.gdshader` (cell 79,36) and `scenes/title/title.gd`.
-- New test suites: `observatory_test`, `observatory_explore_test` (real input
-  events), `observatory_board_test`, `easter_egg_title_test`.
-- New native screenshot tools (non-Web visual checks):
-  `tools/observatory_shot`, `tools/hall_board_shot`, `tools/easter_egg_shot`,
-  `tools/star_click_check`. Run with
-  `xvfb-run -a godot --rendering-driver opengl3 --path godot res://tools/<tool>.tscn`.
-- **Web build fix**: threaded Web export enabled (`variant/thread_support=true`)
-  and the local server sends COOP/COEP, so loading is non-blocking. The title
-  and scene transitions show cycling loading messages via a CSS overlay injected
-  by `tools/build_web.py`.
+- **A way out.** The west exit opens once every winnable minigame is won (the arcade
+  doesn't count); a time machine waits in a night courtyard, and getting in plays the
+  opening's warp in reverse and rolls the credits. New entries in `MiniGames.REGISTRY`
+  are required automatically (`scenes/exit/exit_rules.gd`).
+- **05 Calendar is a game: The Count of Days** (`minigames/calendar/`). Maya calendar
+  arithmetic: step the day wheels and rain each maize plot on its day, in any order.
+  It can only be played once the room's engine is charged: find a sugar cube, put it
+  on the floor in that room, and fed jellies fly through its hoops to charge the
+  coils (`scenes/escape/calendar_station.gd`, `sugar.gd`). This is the one new game;
+  rooms 07 and 08 are left blank for you.
+- **The hall is longer** (29 m, with eight chambers). From the entrance on the north
+  wall: Egypt, empty 07, Observatory, then the Refraction Hall wall; on the south:
+  Workshop, Calendar, 08, Brothers. The hall has a pill-shaped atrium dome with
+  planting and grow lights, a second small dome over the entrance, and banks of wall
+  machinery (`hall_atrium*.gd`, `hall_greebles.gd`, `hub_details.gd`).
+- **People.** Visitors from many times and places (`blends/characters/townsfolk.py`,
+  `travellers.py`) talk, work at the machinery and sit at a conference table, arriving
+  through bay 07's portal (`hall_people.gd`, `conference.gd`, `bay_portal.gd`). Six
+  green aliens host room 08, meet in it and wander; one is always home (`aliens.gd`).
+  Officers share the entry desk, which has the controls mat and a card naming the next
+  test (`entry_desk.gd`, `duty_roster.gd`, `objectives.gd`).
+- **Jellies** (`jellyfish.gd`): a cheap MultiMesh flock in the hall that fly like
+  boids, perch in the atrium and chase sugar. Tune them at the **BLOOPS** unit set into
+  the south wall (`jelly_panel.gd`); settings are saved per save slot.
+- **The secret break room** (`secret_room.gd`, `break_*.gd`, `mug.gd`): a coffee
+  station with joke mugs, the status table of all eight rooms, six live security-camera
+  feeds, and the CHRONO RAIDER cabinet with side art.
+- **Room dressing in each room's own style**: a 1950s machine room (Workshop), a stone
+  Maya court (Calendar), furnished Egypt, a salvaged-ship Observatory with a DJ desk you
+  can play, raised-floor grating and music only heard inside (`observatory_*.gd`), and
+  a frame for each doorway (`door_frames.gd`).
+- **In-world signs** (`hall_signs.gd`): door signs, apparatus cards and the hall's name
+  are made of each room's materials and lit by its lamps, worded by whoever works
+  there. Door numbers are pips, never numerals.
+- **Smaller things.** Beating Little Brother earns his lucky card; the first-person
+  hands stay tucked away unless they have something to do; the crosshair targets by
+  visible surfaces (nearest first), so doors work from point blank; loading text is on
+  theme; Blender is in the credits.
 
 ## What changed for you
 
-**Amber** — this turn, like the previous three, arrived as a pull request from a
-fork rather than a commit on `main`. How turns reach the repository is your call.
-
-**rmurrish** (foundation, Egypt, Roman Flow) — unchanged. The Web build is now
-threaded; the serve script sends COOP/COEP headers, so run the playtest through
-`tools/build_web.py --serve` (or the Bash wrapper) rather than a plain static
-server if you want the threaded build to load assets off the main thread.
-
-**cee.wtf** (hall, optics, cards, sound, tests) — the hall gained the
-Observatory board; `Challenge6` now launches the Observatory minigame. The hall's
-shader warm-up and prompt caching are unchanged. The special gold star in
-`story_bg.gdshader` only shows when `show_secret` is set (the title screen sets
-it), so the intro is unchanged.
-
-**tesseract** (saves, pause menu, tooling) — `SceneManager.change_scene` now
-loads threaded, shows cycling loading text, and warms the incoming scene's
-shaders for a few frames before revealing it. The title screen shows the secret
-star.
-
-**Patrick Doane** (Workshop, arcade, music, revisits) — the Workshop's Cat is
-reused, scaled, as the title easter egg's dancing cat. Nothing in the Workshop
-changed.
-
-**Daniel Pennypacker** (controller, prompts, hands) — the Observatory follows the
-UI patterns: drawn pad glyphs, prompt under the crosshair naming the control, a
-shrug on no-op, and a white outline on the focused control (gold glow when
-grabbed). A/D still orbits while a control is grabbed; W/S turns it.
-
-**Anyone adding a minigame** — the Observatory is a worked example of
-`save_state()` / `resume_state`, a trophy, a board piece, a bonus card, and a
-real-input test suite. Escape opens the pause menu; override `_back_leaves()` to
-leave directly. The minigame's save values are plain data.
+- **Anyone adding a minigame** should know the exit now requires it. Register it in
+  `autoload/minigames.gd` and it is counted; list it in `UNWINNABLE` in `exit_rules.gd`
+  only if it can't be won. Wire its win to the `STAGES` in `egg_board.gd` (the
+  Observatory and Calendar are done) and add its station to `Objectives.AFTER_BEAM`
+  (`scenes/escape/objectives.gd`) so the desk card and officer can point to it.
+- **Hall coordinates moved.** Everything west of the Refraction Hall was shifted 7 m;
+  read positions from `hub_architecture.gd` (`ROOM_SPECS`) rather than old notes. The
+  optics puzzle's Egypt constants moved with Egypt (`optics_model.gd`).
+- **Light limits are raised** in `project.godot` (`max_renderable_lights=64`,
+  `max_lights_per_object=24`); the hall has more than 32 lights.
+- **Palette is append-only** (`blends/palette/palette.py`): add colours at the end and
+  rerun it, or existing models change. Rigged character `.glb` imports need
+  `import_script/path="res://assets/characters/post_import.gd"`.
+- **UI rules grew**: targeting, the desk, the "placer" group (a press with no target
+  asks it before shrugging), hands and signage are in
+  [`UI_PATTERNS.md`](UI_PATTERNS.md).
+- **Credits**: `ui/credits.gd` still has rmurrish's older entry; this turn's work has
+  not been added to it. See the note at the top of that file before changing it.
 
 ## What a player can do now
 
 | Place | Current behavior |
 | --- | --- |
-| Title screen | Continue, New game, Load game, Sound, Credits; a secret star opens the dancing cat. |
-| 01 — Egypt Fractal | Open from the start; its first win reveals the two prisms. |
-| Main hall optics | Route green light to Door 2; a second lamp (flashlight) relights Egypt after the Workshop. |
-| 02 — Roman Flow | Open after the optics puzzle; resumes where left. |
-| 03 — The Brothers | Little Brother's tutorial and Older Brother's match; five hall cards and revisit bonus cards join the deck. |
-| 04 Workshop | The Engineer's time loop; after a win, Fuse and the sun-disc revisit in the hall. |
-| 05 Calendar | Furnished, no game yet. |
-| 06 Observatory | **Playable**: forge five sigil plates; win places the board piece and a trophy. |
-| Secret room | CHRONO RAIDER arcade and the travellers' board. |
-| Final exit | Still sealed. |
-
-Card balance is unchanged from cee.wtf's handoff (Older Brother's 12-card base
-deck plus discoveries and bonus cards; "very hard with none, very easy with all").
-It still needs human playtesting.
+| 01 Egypt Fractal | Open from the start; the first win reveals two prisms. |
+| Hall optics | Route green light to Door 2; relight Egypt after the Workshop. |
+| 02 Roman Flow | Opens after the optics puzzle. |
+| 03 The Brothers | Little Brother (his win gives a card) and Older Brother; hall and bonus cards join the deck. |
+| 04 Workshop | The Engineer's time loop; Fuse and the sun-disc revisit afterwards. |
+| 05 Calendar | The Count of Days, after charging the engine with sugar and jellies. |
+| 06 Observatory | The Sigil Press; the room is a ship with a playable DJ desk. |
+| 07, 08 | 07 is empty and is where visitors arrive; 08 is the aliens' room and has no game. |
+| Break room | Coffee, the status table, camera feeds and CHRONO RAIDER. Reached from a hall panel. |
+| Exit | Opens when all are won; time machine and credits. |
 
 ## Where to make changes
 
-cee.wtf's [table](handoffs/2026-11-16-cee.wtf.md#where-to-make-changes) still
-applies for the hall, optics, cards and audio. Newer areas:
-
 | Area | Main entry points |
 | --- | --- |
-| Observatory minigame | `godot/minigames/observatory/observatory.gd`; logic in `observatory_math.gd`; prop `blends/props/observatory_platform.py` |
-| Observatory hall board | `godot/scenes/escape/observatory_board.gd` (wired in `hub_architecture.gd`) |
-| Title easter egg | `godot/scenes/title/title.gd` (`_add_star_hotspot`), `godot/ui/easter_egg_cat.gd`, `godot/shaders/story_bg.gdshader` |
-| Scene loading | `godot/autoload/scene_manager.gd`; loading overlay in `tools/build_web.py` |
-| Native screenshot tools | `godot/tools/*_shot.*`, `godot/tools/star_click_check.*` |
-| Design notes | `docs/observatory-design.md`, `docs/observatory-mechanism-design.md` |
+| Room placement, titles, notes | `scenes/escape/hub_architecture.gd` (`ROOM_SPECS`, `notes`) |
+| Door frames and signs | `door_frames.gd`, `hall_signs.gd` (+ the Brothers' own in `brothers_room.gd`) |
+| Wall machinery and the BLOOPS bay | `hub_details.gd` (`BLOOPS_HOLE`), `hall_greebles.gd`, `scenes/room/greebles.gd` |
+| Next-test guidance | `objectives.gd`, `objective_console.gd`, `room.gd` (`_objective_place`) |
+| Visitors, aliens, jellies | `conference.gd`, `hall_people.gd`, `aliens.gd`, `jellyfish.gd`, `sugar.gd` |
+| Break room | `secret_room.gd`, `break_coffee.gd` (mug jokes), `break_cameras.gd` (feeds), `egg_board.gd` |
+| Calendar | `minigames/calendar/`, `scenes/escape/calendar_station.gd` |
+| Observatory room and game | `observatory_den.gd`, `observatory_ship.gd`, `observatory_music.gd`; `minigames/observatory/` |
+| Loading text | `autoload/scene_manager.gd` (`LOADING_MESSAGES`) |
+| Characters and props | `blends/` (see its README); Blender 5.3 |
 
 ## Plans not reached
 
-- **Calendar (05) and Observatory's neighbours (06 is now built).** Calendar is
-  still a placeholder.
-- **Older Brother's reward** for the next hall connector; **Roman Flow**'s win
-  still leads nowhere.
-- **The final exit** and ending sequence.
-- **Observatory extras**: a Futurescope channel, a second lamp/connector,
-  multiple attractor presets per sigil, and sound for every detent.
-- **Card work**: deck editing, controller support for Journal/New match,
-  friend-group art, recorded character speech, and a human balance pass.
-- **Committed test saves** and a loader test; optics layout in the save editor.
+- Rooms 07 and 08 have no games; the aliens' room is the natural home for one.
+- Older Brother's reward for a next hall connector; Roman Flow's win leads nowhere.
+- Card work: deck editing, controller support for the journal, friend-group art, a
+  balance pass (see the earlier handoffs).
+- Visitors reuse eight models between them; more, and a speaking line each, would
+  make the conference table livelier.
+- Alien language, the Nebula Sap's origin and other jokes were left to whoever
+  writes them. Mug jokes are the list at the top of `break_coffee.gd`.
 
 ## Known limits and useful checks
 
-- **Observatory interaction** uses an orbit camera and angle-based focus, not a
-  raycast. Controls are grouped by function and sit at varied radii; if you move
-  one, update both `_controls[].angle` and the Blender position.
-- **The secret star's click gate and its twinkle share one brightness value**
-  driven from `title.gd`, so they cannot drift apart. The shader's `show_secret`
-  keeps the star out of the intro.
-- **Aether flow, solidification and the LCD** are approximations: the plate uses
-  a layer-count shader, the trail field is a lagged ghost, and the LCD is a
-  SubViewport rendered through a screen shader with the DSEG14 font.
-- **The threaded Web build** needs COOP/COEP; use the provided serve script.
-  Without those headers the build falls back or fails to load threaded assets.
+- **Nothing was playtested by hand this turn.** Looks were checked with still
+  screenshots (a throwaway Web export and headless Chrome), and behaviour with the
+  headless suites. Browser frame rate was never measured; the hall has many more
+  lights, characters and a flock, and the break room renders camera feeds while you
+  are inside. Check performance on a modest machine.
+- **Saves**: older saves close the exit until the Calendar is won. Jelly settings are
+  saved, so changed defaults only show after "Reset" on BLOOPS.
+- **Flaky suites**: `music_test` (audio underruns) and, rarely, `workshop_pad_test`
+  fail in full runs and pass alone. Rerun them by name before suspecting a change.
 - `cards_transition_render_test` needs a real window and is skipped headless.
-- The full suite is green: **47 passed, 1 skipped, 3045 checks** in about two
-  minutes on this machine (the skipped suite is the window-only render test).
+- The full suite at handoff: **57 passed, 1 skipped, ~3,400 checks**, about 2.5
+  minutes (`python3 tools/run_tests.py`).
 
-A focused playtest: New game → 06 Observatory → select a sigil, align the blue
-cloud to the gold ghost, open the valves until the sight glasses glow, crank four
-clean layers, pull the inscribe lever; then check the hall blackboard and the
-Observatory's trophy/board piece. Try the two-hand reset (open both covers,
-press A, wait for amber→green, press B). On the title, click the gold star.
+A focused playtest: New game → walk the hall (jellies, desk, visitors) → find a sugar
+cube → charge the Calendar engine → play The Count of Days → check the desk card moves
+to the next test → open the break room panel (east wall, south-east corner) and
+read the status table and cameras.
 
 ## Verification and working habits
 
-At handoff, `tools/run_tests.py` passes. Automated checks run headless and muted;
-browser checks use a background tab with `?muted=1`. Native visual checks are
-possible with Xvfb + the OpenGL renderer and the `tools/*_shot.tscn` helpers.
-Rebuild the Web playtest after gameplay or presentation changes; see
-[`AGENTS.md`](../AGENTS.md).
+Automated checks run headless and muted; browser checks use a background tab with
+`?muted=1`. Rebuild the Web playtest after gameplay or presentation changes and keep
+commits small and one per feature; see [`AGENTS.md`](../AGENTS.md).

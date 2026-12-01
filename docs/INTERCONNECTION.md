@@ -73,6 +73,14 @@ After the Workshop is won:
 
 The developer save editor can set wins and flags (raw JSON) to jump to any of this.
 
+## Connections added later
+
+- **Sugar → Calendar.** Hidden sugar cubes, placed on the floor, draw the hall's
+  jellyfish; sugar left in the Calendar room makes them fly its hoops and charge the
+  engine that unlocks The Count of Days (`sugar.gd`, `calendar_station.gd`).
+- **Little Brother → deck.** Beating him gives his lucky card (a bonus card) for Older
+  Brother's deck.
+
 ## Ideas not built yet
 
 - **Hall → 1955.** The ring could carry hall items into the Workshop (a prism to split
@@ -81,4 +89,4 @@ The developer save editor can set wins and flags (raw JSON) to jump to any of th
   aqueduct running dry; something from another room (the copper wire as a pin?) fixes it.
 - **Little and Older Brother noticing** what you've done: lines that change with bonus
   cards in the deck.
-- **The final exit**, which could need one fix from every room.
+- **A harder exit**: it now opens when every game is won; it could need one fix from every room instead.

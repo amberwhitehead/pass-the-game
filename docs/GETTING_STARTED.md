@@ -19,7 +19,7 @@ You need:
 Then, from the repository root (`py -3` instead of `python3` on Windows):
 
 ```sh
-python3 tools/run_tests.py          # every check, about a minute
+python3 tools/run_tests.py          # every check, about two and a half minutes
 python3 tools/build_web.py --serve  # browser playtest at http://localhost:8060/
 ```
 
@@ -57,7 +57,10 @@ a new slot, and Load game lists every save.
 4. **03 The Brothers** is open throughout: Little Brother's tutorial and Older
    Brother's harder match. Five cards hidden around the hall join Older
    Brother's deck when found.
-5. **04 Workshop, 05 Calendar, 06 Observatory** are furnished but empty.
+5. **04 Workshop, 05 Calendar, 06 Observatory** are all playable. The Calendar
+   needs its engine charged first (sugar cube on the floor of that room, jellies
+   fly it through the hoops). The front-desk card names the next unfinished test.
+6. Winning every game opens the west exit; a time machine and credits wait outside.
 
 **To reach later content quickly**, use the **Save editor**. In developer mode
 (running from the Godot editor, `?dev=1` on the Web build, or a `--dev` launch
@@ -73,18 +76,16 @@ UI and input work follows [UI and input patterns](UI_PATTERNS.md).
 
 ## 3. What is open
 
-These are gathered from the [handoff](HANDOFF.md) and the
+These are gathered from the [latest handoff](HANDOFF.md) and the
 [design notebook](prism-room-puzzle.md). They are possibilities, not
 assignments, and several are the owner's to decide.
 
-**Empty rooms.** Each has a name, an accent color, a resident character and a
-subtitle (`godot/scenes/escape/hub_architecture.gd`), but no game:
-
-| Room | Resident | Subtitle |
-| --- | --- | --- |
-| 04 Workshop | 50s Engineer | IDEAS UNDER CONSTRUCTION |
-| 05 Calendar | Mayan | THE SHAPE OF TIME |
-| 06 Observatory | Metric A | BEYOND THE KNOWN |
+**Empty rooms.** Rooms 07 and 08 have a name and an accent color
+(`godot/scenes/escape/hub_architecture.gd`) but no game. 07 is where the hall's
+visitors arrive (through a portal on its wall); 08 is home to the aliens. A new game
+needs registering in `autoload/minigames.gd` (the exit requires it), a station in
+the hall, and an entry in `scenes/escape/objectives.gd` so the front desk can point
+to it; see [Adding a minigame](../godot/README.md).
 
 **Connections between rooms.** The intended shape is: win a room, receive an
 item, use it in a short hall puzzle, open the next room. One link exists (Egypt →
@@ -93,7 +94,6 @@ prisms → beam → Roman Flow). Open:
 - Beating Older Brother should award an item for the next hall puzzle; the item,
   puzzle and destination are not chosen.
 - Roman Flow's win currently leads nowhere; its place in the chain is undecided.
-- The final exit is sealed and has no ending sequence.
 - The center of the hall is deliberately kept clear for later puzzles.
 
 **Other plans recorded in the handoff.** Card themes and artwork from the owner's
