@@ -1086,3 +1086,22 @@ cards — the Fan, the Candelabra and the Crown.
   extended for the ninth win and the shared tile.
 
 Full suite: 59 passed, 1 skipped, 3,561 checks.
+### `0b1143a` — The Vine Loom: a hot-cold gauge
+
+Tuning by trial was too opaque. The loom now answers every edit with a live
+heat reading and the missing directions, rather than only a pass/fail at
+present.
+
+- **`heat()`** (`minigames/lsystem/lsystem_model.gd`) measures the cutting's
+  height, spread and branches against the card's exact silhouette: 0 cold, 1 a
+  match.
+- **The gauge** (`lsystem.gd`) fills a LOOM HEAT bar from cold blue through
+  amber to the card's teal, labels COLD/COOL/WARM/HOT/MATCH, and prints
+  "It wants to be taller, wider, more branches" on every change. The present
+  button still glows at the card's acceptable bands, and the panel opens with
+  "Match the gold card's outline, then present it."
+- **Tests** cover the bare cutting cold, a near cutting between, each card's
+  own grammar hot, and the scene's gauge from a cold start to a full match.
+- **`docs/UI_PATTERNS.md`** records the live-tuning feedback rule.
+
+Full suite: 59 passed, 1 skipped, 3,570 checks.
