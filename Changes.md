@@ -991,3 +991,30 @@ middle pocket wins.
 - **Progress.** Registered as a required stage, so it opens the exit like the other
   games; the front desk points at it after the Observatory, and its win lights the
   travellers' board with a new pachinko piece.
+
+This 2D board was replaced later the same day by the 3D pea garden below.
+
+### `9a014c1` — Mendel's Pea Garden: a 3D pea vine and Brother Gregor
+
+Room 07 is fitted out as a monastery pea garden, and its machine is a 3D brass
+trellis. The ball is a pea; the golden mother pod in the floor is the winning bed.
+
+- **The vine automaton** (`minigames/pachinko/pachinko_model.gd`). 12 angular slots,
+  12 levels, two rings. A planted pea climbs one level per generation, alternating a
+  straight run with a one-slot turn; at level four the strand braids into a second
+  one turning the other way. A blocked tip tries the other turn, then the other ring.
+  The rule is local and deterministic, and the next generation is previewed in white.
+- **The 3D chamber** (`pachinko_world.gd`, `pachinko.gd`). A fixed camera into a brass
+  cage, pea vines with leaves and pods, three quiet rim cups, the mother pod ringed
+  with peas, a trailing pea ball, and two flanking controls: a green grow hoop and a
+  red-topped drop lever. Up/down moves between the soil ring and the controls;
+  left/right chooses; the mouse picks bodies directly. Progress saves the peas and
+  generation; a miss restores the bed exactly.
+- **Brother Gregor and the garden** (`pachinko_parlour.gd`, `room.tscn`). A pea
+  trellis on the east wall, a seed table with jars, the pea ledger chalkboard with
+  Mendel's counts (315 round to 101 wrinkled; 787 tall to 277 short), seed crates and
+  a straw mat. Brother Gregor (the mali scholar model) stands by the beds with lines
+  about dominant and recessive peas, and the machine's notices speak in his voice.
+- **Wiring** is unchanged: the stage is required, the front desk points at it after
+  the Observatory, and the travellers' board lights its piece. The pea wins by
+  landing in the centre pod; the rim is a miss.
