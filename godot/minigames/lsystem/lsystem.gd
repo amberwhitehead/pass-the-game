@@ -28,6 +28,10 @@ var _f_label: Label
 var _angle_label: Label
 var _iterations_label: Label
 var _metrics_label: Label
+var _heat_bar: ProgressBar
+var _heat_fill: StyleBoxFlat
+var _heat_label: Label
+var _hint_label: Label
 var _status_label: Label
 var _present_button: Button
 var _first_symbol: Button
@@ -71,7 +75,6 @@ func _ready() -> void:
 	if not resume_state.is_empty():
 		model.load_state(resume_state)
 	_build_panel()
-	use_touch_controls = false
 	super()
 	_refresh()
 	_first_symbol.grab_focus()
@@ -114,6 +117,7 @@ func _build_panel() -> void:
 	column.add_child(Style.eyebrow("CHAMBER 07"))
 	var title := Style.label("The Vine Loom", 30, Style.PAPER, true)
 	column.add_child(title)
+	column.add_child(Style.label("Match the gold card's outline, then present it.", 12, Style.MUTED))
 	_target_label = Style.label("", 15, Style.GOLD)
 	column.add_child(_target_label)
 	_need_label = Style.label("", 13, Style.MUTED)
@@ -147,7 +151,33 @@ func _build_panel() -> void:
 	column.add_child(HSeparator.new())
 	_metrics_label = Style.label("", 14, Style.PAPER)
 	column.add_child(_metrics_label)
-	column.add_child(Style.label("The gold plant is the card's silhouette.", 12, Style.MUTED))
+	var heat_row := HBoxContainer.new()
+	heat_row.add_theme_constant_override("separation", 8)
+	heat_row.add_child(Style.label("LOOM HEAT", 12, Style.MUTED))
+	_heat_bar = ProgressBar.new()
+	_heat_bar.min_value = 0.0
+	_heat_bar.max_value = 100.0
+	_heat_bar.show_percentage = false
+	_heat_bar.custom_minimum_size = Vector2(0, 12)
+	_heat_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_heat_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("31464a")
+	track.set_corner_radius_all(6)
+	_heat_fill = StyleBoxFlat.new()
+	_heat_fill.bg_color = Color("6f9fc0")
+	_heat_fill.set_corner_radius_all(6)
+	_heat_bar.add_theme_stylebox_override("background", track)
+	_heat_bar.add_theme_stylebox_override("fill", _heat_fill)
+	heat_row.add_child(_heat_bar)
+	_heat_label = Style.label("COLD", 13, Color("6f9fc0"))
+	_heat_label.custom_minimum_size.x = 56
+	_heat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	heat_row.add_child(_heat_label)
+	column.add_child(heat_row)
+	_hint_label = Style.label("", 13, Style.PAPER)
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_hint_label)
 	_present_button = Button.new()
 	_present_button.text = "PRESENT THE PLANT"
 	_present_button.add_theme_font_size_override("font_size", 18)
@@ -265,7 +295,7 @@ func _present() -> void:
 	var data: Dictionary = model.target_data()
 	if not model.matches():
 		Sound.play("unavailable", self)
-		_status_label.text = str(model.missing_text())
+		_status_label.text = "Not yet — check the card and the heat."
 		return
 	if model.present():
 		if model.finished:
@@ -303,9 +333,46 @@ func _refresh() -> void:
 		_shown_target = model.target
 		_status_label.text = str(data.line)
 	var matched: bool = model.matches()
+	var heat: float = model.heat()
+	var heat_color := _heat_color(heat, matched)
+	_heat_bar.value = heat * 100.0
+	_heat_label.text = _heat_word(heat, matched)
+	_heat_label.add_theme_color_override("font_color", heat_color)
+	_heat_fill.bg_color = heat_color
+	if model.finished:
+		_hint_label.text = "The ledger is full."
+	elif matched:
+		_hint_label.text = "It matches the card. Present the plant."
+	else:
+		_hint_label.text = str(model.missing_text())
+	_hint_label.add_theme_color_override("font_color", Style.GOLD if matched else Style.PAPER)
 	_metrics_label.add_theme_color_override("font_color", Style.GOLD if matched else Style.PAPER)
 	_present_button.modulate = Color("fff0c8") if matched else Color.WHITE
 	world.refresh(model)
+
+
+func _heat_word(heat: float, matched: bool) -> String:
+	if matched:
+		return "MATCH"
+	if heat >= .8:
+		return "HOT"
+	if heat >= .5:
+		return "WARM"
+	if heat >= .25:
+		return "COOL"
+	return "COLD"
+
+
+func _heat_color(heat: float, matched: bool) -> Color:
+	if matched:
+		return Style.TEAL
+	if heat >= .8:
+		return Style.GOLD
+	if heat >= .5:
+		return Color("d0a45e")
+	if heat >= .25:
+		return Color("8fb2c4")
+	return Color("6f9fc0")
 
 
 func _unavailable(why: String) -> void:

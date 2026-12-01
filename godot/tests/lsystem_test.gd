@@ -20,6 +20,7 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	_grammar()
 	_targets()
+	_heat()
 	_play()
 	_saves()
 	await _scene()
@@ -94,6 +95,31 @@ func _targets() -> void:
 	_expect(not fresh.missing_text().is_empty(), "and the monk can say what it wants")
 
 
+func _heat() -> void:
+	var m := Model.new()
+	_expect(m.heat() < 0.2, "A bare cutting reads cold")
+
+	var near := Model.new()
+	near.target = 0
+	var first: Dictionary = near.target_data()
+	near.axiom = str(first.axiom)
+	near.x_rule = int(first.x_rule)
+	near.f_rule = int(first.f_rule)
+	near.angle = (int(first.angle) + 1) % Model.ANGLES.size()
+	near.iterations = int(first.iterations)
+	_expect(near.heat() > 0.0 and near.heat() < 1.0, "A near cutting is warmer than bare, but not exact")
+
+	for i in Model.TARGETS.size():
+		m.target = i
+		var data: Dictionary = m.target_data()
+		m.axiom = str(data.axiom)
+		m.x_rule = int(data.x_rule)
+		m.f_rule = int(data.f_rule)
+		m.angle = int(data.angle)
+		m.iterations = int(data.iterations)
+		_expect(m.heat() > 0.99, "The %s card's own grammar reads hot" % data.name)
+
+
 func _play() -> void:
 	var m := Model.new()
 	for i in Model.TARGETS.size():
@@ -132,6 +158,8 @@ func _scene() -> void:
 	_expect(game.world.get_node_or_null("Plant") != null and game.world.get_node_or_null("TargetGhost") != null,
 		"The player's plant and the card's ghost both stand in the loom")
 	_expect(game.model.target == 0 and game.model.axiom == "X", "The loom opens on the first card and a bare cutting")
+	_expect(game._heat_bar != null and game._heat_label != null, "The editor has a loom-heat gauge")
+	_expect(game._heat_bar.value < 30.0, "A bare cutting starts cold on the gauge")
 
 	# The symbol buttons feed the cutting.
 	var symbol_button: Button = null
@@ -163,6 +191,10 @@ func _scene() -> void:
 		game.model.f_rule = int(data.f_rule)
 		game.model.angle = int(data.angle)
 		game.model.iterations = int(data.iterations)
+		game._refresh()
+		if i == 0:
+			_expect(game._heat_bar.value > 95.0, "A matching cutting fills the heat gauge")
+			_expect(str(game._hint_label.text).contains("matches"), "and the live hint says it can be presented")
 		game._present()
 		if i < Model.TARGETS.size() - 1:
 			_expect(game.model.target == i + 1, "The scene advances to card %d" % (i + 2))

@@ -141,6 +141,17 @@ func matches() -> bool:
 		and int(have.branches) >= int(want.branches_min) and int(have.branches) <= int(want.branches_max)
 
 
+## How near the cutting is to the card's exact silhouette: 0 is cold, 1 is a match.
+## This is the live hot-cold reading; the acceptable bands are in need().
+func heat() -> float:
+	var have := metrics()
+	var want := ghost()
+	var error := absf(float(have.height) - float(want.height)) / maxf(float(want.height), 1.0)
+	error += absf(float(have.spread) - float(want.spread)) / maxf(float(want.spread), 1.0)
+	error += absf(float(have.branches) - float(want.branches)) / maxf(float(want.branches), 1.0)
+	return clampf(1.0 - error / 3.0, 0.0, 1.0)
+
+
 ## Present the current plant. On a match the card advances (or the loom is done).
 func present() -> bool:
 	if finished or not matches():
