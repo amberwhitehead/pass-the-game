@@ -1,6 +1,6 @@
 extends Node3D
-## The hall's west exit and the night outside it. The doors stay sealed until every
-## winnable minigame is won; then pressing them swings them open (saved), and the player
+## The hall's west exit and the night outside it, visible through the door windows. The
+## doors stay sealed until every winnable minigame is won; then pressing them swings them open (saved), and the player
 ## can walk out to the time machine.
 ##
 ## room.gd adds this node and calls configure() with the west door.
@@ -18,9 +18,9 @@ const MACHINE_AT := Vector3(-15.8, 0, 0)
 
 var door: DoubleDoor
 var machine: Interactable
-var outside: Node3D                ## Everything beyond the doors; hidden while shut.
-var _seal_mesh: MeshInstance3D     ## The wall behind the doors, gone once they open.
-var _seal_shape: CollisionShape3D
+var outside: Node3D                ## Everything beyond the doors.
+var _seal_shape: CollisionShape3D  ## Unseen barrier at the doors until they open.
+var _path_lamp: Node3D             ## Lit once open; shut, it would spill into the hall.
 
 
 func configure(west_door: DoubleDoor) -> void:
@@ -36,7 +36,7 @@ func configure(west_door: DoubleDoor) -> void:
 		door.set_open(true, false)
 		_clear_doorway()
 	else:
-		outside.hide()
+		_path_lamp.hide()
 		refresh()
 
 
@@ -65,8 +65,7 @@ func _on_door_opened() -> void:
 
 
 func _clear_doorway() -> void:
-	outside.show()
-	_seal_mesh.hide()
+	_path_lamp.show()
 	_seal_shape.disabled = true
 	door.unlocked = true
 	door.monitorable = false  # Open doors offer nothing more to press.
@@ -75,7 +74,6 @@ func _clear_doorway() -> void:
 func _build_seal() -> void:
 	var size := Vector3(0.15, 2.7, 3.2)
 	var at := Vector3(WALL_X, size.y / 2.0, 0)
-	_seal_mesh = Geometry.box(self, at, size, Geometry.surface(Color(0.10, 0.13, 0.15), 0.3, .62))
 	var body := StaticBody3D.new()
 	body.position = at
 	_seal_shape = CollisionShape3D.new()
@@ -104,12 +102,13 @@ func _build_outside() -> void:
 	for i in 4:
 		for z: float in [-0.9, 0.9]:
 			Geometry.box(outside, Vector3(-11.6 - i * 0.6, 0.025, z), Vector3(0.26, 0.02, 0.07), glow)
-	Geometry.lamp(outside, Vector3(-12.2, 3.0, 0), Color(0.55, 0.7, 1.0), 6.0, 0.8)
+	_path_lamp = Node3D.new()
+	outside.add_child(_path_lamp)
+	Geometry.lamp(_path_lamp, Vector3(-12.2, 3.0, 0), Color(0.55, 0.7, 1.0), 6.0, 0.8)
 	_build_stars(centre)
 	machine = TimeMachine.new()
 	machine.position = MACHINE_AT
 	machine.rotation.y = PI / 2.0  # The console faces the doors.
-	machine.message.connect(func(text: String): message.emit(text))
 	outside.add_child(machine)
 
 

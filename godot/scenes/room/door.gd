@@ -27,6 +27,7 @@ var unlocked := false
 @onready var _gap: Node3D = $Gap
 
 const Sign := preload("res://ui/world_sign.gd")
+const DoorWindow := preload("res://scenes/room/door_window.gd")
 const LEAF_X := 0.72     # closed offset of each leaf from centre
 const LEAF_SLIDE := 1.4  # how far each leaf slides when open
 const SWING_DEGREES := 100.0
@@ -49,6 +50,11 @@ func _ready() -> void:
 	if strip:
 		strip.material_override = glow
 	$Lintel.material_override = glow
+	for leaf: Node3D in [_leaf_l, _leaf_r]:
+		if leaf.has_node("Glass"):
+			DoorWindow.cut(leaf)
+	if _leaf_l.has_node("Glass"):
+		DoorWindow.seam(_leaf_l)
 
 
 func interact(player: Node3D) -> void:

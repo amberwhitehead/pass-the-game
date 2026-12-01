@@ -1,17 +1,18 @@
 extends Interactable
 ## The traveller's time machine (blends/props/time_machine.py), idling outside the exit:
-## the disc turns, the gimbal rings sway and the crystal bobs. Inspecting it spins
-## everything up for a few seconds. The console faces local +Z; the floor is y = 0.
+## the disc turns, the gimbal rings sway and the crystal bobs. Getting in spins
+## everything up (scenes/ending/boarding.gd). The console faces local +Z; the floor is y = 0.
 
-signal message(text: String)
+signal boarded
 
 const MODEL := preload("res://assets/props/time_machine.glb")
 const Sign := preload("res://ui/world_sign.gd")
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const FOOTPRINT := 1.88      ## Radius of the dais, which the player walks round.
-const SURGE_TIME := 4.0
+const SURGE_TIME := 12.0     ## Outlasts the boarding sequence.
 
-var surge := 0.0             ## Seconds of spin-up left (tests read this).
+var surge := 0.0             ## Seconds of spin-up left.
+var launched := false
 var _t := 0.0
 var _tumble := 0.0
 var _disc: Node3D
@@ -24,7 +25,7 @@ var _glow: OmniLight3D
 
 func _init() -> void:
 	name = "TimeMachine"
-	prompt = "Inspect the time machine"
+	prompt = "Get in the time machine"
 
 
 func _ready() -> void:
@@ -62,10 +63,10 @@ func _ready() -> void:
 	add_child(date)
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color("7fe8ff")
-	_glow.omni_range = 5.0
+	_glow.omni_range = 4.0
 	_glow.position = Vector3(0, 2.1, 0.5)
 	add_child(_glow)
-	Geometry.lamp(self, Vector3(1.6, 2.4, 2.0), Color("ffd9a0"), 5.0, 1.1)
+	Geometry.lamp(self, Vector3(1.6, 2.4, 2.0), Color("ffd9a0"), 2.8, 1.1)
 
 
 func _process(delta: float) -> void:
@@ -89,7 +90,14 @@ func _process(delta: float) -> void:
 
 
 func interact(_player: Node3D) -> void:
-	surge = SURGE_TIME
-	Sound.play_at("reward_rise", global_position + Vector3.UP, self)
-	message.emit("The great wheel spins up, then settles. The date window still reads 1963.")
+	if launched:
+		return
+	boarded.emit()
 	interacted.emit()
+
+
+func launch() -> void:
+	launched = true
+	surge = SURGE_TIME
+	monitorable = false  # Nothing more to press once aboard.
+	Sound.play_at("reward_rise", global_position + Vector3.UP, self)

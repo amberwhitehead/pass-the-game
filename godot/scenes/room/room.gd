@@ -18,6 +18,7 @@ const HallResume := preload("res://scenes/escape/hall_resume.gd")
 const ObjectiveConsole := preload("res://scenes/escape/objective_console.gd")
 const ControlsPlacard := preload("res://scenes/escape/controls_placard.gd")
 const ExitCourtyard := preload("res://scenes/exit/exit_courtyard.gd")
+const Boarding := preload("res://scenes/ending/boarding.gd")
 
 @onready var _player: Player = $Player
 var inventory: Node
@@ -126,6 +127,13 @@ func _create_exit() -> void:
 	exit_courtyard.message.connect(hud.notify)
 	add_child(exit_courtyard)
 	exit_courtyard.configure($DoorWest)
+	exit_courtyard.machine.boarded.connect(_board_time_machine)
+
+
+func _board_time_machine() -> void:
+	var boarding := Boarding.new()
+	add_child(boarding)
+	boarding.start(_player, exit_courtyard.machine)
 
 
 func _create_rewards() -> void:

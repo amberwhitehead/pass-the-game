@@ -1,6 +1,7 @@
 extends "res://tests/test_suite.gd"
 ## The west exit: sealed until every winnable minigame is won, then opened by a press,
-## walkable out to the time machine, and still open after the hall reloads.
+## walkable out to the time machine, and still open after the hall reloads. The machine
+## shows through the door windows, and getting in leads to the ending's warp and credits.
 ## Run: python3 tools/run_tests.py exit_courtyard
 
 const ROOM := "res://scenes/room/room.tscn"
@@ -21,11 +22,13 @@ func _run() -> void:
 	_game = root.get_node("Game")
 	_game.flags.clear()
 	_game.completed_minigames.clear()
+	_game.flags["escape_rewards_revealed"] = true  # No prism cutscene when Egypt counts as won.
 	await _load_room()
 	var exit: Node3D = _room.exit_courtyard
 	var door: Node3D = _room.get_node("DoorWest")
 	_expect(ExitRules.required().size() == 6 and "arcade" not in ExitRules.required(), "Six winnable minigames are required")
-	_expect(not door.unlocked and _blocked() and not exit.outside.visible, "The exit starts sealed with nothing outside shown")
+	_expect(not door.unlocked and _blocked() and exit.machine.is_visible_in_tree(), "The exit starts sealed, with the time machine already outside")
+	_expect(_sees_through(door), "Both door windows are real openings")
 	_expect("Roman Flow" in door.locked_message, "The refusal names what is left to pass")
 
 	# All but one is not enough.
@@ -57,8 +60,7 @@ func _run() -> void:
 	_expect(_player.position.x < -12.5 and absf(_player.position.y) < 0.1, "The player can walk outside (%s)" % _player.position)
 	_expect(Vector2(_player.position.x + 15.8, _player.position.z).length() > 1.8, "The machine is solid")
 	_expect(_player.target == exit.machine, "The time machine can be targeted")
-	exit.machine.interact(_player)
-	_expect(exit.machine.surge > 0.0, "Inspecting spins the machine up")
+	_expect(exit.machine.prompt == "Get in the time machine", "The prompt offers to get in")
 	for wall: Array in [[Vector3(-15, 1, 4), Vector3(-15, 1, 6)], [Vector3(-15, 1, -4), Vector3(-15, 1, -6)], [Vector3(-18, 1, 3), Vector3(-21, 1, 3)]]:
 		_expect(_ray(wall[0], wall[1]), "The courtyard is closed at %s" % wall[1])
 
@@ -66,12 +68,68 @@ func _run() -> void:
 	await process_frame
 	await _load_room()
 	_expect(_room.exit_courtyard.is_open() and _room.exit_courtyard.outside.visible and not _blocked(), "The exit stays open after reloading the hall")
-	_room.queue_free()
-	await process_frame
+	await _test_ending()
 	_game.flags.clear()
 	_game.completed_minigames.clear()
 	print("Exit courtyard: %d checks, %d failures" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
+
+
+func _test_ending() -> void:
+	await _stand(Vector3(-13.2, 0, 0), PI / 2)
+	var machine: Node3D = _room.exit_courtyard.machine
+	_expect(_player.target == machine, "The machine can be targeted again after reloading")
+	var boardings := []
+	machine.boarded.connect(func(): boardings.append(true))
+	Engine.time_scale = 8.0
+	machine.interact(_player)
+	machine.interact(_player)
+	_expect(boardings.size() == 1 and machine.surge > 0.0 and _player.cinematic_locked, "Getting in happens once, spins up and takes control")
+	var scenes := root.get_node("SceneManager")
+	for i in 1200:
+		await process_frame
+		if current_scene != _room and not scenes.is_busy():
+			break
+	Engine.time_scale = 1.0
+	var ending: Node = current_scene
+	_expect(ending != null and ending.name == "Ending", "Boarding leads to the ending")
+	if ending == null or ending.name != "Ending":
+		return
+	_expect(bool(_game.get_flag("ending_seen")), "The ending is recorded")
+	_expect(ending.warp.get_script() == preload("res://scenes/intro/intro.gd").WooshArt, "The ending uses the opening's warp")
+	ending.warp_left = 0.01
+	await create_timer(0.3).timeout
+	_expect(ending.roll.visible and "rmurrish" in ending.roll.text, "The credits roll")
+	var before: float = ending.roll.position.y
+	await create_timer(0.3).timeout
+	_expect(ending.roll.position.y < before, "The credits move upward")
+	ending._scrolled = 1.0e6
+	await process_frame
+	await process_frame
+	_expect(ending.finished and ending.title_button.visible, "The roll ends on Return to title")
+	ending.leave()
+	for i in 600:
+		await process_frame
+		if current_scene != ending and not scenes.is_busy():
+			break
+	_expect(current_scene != null and current_scene.name == "Title", "It returns to the title screen")
+	current_scene.queue_free()
+	current_scene = null
+	await process_frame
+
+
+## No mesh other than the glass covers the middle of either pane.
+func _sees_through(door: Node3D) -> bool:
+	for leaf_name: String in ["LeafL", "LeafR"]:
+		var leaf: Node3D = door.get_node(leaf_name)
+		var pane: Vector3 = leaf.get_node("Glass").position
+		for mesh: Node in leaf.get_children():
+			if mesh.name == "Glass" or not mesh is MeshInstance3D:
+				continue
+			var box: AABB = mesh.transform * mesh.mesh.get_aabb()
+			if Rect2(box.position.x, box.position.y, box.size.x, box.size.y).has_point(Vector2(pane.x, pane.y)):
+				return false
+	return true
 
 
 func _load_room() -> void:

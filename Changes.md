@@ -622,5 +622,13 @@ Built with Claude Sonnet 5.5.
 - **Outside.** A walled night courtyard with stars and a lit path.
 - **The time machine.** A new Blender prop (`blends/props/time_machine.py`):
   red leather chair, brass console dated 1963, a spinning disc, two gimbal rings
-  and a crystal. Inspecting it spins it up. It does not travel anywhere yet.
+  and a crystal.
 - `exit_courtyard_test` covers the lock, walking out and reloading.
+
+### Windows in the exit doors, and an ending
+
+- The door windows are now real openings with clearer glass, so the time machine
+  shows while the doors are still sealed.
+- Getting in the machine seats you, spins it up and plays the ending: the opening's
+  time-travel warp, then the credits rolling over it, then the title screen. Hold the
+  main button or mouse to hurry; back leaves (`scenes/ending/`).
