@@ -49,5 +49,15 @@ class BuildWebTest(unittest.TestCase):
                 build_web.port_number(bad)
 
 
+class LoadingOverlayTest(unittest.TestCase):
+    def test_the_overlay_shows_the_game_s_own_lines(self):
+        messages = build_web.loading_messages()
+        self.assertIn("Resolving paradoxes…", messages)
+        self.assertNotIn("Reticulating splines…", messages)
+        overlay = build_web.loading_overlay(messages)
+        self.assertEqual(overlay.count('class="loading-msg"'), len(messages))
+        self.assertIn(f"nth-child({len(messages)})", overlay)
+
+
 if __name__ == "__main__":
     unittest.main()

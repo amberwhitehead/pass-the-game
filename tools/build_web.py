@@ -6,8 +6,10 @@ build the sound audition page, then serve on this computer only.
 """
 import argparse
 import functools
+import html
 import http.server
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -72,34 +74,44 @@ def build(godot: Path, output: Path) -> None:
     print(f"Built: {output / 'index.html'}", flush=True)
 
 
+def loading_messages() -> list[str]:
+    """The loading lines, read from the game so there is one list to edit."""
+    source = (PROJECT / "autoload/scene_manager.gd").read_text(encoding="utf-8")
+    block = re.search(r"const LOADING_MESSAGES := \[(.*?)\n\]", source, re.S)
+    if not block:
+        raise SystemExit("LOADING_MESSAGES not found in autoload/scene_manager.gd")
+    return re.findall(r'"([^"]*)"', block.group(1))
+
+
+def loading_overlay(messages: list[str], seconds: float = 2.0) -> str:
+    """Hidden overlay whose lines take turns, driven by CSS alone."""
+    share = 100.0 / len(messages)
+    delays = "\n".join(f"#loading-overlay .loading-msg:nth-child({i + 1}) {{ animation-delay: {i * seconds:g}s; }}"
+                       for i in range(len(messages)))
+    lines = "\n".join(f'  <div class="loading-msg">{html.escape(m)}</div>' for m in messages)
+    return f"""
+<style>
+#loading-overlay .loading-msg {{ position:absolute; opacity:0; animation: showmsg {len(messages) * seconds:g}s infinite; }}
+{delays}
+@keyframes showmsg {{
+  0% {{ opacity: 1; }}
+  {share - 0.01:.2f}% {{ opacity: 1; }}
+  {share:.2f}% {{ opacity: 0; }}
+  100% {{ opacity: 0; }}
+}}
+</style>
+<div id="loading-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000;color:#fff;font-family:sans-serif;font-size:24px;justify-content:center;align-items:center;z-index:9999;">
+{lines}
+</div>
+"""
+
+
 def _inject_loading_overlay(index_html: Path) -> None:
     '''Inject a loading overlay with cycling messages into the exported index.html.
 
     The overlay is hidden by default and shown/hidden by the game via JavaScriptBridge.
     Cycling happens in JS so it works even when the main thread is busy loading.'''
-    overlay = '''
-<style>
-#loading-overlay .loading-msg { position:absolute; opacity:0; animation: showmsg 10s infinite; }
-#loading-overlay .loading-msg:nth-child(1) { animation-delay: 0s; }
-#loading-overlay .loading-msg:nth-child(2) { animation-delay: 2s; }
-#loading-overlay .loading-msg:nth-child(3) { animation-delay: 4s; }
-#loading-overlay .loading-msg:nth-child(4) { animation-delay: 6s; }
-#loading-overlay .loading-msg:nth-child(5) { animation-delay: 8s; }
-@keyframes showmsg {
-  0% { opacity: 1; }
-  19.99% { opacity: 1; }
-  20% { opacity: 0; }
-  100% { opacity: 0; }
-}
-</style>
-<div id="loading-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#000;color:#fff;font-family:sans-serif;font-size:24px;justify-content:center;align-items:center;z-index:9999;">
-  <div class="loading-msg">Loading…</div>
-  <div class="loading-msg">Compiling shaders…</div>
-  <div class="loading-msg">Counting vertices…</div>
-  <div class="loading-msg">Reticulating splines…</div>
-  <div class="loading-msg">Stitching meshes…</div>
-</div>
-'''
+    overlay = loading_overlay(loading_messages())
     text = index_html.read_text(encoding="utf-8")
     if "loading-overlay" in text:
         return  # already injected

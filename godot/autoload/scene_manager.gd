@@ -4,7 +4,20 @@ extends CanvasLayer
 var _fade: ColorRect
 var _busy := false
 var _loading_label: Label
-const LOADING_MESSAGES := ["Loading…", "Compiling shaders…", "Counting vertices…", "Reticulating splines…", "Stitching meshes…"]
+## What the loading screen says while it works. tools/build_web.py reads this list for
+## the browser's own overlay too, so keep it one quoted string per line.
+const LOADING_MESSAGES := [
+	"Gathering gamemakers…",
+	"Resetting mechanisms…",
+	"Resolving paradoxes…",
+	"Winding the calendar round…",
+	"Polishing prisms…",
+	"Briefing the officers…",
+	"Feeding the jellies…",
+	"Warming the vacuum tubes…",
+	"Unrolling the papyrus…",
+	"Synchronising centuries…",
+]
 
 
 func _ready() -> void:

@@ -783,3 +783,9 @@ Built with Claude Sonnet 5.5.
 - From the entrance: Egypt, the unopened 07, the Observatory, then the Refraction Hall
   wall at the far end beside the laser puzzle. Egypt's second light, its sun disc and
   prism pedestal, and two found cards moved with it.
+
+### Loading lines
+
+- The loading screen's messages are about the game now ("Resolving paradoxes…",
+  "Gathering gamemakers…" and eight more). The browser overlay reads the same list
+  from `autoload/scene_manager.gd`.
