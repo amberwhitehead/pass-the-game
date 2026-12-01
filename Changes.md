@@ -765,3 +765,15 @@ Built with Claude Sonnet 5.5.
   the middle of their trigger zones: doors work from point blank, and a stand in front
   of you wins over one behind. Looking just over something close still means it.
 - The jellyfish desk moved to the east bay of the south wall; it hid a found card.
+
+### A longer hall, two more rooms, new jellies
+
+- The hall is 7 m longer to the west. The Workshop, Calendar and Observatory doorways
+  moved along, and two empty chambers (07 and 08) sit between the Brothers and the
+  Calendar and between Egypt and the Observatory. The exit and courtyard, the desk,
+  the officers and the wall fittings moved west with it.
+- A second, smaller domed atrium over the entrance, and a bay of wall machinery
+  (`scenes/escape/hall_greebles.gd`).
+- The jellies are one smooth body with three long lobes. Their default settings now
+  settle into two or three main clusters.
+- The renderer's light limits are raised (the hall has more than 32 lights).

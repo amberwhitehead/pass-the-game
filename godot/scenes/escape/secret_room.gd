@@ -19,12 +19,12 @@ const ArcadeCabinet := preload("res://scenes/escape/arcade_cabinet.gd")
 ## Panel on the east wall's inner face, south of Door 2, facing into the hall.
 const PANEL_AT := Vector3(10.86, 0, 5.4)
 const PANEL_YAW := -PI / 2
-## Inert lookalikes on the side walls' inner faces (x = ±10.86), clear of doors, NPCs,
+## Inert lookalikes on the side walls' inner faces (x = 10.86 and -17.86), clear of doors, NPCs,
 ## card caches and the optics: [position, yaw, height, variant].
 const DECOR := [
 	[Vector3(10.86, 0, -6.0), -PI / 2, 1.0, "vent"],
-	[Vector3(-10.86, 0, 5.4), PI / 2, 0.9, "plain"],
-	[Vector3(-10.86, 0, -3.9), PI / 2, 1.0, "vent"],
+	[Vector3(-17.86, 0, 5.4), PI / 2, 0.9, "plain"],
+	[Vector3(-17.86, 0, -3.9), PI / 2, 1.0, "vent"],
 ]
 ## The room sits well below the hall floor (which is solid and 0.24 m thick).
 const ROOM_AT := Vector3(0, -6, 0)
@@ -32,7 +32,7 @@ const ROOM_HALF := 3.0
 const ROOM_HEIGHT := 3.2
 const ARRIVAL := Vector3(0, 0.02, 1.5)  # Room-local: clear of every wall, facing the signs.
 const ARRIVAL_YAW := 0.0  # Facing -Z, the north wall with the signs.
-const HALL_ENTRANCE := {"position": Vector3(-9.5, 0.02, 0.4), "yaw": -PI / 2, "pitch": 0.0}
+const HALL_ENTRANCE := {"position": Vector3(-16.5, 0.02, 0.4), "yaw": -PI / 2, "pitch": 0.0}
 
 var inside := false
 var entrance: Interactable

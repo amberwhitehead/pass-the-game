@@ -43,9 +43,9 @@ func _run() -> void:
 func _doors() -> void:
 	var door: Node3D = _room.get_node("DoorWest")
 	var missed: Array = []
-	for x: float in [-10.55, -10.3, -10.0, -9.5, -9.0]:
+	for x: float in [-17.55, -17.3, -17.0, -16.5, -16.0]:
 		for z: float in [-0.9, 0.0, 0.9]:
-			await _look_from(Vector3(x, 0, z), Vector3(-11.0, 1.55, z))
+			await _look_from(Vector3(x, 0, z), Vector3(-18.0, 1.55, z))
 			if _player.target != door:
 				missed.append("x%.2f z%.1f" % [x, z])
 	_expect(missed.is_empty(), "The exit doors can be used from point blank to arm's length (missed %s)" % str(missed))

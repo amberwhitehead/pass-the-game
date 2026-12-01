@@ -29,7 +29,7 @@ func _run() -> void:
 		spots[jelly.home] = true
 	_expect(spots.size() == 48, "Each has its own spot")
 	for home: Vector3 in swarm.homes:
-		if home.y < 4.0 or absf(home.x) > 11.0 or absf(home.z) > 8.0:
+		if home.y < 4.0 or home.x < -18.0 or home.x > 11.0 or absf(home.z) > 8.0:
 			_expect(false, "A roost is out of reach of the room (%s)" % home)
 
 	swarm.set_mode(1)
@@ -41,7 +41,7 @@ func _run() -> void:
 		swarm.step(1.0 / 60.0)
 		for j: Dictionary in swarm.flock:
 			var at: Vector3 = j.at
-			if j.state == "fly" and (at.y < Jellyfish.FLOOR - 0.01 or at.y > 8.81 or absf(at.x) > 10.61 or absf(at.z) > 7.61 or not at.is_finite()):
+			if j.state == "fly" and (at.y < Jellyfish.FLOOR - 0.01 or at.y > 8.81 or at.x < Jellyfish.AIR.position.x - 0.01 or at.x > Jellyfish.AIR.end.x + 0.01 or absf(at.z) > 7.61 or not at.is_finite()):
 				inside = false
 	var each := (Time.get_ticks_usec() - began) / 600.0 / 1000.0
 	for i in swarm.flock.size():
@@ -75,7 +75,7 @@ func _run() -> void:
 	await _load()
 	_expect(_room.get_node("Jellyfish").params.chase == 5.0 and _room.get_node("Jellyfish").flock.size() == 40, "and come back")
 	_room.get_node("JellyPanel").rows.reset.control.interact(null)
-	_expect(_room.get_node("Jellyfish").flock.size() == 48 and _room.get_node("Jellyfish").params.chase == 1.2, "Reset restores them")
+	_expect(_room.get_node("Jellyfish").flock.size() == 48 and _room.get_node("Jellyfish").params.chase == 0.3, "Reset restores them")
 
 	for row: Dictionary in _room.get_node("JellyPanel").rows.values():
 		var control: Node3D = row.control

@@ -5,8 +5,8 @@ extends RefCounted
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Meshes := preload("res://scenes/escape/hub_meshes.gd")
 const ServerPanels := preload("res://scenes/room/greebles.gd")
-const NORTH := [[-10.55, -7.85], [-4.15, 0.15], [3.85, 10.55]]
-const SOUTH := [[-10.55, -8.85], [-5.15, -1.85], [1.85, 5.15], [8.85, 10.55]]
+const NORTH := [[-17.55, -12.9], [-12.5, -7.85], [-4.15, -0.85], [2.85, 5.95], [9.65, 10.55]]
+const SOUTH := [[-17.55, -15.85], [-12.15, -8.85], [-5.15, -1.85], [1.85, 5.15], [8.85, 10.55]]
 var _boxes: Array[Transform3D] = []
 var _pipes: Array[Transform3D] = []
 var _bolts: Array[Transform3D] = []
@@ -52,13 +52,13 @@ func _rack_surround(parent: Node3D, side: float, bay: Array, index: int) -> void
 
 func _ceiling_conduits(side: float) -> void:
 	for level in [4.48, 4.77]:
-		_pipe(Vector3(-10.55, level, side * 7.46), Vector3(10.55, level, side * 7.46), .065)
-		for x in [-10.2, -8.2, -6.2, -4.2, -2.2, -.2, 1.8, 3.8, 5.8, 7.8, 9.8]:
+		_pipe(Vector3(-17.55, level, side * 7.46), Vector3(10.55, level, side * 7.46), .065)
+		for x in [-17.2, -15.2, -13.2, -11.2, -10.2, -8.2, -6.2, -4.2, -2.2, -.2, 1.8, 3.8, 5.8, 7.8, 9.8]:
 			_rect(Vector3(x, level, side * 7.5), Vector3(.08, .24, .24))
 	# Vertical return legs are against the outer wall, leaving every portal clear.
-	_pipe(Vector3(-10.55, .5, side * 7.46), Vector3(-10.55, 4.77, side * 7.46), .065)
+	_pipe(Vector3(-17.55, .5, side * 7.46), Vector3(-17.55, 4.77, side * 7.46), .065)
 	for y in [1.0, 2.5, 4.0]:
-		_rect(Vector3(-10.55, y, side * 7.51), Vector3(.24, .08, .24))
+		_rect(Vector3(-17.55, y, side * 7.51), Vector3(.24, .08, .24))
 
 
 func _rect(at: Vector3, size: Vector3) -> void:

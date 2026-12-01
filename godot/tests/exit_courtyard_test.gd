@@ -42,7 +42,7 @@ func _run() -> void:
 	_expect(door.unlocked and _blocked(), "Winning the last test unlocks, but does not open, the doors")
 	_expect(_room.objective_console != null and preload("res://scenes/escape/objectives.gd").current().place == "exit", "The objective points to the exit")
 
-	await _stand(Vector3(-9.6, 0, 0), PI / 2)
+	await _stand(Vector3(-16.6, 0, 0), PI / 2)
 	_expect(_player.target == door and door.prompt == "Open the exit", "The crosshair names the exit")
 	door.interact(_player)
 	await physics_frame
@@ -57,11 +57,11 @@ func _run() -> void:
 	Input.action_release("move_up")
 	for i in 5:
 		await physics_frame
-	_expect(_player.position.x < -12.5 and absf(_player.position.y) < 0.1, "The player can walk outside (%s)" % _player.position)
-	_expect(Vector2(_player.position.x + 15.8, _player.position.z).length() > 1.8, "The machine is solid")
+	_expect(_player.position.x < -19.5 and absf(_player.position.y) < 0.1, "The player can walk outside (%s)" % _player.position)
+	_expect(Vector2(_player.position.x + 22.8, _player.position.z).length() > 1.8, "The machine is solid")
 	_expect(_player.target == exit.machine, "The time machine can be targeted")
 	_expect(exit.machine.prompt == "Get in the time machine", "The prompt offers to get in")
-	for wall: Array in [[Vector3(-15, 1, 4), Vector3(-15, 1, 6)], [Vector3(-15, 1, -4), Vector3(-15, 1, -6)], [Vector3(-18, 1, 3), Vector3(-21, 1, 3)]]:
+	for wall: Array in [[Vector3(-22, 1, 4), Vector3(-22, 1, 6)], [Vector3(-22, 1, -4), Vector3(-22, 1, -6)], [Vector3(-25, 1, 3), Vector3(-28, 1, 3)]]:
 		_expect(_ray(wall[0], wall[1]), "The courtyard is closed at %s" % wall[1])
 
 	_room.queue_free()
@@ -76,7 +76,7 @@ func _run() -> void:
 
 
 func _test_ending() -> void:
-	await _stand(Vector3(-13.2, 0, 0), PI / 2)
+	await _stand(Vector3(-20.2, 0, 0), PI / 2)
 	var machine: Node3D = _room.exit_courtyard.machine
 	_expect(_player.target == machine, "The machine can be targeted again after reloading")
 	var boardings := []
@@ -151,7 +151,7 @@ func _stand(at: Vector3, yaw: float) -> void:
 
 
 func _blocked() -> bool:
-	return _ray(Vector3(-10, 1.2, 0), Vector3(-12, 1.2, 0))
+	return _ray(Vector3(-17, 1.2, 0), Vector3(-19, 1.2, 0))
 
 
 func _ray(a: Vector3, b: Vector3) -> bool:

@@ -156,7 +156,7 @@ func _blocked_return() -> void:
 	await _walk_to_exit()
 	await _tap(KEY_E)
 	await _physics(3)
-	_expect(not _secret.inside and _player.global_position.distance_to(Vector3(-9.5, 0, .4)) < .1,
+	_expect(not _secret.inside and _player.global_position.distance_to(Vector3(-16.5, 0, .4)) < .1,
 		"A blocked return spot sends the player to the hall entrance")
 	block.queue_free()
 	await _physics(2)

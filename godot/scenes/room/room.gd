@@ -115,14 +115,14 @@ func _move_stations() -> void:
 		var placement: Dictionary = architecture.stations[node_name]
 		station.position = placement.position
 		station.rotation.y = placement.rotation_y
-	$MetricB.position = Vector3(8.7, 0, -6.7)
-	$MetricB.rotation.y = PI
+	$MetricB.position = Vector3(10.35, 0, -4.4)  # Against the east wall, clear of the doorways.
+	$MetricB.rotation.y = -PI / 2
 	$Egyptian.lines.assign(["The amber room is yours. Solve the pyramid, and I will give you two prisms for the hall."])
 	$Egyptian.lines_repeat.assign(["The reward appears beside the doorway. The light in the hall needs it."])
 	$Colonel.lines_repeat.assign(["Start with Egypt. The green light will get you into Rome. I don't make the rules."])
 	$Major.lines.assign(["Each room holds a test. The machines out here connect them. Start in the amber room."])
 	$Captain.lines_repeat.assign(["Ask the card on the desk. Whoever is sitting there will point."])
-	$DoorWest.position = Vector3(-11, 0, 0)
+	$DoorWest.position = Vector3(Architecture.WEST, 0, 0)
 	$DoorWest.rotation.y = PI / 2
 
 
@@ -173,7 +173,7 @@ func _create_jellyfish() -> void:
 ## the middle, the "next test" card to one side and an officer on duty behind it.
 func _create_entry_desk() -> void:
 	entry_desk = EntryDesk.new()
-	entry_desk.position = Vector3(-6.9, 0, 0.1)
+	entry_desk.position = Vector3(-13.9, 0, 0.1)
 	add_child(entry_desk)
 	var mat := ControlsPlacard.new()
 	mat.position = entry_desk.position + Vector3(-0.1, EntryDesk.TOP, -0.12)
@@ -215,7 +215,7 @@ func _objective_place(place: String) -> Variant:
 
 
 func _start_at_entrance() -> void:
-	_player.position = Vector3(-9.5, 0, .4)
+	_player.position = Vector3(-16.5, 0, .4)
 	_player.rotation.y = -PI / 2
 	$DoorWest.set_open(false, false)
 	Game.set_flag("room_visited")

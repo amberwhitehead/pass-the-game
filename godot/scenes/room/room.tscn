@@ -116,6 +116,18 @@ label_text = "Calendar · coming soon"
 color = Color(0.4, 1, 0.5, 1)
 shape = 2
 
+[node name="Challenge7" parent="." instance=ExtResource("4")]
+prompt = "Examine"
+label_text = "Seventh room · coming soon"
+color = Color(0.55, 0.7, 0.95, 1)
+shape = 2
+
+[node name="Challenge8" parent="." instance=ExtResource("4")]
+prompt = "Examine"
+label_text = "Eighth room · coming soon"
+color = Color(0.95, 0.55, 0.65, 1)
+shape = 3
+
 [node name="MetricA" parent="." instance=ExtResource("3")]
 transform = Transform3D(0.94386, 0, 0.33035, 0, 1, 0, -0.33035, 0, 0.94386, 2.6, 0.0, -3.6)
 npc_name = "Metric A"

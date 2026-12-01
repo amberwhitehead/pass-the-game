@@ -5,9 +5,9 @@ extends Node
 
 const Pose := preload("res://scenes/escape/officer_pose.gd")
 const FLAG := "desk_duty"
-const SEAT := Vector3(-6.12, 0, 0.0)
+const SEAT := Vector3(-13.12, 0, 0.0)
 const SEAT_YAW := -PI / 2.0          ## Facing west, toward whoever walks in.
-const POSTS := [Vector3(-10.1, 0, -2.6), Vector3(-10.1, 0, 2.6)]
+const POSTS := [Vector3(-17.1, 0, -2.6), Vector3(-17.1, 0, 2.6)]
 const POST_YAW := PI / 2.0
 const RAISE := 0.45
 const HOLD := 2.6

@@ -87,7 +87,7 @@ func _run() -> void:
 
 	# A conversation opens with a wave of the left hand. Stand back from the front desk,
 	# so the second press below has nobody in front of it to talk to.
-	_player.position = Vector3(-9.5, 0, .4)
+	_player.position = Vector3(-16.5, 0, .4)
 	await _frames(5)
 	var dialogue: Node = root.get_node("Dialogue")
 	dialogue.say("Tester", ["Hello."])

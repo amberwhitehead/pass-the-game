@@ -3,26 +3,29 @@ extends Node3D
 ## on the atrium's swings, branches, troughs, beams and the door signs, each with its own
 ## spot, and every so often lift off to chase one another about like boids.
 ##
-## All of them are one mesh in one MultiMesh. A shader pulses the bell and ripples the
-## fading tail, so the script only moves them. Settings come from `params` (the panel in
+## All of them are one mesh in one MultiMesh. A shader pulses the head and sways the
+## fading lobes, so the script only moves them. Settings come from `params` (the panel in
 ## the hall changes them, and they are saved).
 
 const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 const Atrium := preload("res://scenes/escape/hall_atrium.gd")
 const Planting := preload("res://scenes/escape/hall_atrium_planting.gd")
+## The air they may fly in: x from the exit wall to the Roman gate.
+const AIR := Rect2(-17.6, -7.6, 28.2, 15.2)
 
 const FLAG := "jelly_params"
-## name -> [label, default, least, most, step].
+## name -> [label, default, least, most, step]. The defaults were found by simulation to
+## settle into two or three main clusters (short sight and little chase do it).
 const PARAMS := {
 	"count": ["Jellies", 48.0, 8.0, 120.0, 8.0],
-	"speed": ["Speed", 1.2, 0.3, 3.0, 0.15],
-	"separation": ["Separation", 1.5, 0.0, 5.0, 0.25],
-	"alignment": ["Alignment", 1.0, 0.0, 5.0, 0.25],
-	"cohesion": ["Cohesion", 0.8, 0.0, 5.0, 0.2],
-	"chase": ["Chase", 1.2, 0.0, 5.0, 0.3],
-	"sight": ["Sight", 1.8, 0.4, 5.0, 0.2],
+	"speed": ["Speed", 1.05, 0.3, 3.0, 0.15],
+	"separation": ["Separation", 2.5, 0.0, 5.0, 0.25],
+	"alignment": ["Alignment", 2.0, 0.0, 5.0, 0.25],
+	"cohesion": ["Cohesion", 2.0, 0.0, 5.0, 0.2],
+	"chase": ["Chase", 0.3, 0.0, 5.0, 0.3],
+	"sight": ["Sight", 0.8, 0.4, 5.0, 0.2],
 	"bloop": ["Bloop", 0.7, 0.0, 1.0, 0.1],
-	"restless": ["Restlessness", 0.4, 0.0, 1.0, 0.1],
+	"restless": ["Restlessness", 0.7, 0.0, 1.0, 0.1],
 }
 const MODES := ["as they like", "all up", "all home"]
 const FLOOR := 2.5          ## Never down among heads.
@@ -32,23 +35,23 @@ const COLOURS := [Color(1.0, 0.35, 0.55), Color(0.25, 0.85, 1.0), Color(1.0, 0.7
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_mix;
-// COLOR.a is how solid the part is; UV.x runs 0 at the leading edge to 1 at the tail's tip.
+// COLOR.a is how solid the part is; UV.x runs 0 at the leading point to 1 at the lobes' tips.
 varying float solid;
 void vertex() {
 	float squeeze = INSTANCE_CUSTOM.x;
 	float phase = INSTANCE_CUSTOM.y * 6.28318;
-	float tail = clamp((UV.x - 0.35) / 0.65, 0.0, 1.0);
+	float tail = clamp((UV.x - 0.2) / 0.8, 0.0, 1.0);
 	float pinch = 1.0 - 0.34 * squeeze;
 	VERTEX.xz *= mix(pinch, 1.0 - 0.15 * squeeze, tail);
 	VERTEX.y *= 1.0 + 0.28 * squeeze;
-	VERTEX.x += sin(TIME * 5.0 + phase - tail * 7.0 + UV.y * 6.28318) * 0.035 * tail;
-	VERTEX.z += cos(TIME * 4.2 + phase - tail * 6.0 + UV.y * 9.0) * 0.035 * tail;
+	VERTEX.x += sin(TIME * 4.0 + phase - tail * 3.5) * 0.04 * tail * tail;
+	VERTEX.z += cos(TIME * 3.4 + phase - tail * 3.0) * 0.04 * tail * tail;
 	solid = COLOR.a;
 }
 void fragment() {
 	// The instance's colour arrives multiplied into COLOR.
 	float rim = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 2.0);
-	float lead = smoothstep(0.3, 0.0, UV.x);
+	float lead = smoothstep(0.24, 0.0, UV.x);
 	ALBEDO = mix(COLOR.rgb, vec3(1.0), lead * 0.35 + rim * 0.25);
 	ALPHA = clamp(solid * (0.85 + rim * 0.5) + lead * 0.2, 0.0, 1.0);
 }
@@ -81,12 +84,12 @@ func _ready() -> void:
 	_multi.transform_format = MultiMesh.TRANSFORM_3D
 	_multi.use_colors = true
 	_multi.use_custom_data = true
-	_multi.mesh = _jelly_mesh()
+	_multi.mesh = _body_mesh()
 	_view = MultiMeshInstance3D.new()
 	_view.name = "Swarm"
 	_view.multimesh = _multi
 	_view.material_override = mat
-	_view.custom_aabb = AABB(Vector3(-11, 0, -8), Vector3(22, 12, 16))
+	_view.custom_aabb = AABB(Vector3(-18, 0, -8), Vector3(29, 12, 16))
 	_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_view)
 	_resize()
@@ -95,28 +98,33 @@ func _ready() -> void:
 ## Every perch and ledge there is to sit on, in a fixed shuffled order.
 static func roosts() -> Array[Vector3]:
 	var spots: Array[Vector3] = []
-	for swing: Vector3 in Planting.SWINGS:
-		for x: float in [-0.2, 0.2]:
-			spots.append(swing + Vector3(x, 0.16, 0))
-	for pod: Vector3 in Planting.PODS:
-		for k in 3:
-			spots.append(pod + Vector3(cos(k * 2.1) * 0.36, 0.28, sin(k * 2.1) * 0.36))
-	for s: float in Planting.BRANCHES:
-		for t: float in [0.6, 0.98]:
-			spots.append(Planting.branch_point(s, t) + Vector3.UP * 0.18)
-	for beam in Atrium.BEAMS.size():
-		for t: float in [0.12, 0.24, 0.38, 0.62, 0.76, 0.88]:
-			spots.append(Atrium.beam_point(beam, t) + Vector3.UP * 0.42)
-	# Along the lip of the planting trough.
-	var s := 0.4
-	while s < Shapes.perimeter():
-		var at := Shapes.outline(s)
-		spots.append((at[0] as Vector3) + (at[1] as Vector3) * (Atrium.trough_reach(s) * 0.97) + Vector3.UP * 6.08)
-		s += 1.15
+	for section: Dictionary in Atrium.SECTIONS:
+		var middle: Vector3 = section.at
+		var half: float = section.half
+		var radius: float = section.radius
+		var round := Shapes.perimeter(half, radius)
+		for swing: Vector3 in section.swings:
+			for x: float in [-0.2, 0.2]:
+				spots.append(middle + swing + Vector3(x, 0.16, 0))
+		for pod: Vector3 in section.pods:
+			for k in 3:
+				spots.append(middle + pod + Vector3(cos(k * 2.1) * 0.36, 0.28, sin(k * 2.1) * 0.36))
+		for s: float in section.branches:
+			for t: float in [0.6, 0.98]:
+				spots.append(middle + Planting.branch_point(s, t, half, radius) + Vector3.UP * 0.18)
+		for beam: Array in section.beams:
+			for t: float in [0.12, 0.24, 0.38, 0.62, 0.76, 0.88]:
+				spots.append(middle + Atrium.beam_point(beam, t, half, radius) + Vector3.UP * 0.42)
+		# Along the lip of the planting trough.
+		var s := 0.4
+		while s < round:
+			var at := Shapes.outline(s, half, radius)
+			spots.append(middle + (at[0] as Vector3) + (at[1] as Vector3) * (Atrium.trough_reach(s, round) * 0.97) + Vector3.UP * 6.08)
+			s += 1.15
 	# The ledges of the door signs.
-	for sign: Vector3 in [Vector3(-6, 4.68, -7.7), Vector3(2, 4.68, -7.7), Vector3(-7, 4.68, 7.7), Vector3(0, 4.68, 7.7),
-			Vector3(7, 4.68, 7.7), Vector3(10.7, 4.68, 0)]:
-		var along := Vector3.BACK if absf(sign.x) > 10.0 else Vector3.RIGHT
+	for sign: Vector3 in [Vector3(-6, 4.68, -7.7), Vector3(1, 4.68, -7.7), Vector3(7.8, 4.68, -7.7), Vector3(-14, 4.68, 7.7),
+			Vector3(-7, 4.68, 7.7), Vector3(0, 4.68, 7.7), Vector3(7, 4.68, 7.7), Vector3(10.7, 4.68, 0)]:
+		var along := Vector3.BACK if sign.x > 10.0 else Vector3.RIGHT
 		for offset: float in [-1.2, 0.0, 1.2]:
 			spots.append(sign + along * offset)
 	var shuffle := RandomNumberGenerator.new()
@@ -129,48 +137,54 @@ static func roosts() -> Array[Vector3]:
 	return spots
 
 
-## A bell (leading along +Y) and six ribbons trailing behind it.
-static func _jelly_mesh() -> ArrayMesh:
+## One smooth body, leading along +Y: a rounded head whose skirt, taken in six parts round,
+## runs on into three long soft lobes (every other part) with shallow scallops between.
+static func _body_mesh() -> ArrayMesh:
+	const AROUND := 30
+	const DOWN := 10
+	const TOP := 0.07          ## The leading point...
+	const WAIST := -0.015      ## ...the widest ring...
+	const TIP := -0.36         ## ...and as far as the lobes reach.
+	const BETWEEN := -0.05     ## How far the skirt hangs between them.
+	var point := func(i: int, j: int) -> Array:
+		var angle := TAU * j / AROUND
+		var lobe := pow(0.5 + 0.5 * cos(angle * 3.0), 3.0)   # 1 along a lobe, 0 between
+		var t := float(i) / DOWN
+		var radius: float
+		var y: float
+		if t <= 0.4:
+			var b := PI * 0.5 * t / 0.4
+			radius = sin(b) * 0.095
+			y = WAIST + cos(b) * (TOP - WAIST)
+		else:
+			var u := (t - 0.4) / 0.6
+			y = lerpf(WAIST, lerpf(BETWEEN, TIP, lobe), u)
+			radius = 0.095 * (1.0 - u * u * lerpf(0.12, 0.72, lobe))
+		var deep := clampf((TOP - y) / (TOP - TIP), 0.0, 1.0)
+		var solid := lerpf(0.96, 0.55, minf(1.0, deep * 3.5)) if deep < 0.28 else lerpf(0.55, 0.04, (deep - 0.28) / 0.72)
+		return [Vector3(cos(angle) * radius, y, sin(angle) * radius), deep, float(j) / AROUND, solid]
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const AROUND := 10
-	const DOWN := 4
-	var bell := func(i: int, j: int) -> Array:
-		var a := TAU * j / AROUND
-		var b := PI * 0.52 * i / DOWN
-		var point := Vector3(sin(b) * cos(a) * 0.095, cos(b) * 0.085 - 0.015, sin(b) * sin(a) * 0.095)
-		return [point, 0.3 * i / DOWN, float(j) / AROUND, lerpf(0.95, 0.55, float(i) / DOWN)]
-	var corner := func(data: Array) -> void:
-		var point: Vector3 = data[0]
-		tool.set_normal((point + Vector3(0, 0.02, 0)).normalized())
-		tool.set_uv(Vector2(data[1], data[2]))
-		tool.set_color(Color(1, 1, 1, data[3]))
-		tool.add_vertex(point)
 	for i in DOWN:
 		for j in AROUND:
-			for data: Array in [bell.call(i, j), bell.call(i + 1, j), bell.call(i + 1, j + 1),
-					bell.call(i, j), bell.call(i + 1, j + 1), bell.call(i, j + 1)]:
-				corner.call(data)
-	const SEGMENTS := 5
-	for k in 6:
-		var a := TAU * k / 6.0
-		var root := Vector3(cos(a) * 0.075, -0.02, sin(a) * 0.075)
-		var side := Vector3(-sin(a), 0, cos(a)) * 0.011
-		var ribbon := func(step: int, flank: float) -> Array:
-			var t := float(step) / SEGMENTS
-			return [root * Vector3(1.0 - t * 0.45, 1, 1.0 - t * 0.45) + Vector3.DOWN * t * 0.34 + side * flank * (1.0 - t * 0.7),
-				0.35 + t * 0.65, float(k) / 6.0, lerpf(0.5, 0.03, t)]
-		for step in SEGMENTS:
-			for data: Array in [ribbon.call(step, -1.0), ribbon.call(step + 1, -1.0), ribbon.call(step + 1, 1.0),
-					ribbon.call(step, -1.0), ribbon.call(step + 1, 1.0), ribbon.call(step, 1.0)]:
-				corner.call(data)
+			for data: Array in [point.call(i, j), point.call(i + 1, j), point.call(i + 1, j + 1),
+					point.call(i, j), point.call(i + 1, j + 1), point.call(i, j + 1)]:
+				var at: Vector3 = data[0]
+				tool.set_normal(Vector3(at.x, 0.02 if at.y > WAIST else 0.0, at.z).normalized() if at.y <= WAIST else (at - Vector3(0, WAIST, 0)).normalized())
+				tool.set_uv(Vector2(data[1], data[2]))
+				tool.set_color(Color(1, 1, 1, data[3]))
+				tool.add_vertex(at)
 	return tool.commit()
 
 
 ## Highest a jelly may fly above a point: the dome over the pill, the flat ceiling elsewhere.
 static func ceiling_over(at: Vector3) -> float:
-	var spine := Vector2(clampf(at.x, -Shapes.HALF_STRAIGHT, Shapes.HALF_STRAIGHT), 0)
-	return 8.8 if Vector2(at.x, at.z).distance_to(spine) < Shapes.RADIUS - 0.7 else 5.0
+	for section: Dictionary in Atrium.SECTIONS:
+		var local: Vector3 = at - (section.at as Vector3)
+		var spine := Vector2(clampf(local.x, -section.half, section.half), 0)
+		if Vector2(local.x, local.z).distance_to(spine) < float(section.radius) - 0.7:
+			return Atrium.SPRING + float(section.rise) * 0.25
+	return 5.0
 
 
 # --- settings ----------------------------------------------------------------------------
@@ -279,8 +293,8 @@ func step(delta: float) -> void:
 		var thrust := (1.0 - bloop) + bloop * squeeze * 2.6 + bloop * 0.25
 		var next: Vector3 = jelly.at + (jelly.v as Vector3) * thrust * delta
 		if jelly.state == "fly":
-			next.x = clampf(next.x, -10.6, 10.6)
-			next.z = clampf(next.z, -7.6, 7.6)
+			next.x = clampf(next.x, AIR.position.x, AIR.end.x)
+			next.z = clampf(next.z, AIR.position.y, AIR.end.y)
 			next.y = clampf(next.y, FLOOR, ceiling_over(next))
 		jelly.at = next
 		if (jelly.v as Vector3).length() > 0.02:
@@ -347,8 +361,9 @@ func _steer(jelly: Dictionary, flying: Array) -> Vector3:
 	# Keep off the walls, the floor of the air and the ceiling.
 	var top := ceiling_over(at)
 	force.y += maxf(0.0, FLOOR + 0.6 - at.y) * 5.0 - maxf(0.0, at.y - (top - 0.6)) * 5.0
-	force.x -= signf(at.x) * maxf(0.0, absf(at.x) - 9.2) * 4.0
-	force.z -= signf(at.z) * maxf(0.0, absf(at.z) - 6.4) * 4.0
+	var middle_x := AIR.get_center().x
+	force.x -= signf(at.x - middle_x) * maxf(0.0, absf(at.x - middle_x) - (AIR.size.x / 2.0 - 1.4)) * 4.0
+	force.z -= signf(at.z) * maxf(0.0, absf(at.z) - (AIR.size.y / 2.0 - 1.2)) * 4.0
 	# A little whim, so a settled flock keeps turning.
 	force += Vector3(_random.randf_range(-1, 1), _random.randf_range(-0.6, 0.6), _random.randf_range(-1, 1)) * 0.6
 	return force.limit_length(6.0)

@@ -49,17 +49,17 @@ func _load_room() -> void:
 
 
 func _test_architecture() -> void:
-	_expect(_room.architecture.rooms.size() == 6, "The hall has six separate side rooms")
-	_expect(_room.architecture.stations.size() == 12, "All six stations and their NPCs receive room placements")
+	_expect(_room.architecture.rooms.size() == 8, "The hall has eight separate side rooms")
+	_expect(_room.architecture.stations.size() == 14, "All eight stations and the six hosts receive room placements")
 	for node_name: String in _room.architecture.stations:
 		var position: Vector3 = _room.architecture.stations[node_name].position
 		_expect(_room.get_node(node_name).position.is_equal_approx(position), node_name + " is in its side room")
-	for x in [-6.0, 2.0]:
+	for x in [-6.0, 1.0, 7.8]:
 		_expect(not _ray(Vector3(x, 1.2, -7), Vector3(x, 1.2, -10)), "North doorway %s is walkable" % x)
-	for x in [-7.0, 0.0, 7.0]:
+	for x in [-14.0, -7.0, 0.0, 7.0]:
 		_expect(not _ray(Vector3(x, 1.2, 7), Vector3(x, 1.2, 10)), "South doorway %s is walkable" % x)
 	_expect(_gate_blocks(), "Room 2 begins physically locked")
-	_expect(_ray(Vector3(-10, 1.2, 0), Vector3(-12, 1.2, 0)), "West exit blocks leaving the world")
+	_expect(_ray(Vector3(-17, 1.2, 0), Vector3(-19, 1.2, 0)), "West exit blocks leaving the world")
 	_expect(_ray(Vector3(-8, 1.2, -7), Vector3(-8, 1.2, -10)), "Wall beside Egypt's doorway has collision")
 	var receiver: Vector3 = _room.optics._receiver.global_position
 	var door: Vector3 = _room.architecture.locked_door.global_position
@@ -67,7 +67,7 @@ func _test_architecture() -> void:
 	_expect(not _ray(Vector3(-5.8, 0.6, 0), Vector3(3, 0.6, 0)), "The central hall remains clear for future escape-room interactions")
 	# The front desk stands in the entry; there is a way round either end of it.
 	for z in [-1.8, 1.9]:
-		_expect(not _ray(Vector3(-9.0, 0.6, z), Vector3(-4.0, 0.6, z)), "The way past the front desk is open at z %s" % z)
+		_expect(not _ray(Vector3(-16.0, 0.6, z), Vector3(-11.0, 0.6, z)), "The way past the front desk is open at z %s" % z)
 	# The lamp socket F and its lens mount N are the later, Egypt-bound extension
 	# (docs/INTERCONNECTION.md): their beam runs north-west toward Egypt's door.
 	for id: String in _room.optics.devices:

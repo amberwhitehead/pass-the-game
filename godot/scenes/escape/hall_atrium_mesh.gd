@@ -6,29 +6,29 @@ const HALF_STRAIGHT := 3.8   ## Half the straight part of the pill, along X.
 const RADIUS := 5.5          ## Radius of its ends, and half its width along Z.
 
 
-static func perimeter() -> float:
-	return HALF_STRAIGHT * 4.0 + TAU * RADIUS
+static func perimeter(half := HALF_STRAIGHT, radius := RADIUS) -> float:
+	return half * 4.0 + TAU * radius
 
 
 ## The point `s` metres round the pill, and the direction from it into the opening.
-static func outline(s: float) -> Array:
-	s = fposmod(s, perimeter())
-	var straight := HALF_STRAIGHT * 2.0
-	var arc := PI * RADIUS
+static func outline(s: float, half := HALF_STRAIGHT, radius := RADIUS) -> Array:
+	s = fposmod(s, perimeter(half, radius))
+	var straight := half * 2.0
+	var arc := PI * radius
 	if s < straight:  # north side, heading east
-		return [Vector3(-HALF_STRAIGHT + s, 0, -RADIUS), Vector3(0, 0, 1)]
+		return [Vector3(-half + s, 0, -radius), Vector3(0, 0, 1)]
 	s -= straight
 	if s < arc:  # east end
-		var a := -PI / 2.0 + s / RADIUS
+		var a := -PI / 2.0 + s / radius
 		var out := Vector3(cos(a), 0, sin(a))
-		return [Vector3(HALF_STRAIGHT, 0, 0) + out * RADIUS, -out]
+		return [Vector3(half, 0, 0) + out * radius, -out]
 	s -= arc
 	if s < straight:  # south side, heading west
-		return [Vector3(HALF_STRAIGHT - s, 0, RADIUS), Vector3(0, 0, -1)]
+		return [Vector3(half - s, 0, radius), Vector3(0, 0, -1)]
 	s -= straight
-	var b := PI / 2.0 + s / RADIUS
+	var b := PI / 2.0 + s / radius
 	var west := Vector3(cos(b), 0, sin(b))
-	return [Vector3(-HALF_STRAIGHT, 0, 0) + west * RADIUS, -west]
+	return [Vector3(-half, 0, 0) + west * radius, -west]
 
 
 ## A smooth surface through a grid of points (rows[i][j]), with UVs 0..1.
@@ -56,11 +56,12 @@ static func surface(rows: Array, mat: Material) -> MeshInstance3D:
 
 ## Rows for a profile of (inward, height) pairs swept round part of the pill.
 ## `reach` scales the inward distance by position, for lobed edges.
-static func sweep(from: float, to: float, steps: int, profile: Array, reach := Callable()) -> Array:
+static func sweep(from: float, to: float, steps: int, profile: Array, reach := Callable(),
+		half := HALF_STRAIGHT, radius := RADIUS) -> Array:
 	var rows: Array = []
 	for i in steps + 1:
 		var s := lerpf(from, to, float(i) / steps)
-		var at := outline(s)
+		var at := outline(s, half, radius)
 		var scale: float = reach.call(s) if reach.is_valid() else 1.0
 		var row: Array = []
 		for point: Vector2 in profile:

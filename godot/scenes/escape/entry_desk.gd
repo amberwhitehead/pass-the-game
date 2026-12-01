@@ -9,6 +9,7 @@ const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 
 const TOP := 0.76
+const MIDDLE_X := -3.5               ## The middle of the hall, for the hologram.
 const SIZE := Vector2(0.92, 2.3)    ## Depth (x) and width (z).
 
 const HOLOGRAM := """
@@ -194,11 +195,12 @@ func _hologram(at: Vector3) -> void:
 	var screen := Node3D.new()
 	_map.add_child(screen)
 	# Walls of the hall and the six chambers, at one to eighty.
-	for wall: Array in [[Vector3(0, 0, -0.1), Vector3(0.275, 0.025, 0.004)], [Vector3(0, 0, 0.1), Vector3(0.275, 0.025, 0.004)],
-			[Vector3(-0.1375, 0, 0), Vector3(0.004, 0.025, 0.2)], [Vector3(0.1375, 0, 0), Vector3(0.004, 0.025, 0.2)]]:
+	for wall: Array in [[Vector3(0, 0, -0.1), Vector3(0.362, 0.025, 0.004)], [Vector3(0, 0, 0.1), Vector3(0.362, 0.025, 0.004)],
+			[Vector3(-0.181, 0, 0), Vector3(0.004, 0.025, 0.2)], [Vector3(0.181, 0, 0), Vector3(0.004, 0.025, 0.2)]]:
 		_holo_box(screen, wall[0], wall[1])
-	for room: Vector2 in [Vector2(-6, -11.2), Vector2(2, -11.2), Vector2(-7, 11.2), Vector2(0, 11.2), Vector2(7, 11.2), Vector2(14.2, 0)]:
-		_holo_box(screen, Vector3(room.x, 0, room.y) * 0.0125, Vector3(0.07, 0.04, 0.07))
+	for room: Vector2 in [Vector2(-6, -11.2), Vector2(1, -11.2), Vector2(7.8, -11.2), Vector2(-14, 11.2), Vector2(-7, 11.2),
+			Vector2(0, 11.2), Vector2(7, 11.2), Vector2(14.2, 0)]:
+		_holo_box(screen, Vector3(room.x - MIDDLE_X, 0, room.y) * 0.0125, Vector3(0.07, 0.04, 0.07))
 	_beacon = Node3D.new()
 	_beacon.name = "Beacon"
 	screen.add_child(_beacon)
@@ -218,7 +220,7 @@ func _holo_box(parent: Node3D, at: Vector3, size: Vector3) -> void:
 
 ## Moves the hologram's marker over a place in the hall.
 func mark(place: Vector3) -> void:
-	_beacon.position = Vector3(place.x, 0, place.z) * 0.0125
+	_beacon.position = Vector3(place.x - MIDDLE_X, 0, place.z) * 0.0125
 
 
 func _process(delta: float) -> void:

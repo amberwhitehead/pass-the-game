@@ -16,6 +16,8 @@ const PIPS := {
 	4: [Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1)],
 	5: [Vector2(-1, 1), Vector2(1, 1), Vector2(0, 0), Vector2(-1, -1), Vector2(1, -1)],
 	6: [Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, -1), Vector2(1, -1)],
+	7: [Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(0, 0), Vector2(1, 0), Vector2(-1, -1), Vector2(1, -1)],
+	8: [Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1)],
 }
 
 static func material(color: Color, metal := false) -> StandardMaterial3D:

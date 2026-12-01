@@ -10,13 +10,7 @@ const GREENS := [Color(0.13, 0.38, 0.15), Color(0.23, 0.50, 0.17), Color(0.40, 0
 const BROAD := 0
 const OVAL := 1
 const STRAP := 2
-## Where birds (and the jellyfish) can sit.
-const SWINGS := [Vector3(-6.6, 6.6, -1.9), Vector3(-2.6, 7.1, 2.1), Vector3(1.5, 6.7, -3.0),
-	Vector3(5.7, 6.5, 2.2), Vector3(7.4, 7.1, -1.7)]
-const BRANCHES := [2.5, 9.0, 17.5, 24.0, 33.0, 41.0]  ## Where round the pill each starts.
-const PODS := [Vector3(-7.0, 6.9, 1.3), Vector3(-2.9, 7.3, -2.4), Vector3(1.4, 7.0, 2.4), Vector3(6.6, 7.2, 0.4)]
-
-var _atrium: RefCounted
+var _atrium  ## The hall_atrium.gd section being planted.
 var _script: GDScript
 var _random := RandomNumberGenerator.new()
 var _leaves: Array = [[], [], []]  ## per shape: [Transform3D, Color]
@@ -28,7 +22,7 @@ var _brass: StandardMaterial3D
 
 func _init(atrium: RefCounted) -> void:
 	_atrium = atrium
-	_random.seed = 1967
+	_random.seed = int(atrium.section.seed)
 	_wood = atrium.flat(Color(0.45, 0.29, 0.14), 0.14)
 	_brass = atrium.flat(Color(0.76, 0.58, 0.27), 0.1, 0.7)
 	_stems.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -46,10 +40,10 @@ func plant() -> void:
 
 func _troughs() -> void:
 	var s := 0.0
-	while s < Shapes.perimeter():
-		var at := Shapes.outline(s)
+	while s < _atrium.perimeter():
+		var at: Array = _atrium.outline(s)
 		var inward: Vector3 = at[1]
-		var reach: float = _script.trough_reach(s)
+		var reach: float = _script.trough_reach(s, _atrium.perimeter())
 		var soil: Vector3 = (at[0] as Vector3) + inward * reach * 0.55 + Vector3.UP * 5.86
 		match _random.randi() % 5:
 			0:
@@ -62,10 +56,10 @@ func _troughs() -> void:
 				_mound(soil + Vector3.UP * 0.1, Vector3(0.38, 0.18, 0.38), 75, OVAL)
 		s += _random.randf_range(0.27, 0.42)
 	s = 0.0
-	while s < Shapes.perimeter():
-		var at := Shapes.outline(s)
+	while s < _atrium.perimeter():
+		var at: Array = _atrium.outline(s)
 		var inward: Vector3 = at[1]
-		var reach: float = _script.trough_reach(s)
+		var reach: float = _script.trough_reach(s, _atrium.perimeter())
 		var lip: Vector3 = (at[0] as Vector3) + inward * (reach * 0.97 + 0.03) + Vector3.UP * 5.9
 		var tangent := inward.cross(Vector3.UP)
 		_vine(lip, _random.randf_range(0.4, 1.45), tangent, inward, BROAD if _random.randf() < 0.6 else OVAL)
@@ -73,11 +67,13 @@ func _troughs() -> void:
 
 
 func _beams() -> void:
-	for index in _script.BEAMS.size():
-		var emitter_beam: bool = index == _script.BEAMS.size() - 1
+	var beams: Array = _atrium.section.beams
+	for index in beams.size():
+		var spec: Array = beams[index]
+		var emitter_beam: bool = _atrium.section.emitter and index == beams.size() - 1
 		for i in 28:
 			var t := (i + 0.5) / 28.0
-			var point: Vector3 = _script.beam_point(index, t)
+			var point: Vector3 = _script.beam_point(spec, t, _atrium.half, _atrium.radius)
 			# Bare over the emitter, so its mount reads clearly.
 			if emitter_beam and absf(point.z + 1.72) < 0.75:
 				continue
@@ -93,7 +89,7 @@ func _beams() -> void:
 		var winding: Array = []
 		for i in 121:
 			var t := i / 120.0
-			var point: Vector3 = _script.beam_point(index, t)
+			var point: Vector3 = _script.beam_point(spec, t, _atrium.half, _atrium.radius)
 			if emitter_beam and absf(point.z + 1.72) < 0.45:
 				_stem(winding, 0.011)
 				winding = []
@@ -109,13 +105,13 @@ func _beams() -> void:
 
 ## Living bays between the lit panels, and climbers up some of the columns.
 func _walls() -> void:
-	var bay: float = Shapes.perimeter() / _script.BAYS
-	for i in _script.BAYS:
+	var bay: float = _atrium.perimeter() / float(_atrium.section.bays)
+	for i in _atrium.section.bays:
 		if _script.living_bay(i):
 			for n in 230:
 				var s: float = i * bay + _random.randf_range(0.14, bay - 0.14)
 				var y := _random.randf_range(5.9, 7.8)
-				var at := Shapes.outline(s)
+				var at: Array = _atrium.outline(s)
 				var inward: Vector3 = at[1]
 				var depth := _random.randf_range(-0.04, 0.12) + 0.07 * sin(s * 7.0) * sin(y * 5.0)
 				var green := absi(int(floor(s * 2.3) + floor(y * 2.7))) % GREENS.size()
@@ -123,7 +119,7 @@ func _walls() -> void:
 					green, _random.randf_range(0.6, 1.15),
 					Vector3.DOWN + inward * _random.randf_range(0.1, 1.1) + inward.cross(Vector3.UP) * _random.randf_range(-0.8, 0.8))
 		elif i % 4 == 0:
-			var at := Shapes.outline(i * bay)
+			var at: Array = _atrium.outline(i * bay)
 			var centre: Vector3 = (at[0] as Vector3) + (at[1] as Vector3) * 0.14
 			var path: Array = []
 			for step in 50:
@@ -139,10 +135,10 @@ func _walls() -> void:
 
 ## Rounded terracotta bowls on fine cables from the dome.
 func _hanging_pods() -> void:
-	for at: Vector3 in PODS:
+	for at: Vector3 in _atrium.section.pods:
 		_atrium.add(Shapes.lathe(at, [Vector2(0.03, -0.24), Vector2(0.2, -0.2), Vector2(0.32, -0.09),
 			Vector2(0.36, 0.05), Vector2(0.32, 0.11), Vector2(0.27, 0.07)]), _atrium.terracotta())
-		var hook := Vector3(at.x, _script.dome_height(at.x, at.z), at.z)
+		var hook := Vector3(at.x, _atrium.dome_height(at.x, at.z), at.z)
 		for k in 3:
 			var a := TAU * k / 3.0
 			var rim := at + Vector3(cos(a) * 0.33, 0.08, sin(a) * 0.33)
@@ -158,22 +154,22 @@ func _hanging_pods() -> void:
 
 func _perches() -> void:
 	# Swings in the open court.
-	for at: Vector3 in SWINGS:
+	for at: Vector3 in _atrium.section.swings:
 		var left := at + Vector3(-0.34, 0, 0)
 		var right := at + Vector3(0.34, 0, 0)
 		_atrium.rod([left + Vector3(-0.07, 0, 0), at + Vector3.DOWN * 0.025, right + Vector3(0.07, 0, 0)], 0.028, 0.028, _wood, 10)
-		var hook := Vector3(at.x, _script.dome_height(at.x, at.z), at.z)
+		var hook := Vector3(at.x, _atrium.dome_height(at.x, at.z), at.z)
 		_atrium.rod([left, left.lerp(hook, 0.85), hook], 0.006, 0.006, _brass, 4)
 		_atrium.rod([right, right.lerp(hook, 0.85), hook], 0.006, 0.006, _brass, 4)
 	# Smooth branches reaching out of the troughs.
-	for s: float in BRANCHES:
-		var at := Shapes.outline(s)
+	for s: float in _atrium.section.branches:
+		var at: Array = _atrium.outline(s)
 		var inward: Vector3 = at[1]
 		var tangent := inward.cross(Vector3.UP)
 		var root: Vector3 = (at[0] as Vector3) + inward * 0.5 + Vector3.UP * 5.8
 		var limb: Array = []
 		for step in 9:
-			limb.append(branch_point(s, step / 8.0))
+			limb.append(branch_point(s, step / 8.0, _atrium.half, _atrium.radius))
 		_atrium.rod(limb, 0.06, 0.018, _wood)
 		var fork: Vector3 = limb[4]
 		_atrium.rod([fork, fork + tangent * -0.22 + Vector3.UP * 0.12 + inward * 0.1,
@@ -181,8 +177,8 @@ func _perches() -> void:
 
 
 ## A point along the branch that starts `s` metres round the pill (0 root .. 1 tip).
-static func branch_point(s: float, t: float) -> Vector3:
-	var at := Shapes.outline(s)
+static func branch_point(s: float, t: float, half: float, radius: float) -> Vector3:
+	var at := Shapes.outline(s, half, radius)
 	var inward: Vector3 = at[1]
 	var tangent := inward.cross(Vector3.UP)
 	var root: Vector3 = (at[0] as Vector3) + inward * 0.5 + Vector3.UP * 5.8

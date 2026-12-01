@@ -34,7 +34,7 @@ func _run() -> void:
 	var count := 0
 	for pickup: Node3D in cache.get_children():
 		var at: Vector3 = pickup.global_position
-		check(absf(at.x) < 11 and absf(at.z) < 8, "%s is in the main hall, outside side-room gates" % pickup.card_id)
+		check(at.x > -18 and at.x < 11 and absf(at.z) < 8, "%s is in the main hall, outside side-room gates" % pickup.card_id)
 		var stand: Vector3 = at + pickup.global_basis.z * 1.35
 		stand.y = 0
 		_player.position = stand

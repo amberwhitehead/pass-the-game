@@ -157,7 +157,7 @@ func _aim_at_stands() -> void:
 			_expect(outlined > 3, "The targeted stand is outlined (%d meshes)" % outlined)
 		var letters := dev.find_children("*", "Label3D", true, false).filter(func(l): return l.text == id)
 		_expect(letters.size() == 1, "Stand %s wears its letter" % id)
-	player.global_position = Vector3(-9.5, 0, .4)
+	player.global_position = Vector3(-16.5, 0, .4)
 	for f in 3: await physics_frame
 
 

@@ -12,9 +12,9 @@ const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const TimeMachine := preload("res://scenes/exit/time_machine.gd")
 const ExitRules := preload("res://scenes/exit/exit_rules.gd")
 const OPENED_FLAG := "exit_opened"
-const WALL_X := -11.18                      ## Where the hall's west wall stands.
-const YARD := Rect2(-19.4, -5.0, 8.4, 10.0) ## x, z of the courtyard floor.
-const MACHINE_AT := Vector3(-15.8, 0, 0)
+const WALL_X := -18.18                      ## Where the hall's west wall stands.
+const YARD := Rect2(-26.4, -5.0, 8.4, 10.0) ## x, z of the courtyard floor.
+const MACHINE_AT := Vector3(-22.8, 0, 0)
 
 var door: DoubleDoor
 var machine: Interactable
@@ -101,10 +101,10 @@ func _build_outside() -> void:
 	# A lit path from the doors to the machine's dais.
 	for i in 4:
 		for z: float in [-0.9, 0.9]:
-			Geometry.box(outside, Vector3(-11.6 - i * 0.6, 0.025, z), Vector3(0.26, 0.02, 0.07), glow)
+			Geometry.box(outside, Vector3(-18.6 - i * 0.6, 0.025, z), Vector3(0.26, 0.02, 0.07), glow)
 	_path_lamp = Node3D.new()
 	outside.add_child(_path_lamp)
-	Geometry.lamp(_path_lamp, Vector3(-12.2, 3.0, 0), Color(0.55, 0.7, 1.0), 6.0, 0.8)
+	Geometry.lamp(_path_lamp, Vector3(-19.2, 3.0, 0), Color(0.55, 0.7, 1.0), 6.0, 0.8)
 	_build_stars(centre)
 	machine = TimeMachine.new()
 	machine.position = MACHINE_AT

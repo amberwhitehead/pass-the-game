@@ -49,7 +49,7 @@ func _door_signs() -> void:
 		for label: Label3D in chamber.find_children("*", "Label3D", true, false):
 			_expect(not label.text.strip_edges().is_valid_int(), "No numerals on a door sign (%s)" % label.text)
 	counts.sort()
-	_expect(counts == [1, 2, 3, 4, 5, 6], "Six doors show one to six pips (%s)" % str(counts))
+	_expect(counts == [1, 2, 3, 4, 5, 6, 7, 8], "Eight doors show one to eight pips (%s)" % str(counts))
 
 
 ## The light court is all overhead, and the refraction emitter hasn't moved.
