@@ -50,25 +50,32 @@ func _run() -> void:
 	# A long stretch of their day, stepped directly.
 	crew.set_physics_process(false)
 	var seen_out := {}
+	var seen_home := {}
 	var least_home := 6
-	var minders := {}
+	var longest_stay := {}
+	var stay := {}
 	var strayed := 0
-	for step in 20000:
+	for step in 30000:
 		crew._physics_process(1.0 / 20.0)
-		var at_home := 0
+		var inside := 0
 		for a: Node3D in crew.aliens:
 			if crew.at_home(a):
-				at_home += 1
-			elif absf(a.position.z) < 7.5:
-				seen_out[a.name] = true
+				inside += 1
+				seen_home[a.name] = int(seen_home.get(a.name, 0)) + 1
+				stay[a.name] = float(stay.get(a.name, 0.0)) + 0.05
+				longest_stay[a.name] = maxf(longest_stay.get(a.name, 0.0), stay[a.name])
+			else:
+				stay[a.name] = 0.0
+				if absf(a.position.z) < 7.5:
+					seen_out[a.name] = true
 			var p := a.position
 			if p.x < -17.8 or p.x > 10.9 or absf(p.z) > 14.5:
 				strayed += 1
-		least_home = mini(least_home, at_home)
-		minders[crew.minder.name] = true
-	_expect(least_home >= 1, "At least one is always at home (%d)" % least_home)
-	_expect(seen_out.size() >= 5, "The others get out and about (%d)" % seen_out.size())
-	_expect(minders.size() >= 2, "They take turns minding the room (%d)" % minders.size())
+		least_home = mini(least_home, inside)
+	_expect(least_home >= 1, "The room is never empty (%d)" % least_home)
+	_expect(seen_out.size() == 6 and seen_home.size() == 6, "Every one of them goes out and comes back (%d out, %d home)" % [seen_out.size(), seen_home.size()])
+	var worst: float = longest_stay.values().max()
+	_expect(worst < 400.0, "None is stuck at home (longest stay %.0f s of 1500)" % worst)
 	_expect(strayed == 0, "None strays out of the building")
 	_room.queue_free()
 	await process_frame

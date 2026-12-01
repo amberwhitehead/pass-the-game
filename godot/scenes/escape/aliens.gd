@@ -1,7 +1,8 @@
 extends Node3D
-## Six aliens host the eighth room. One is always at home minding it; the others wander
-## the hall along a web of spots that are checked to be clear, calling back now and then
-## (when one comes home, it can take over the minding).
+## Six aliens host the eighth room. All of them come and go, wandering the hall along a web
+## of spots that are checked to be clear, but the room is never left empty: the last one
+## in it cannot go until another has come in, and if it has waited a while one is called
+## home to relieve it.
 
 const NpcScene := preload("res://scenes/room/npc.tscn")
 const Alien := preload("res://scenes/escape/alien.gd")
@@ -20,6 +21,7 @@ const DOOR := Vector3(0, 0, -4.2)
 ## The meeting they are just finishing when the hall opens: a ring, all facing in.
 const MEETING := Vector3(0, 0, -1.55)
 const RING := 0.68
+const RELIEF_AFTER := 14.0   ## Alone this long, someone is called home.
 const FIRST_AWAY := 5.0       ## Seconds before the first walks off...
 const NEXT_AWAY := 3.5        ## ...and between the others.
 
@@ -27,7 +29,7 @@ var aliens: Array = []
 var spots: Array[Vector3] = []   ## The room's spots first, then the doorway, then the hall.
 var home_count := INSIDE.size()
 var links: Array = []            ## Per spot, the spots it can walk to directly.
-var minder: Node3D               ## The one that stays in the room.
+var _alone := 0.0                ## How long one alien has had the room to itself.
 var _centre := Vector3.ZERO
 var _random := RandomNumberGenerator.new()
 var _ready_to_walk := false
@@ -64,7 +66,6 @@ func _ready() -> void:
 		alien.player = _player
 		add_child(alien)
 		aliens.append(alien)
-	minder = aliens[0]
 	_link.call_deferred()
 
 
@@ -138,6 +139,25 @@ func at_home(alien: Node3D) -> bool:
 	return absf(offset.x) < 3.1 and absf(offset.z) < 3.1
 
 
+## Inside and not on the way out.
+func staying(alien: Node3D) -> bool:
+	if not at_home(alien):
+		return false
+	if alien.path.is_empty():
+		return true
+	var end: Vector3 = alien.path[alien.path.size() - 1]
+	var offset := end - _centre
+	return absf(offset.x) < 3.1 and absf(offset.z) < 3.1
+
+
+func _minding(except: Node3D = null) -> int:
+	var count := 0
+	for alien: Node3D in aliens:
+		if alien != except and staying(alien):
+			count += 1
+	return count
+
+
 func _physics_process(delta: float) -> void:
 	if not _ready_to_walk or MiniGames.is_running():
 		return
@@ -145,21 +165,35 @@ func _physics_process(delta: float) -> void:
 		var arrived: bool = alien.advance(delta)
 		if arrived:
 			alien.rest = _random.randf_range(2.0, 9.0)
-			# Home again: take a turn at minding the room, and let the old minder out.
-			if alien != minder and at_home(alien) and _random.randf() < 0.6:
-				minder = alien
 		elif alien.path.is_empty() and alien.rest <= 0.0 and not alien.chatting:
 			_set_off(alien)
+	_alone = _alone + delta if _minding() <= 1 else 0.0
+	if _alone > RELIEF_AFTER:
+		_alone = 0.0
+		_call_home()
+
+
+## Sends someone who is out back to the room.
+func _call_home() -> void:
+	var out: Array = aliens.filter(func(a: Node3D) -> bool: return not staying(a) and not a.chatting and not at_home(a))
+	if out.is_empty():
+		return
+	var alien: Node3D = out[_random.randi() % out.size()]
+	_go(alien, _random.randi() % home_count)
 
 
 func _set_off(alien: Node3D) -> void:
 	var goal: int
-	if alien == minder:
-		goal = _random.randi() % home_count
-	elif _random.randf() < 0.15:
+	if at_home(alien) and _minding(alien) == 0:
+		goal = _random.randi() % home_count  # The last one in: it can only potter about.
+	elif _random.randf() < 0.18:
 		goal = _random.randi() % home_count  # calling in
 	else:
 		goal = home_count + 1 + _random.randi() % (spots.size() - home_count - 1)
+	_go(alien, goal)
+
+
+func _go(alien: Node3D, goal: int) -> void:
 	var path := route(alien.position, goal)
 	if path.size() < 2:
 		alien.rest = 1.0
@@ -167,3 +201,4 @@ func _set_off(alien: Node3D) -> void:
 	if alien.position.distance_to(path[0]) < 0.05:
 		path.pop_front()
 	alien.path = path
+	alien.rest = 0.0

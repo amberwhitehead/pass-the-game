@@ -857,3 +857,8 @@ Built with Claude Sonnet 5.5.
 
 - The aliens start in a ring in their room, facing each other, and walk away one by
   one.
+
+### Nobody stuck at home
+
+- No alien is the permanent minder. All of them wander; the last one in the room
+  waits until another comes in, and one is called home if it waits too long.
