@@ -748,3 +748,13 @@ Built with Claude Sonnet 5.5.
   table the code is now small on the laptop and the level bars are large on the front.
 - VR headsets by the chair and a wireframe screen on the wall it faces; the old tube
   cluster moved back along the wall.
+
+### Jellyfish in the hall
+
+- Colourful jellyfish roost on the atrium's swings, branches, beams, planting troughs
+  and door signs, each with its own spot, and lift off now and then to bloop around
+  and chase each other as boids (`scenes/escape/jellyfish.gd`). One mesh in one batch,
+  pulsed and rippled by a shader; leading edge solid, tail nearly clear.
+- A tuning desk on the south side (`jelly_panel.gd`) sets their number, speed,
+  separation, alignment, cohesion, chase, sight, bloop and restlessness, sends them
+  all up or home, and resets. Settings are saved.

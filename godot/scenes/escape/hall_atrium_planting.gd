@@ -10,6 +10,11 @@ const GREENS := [Color(0.13, 0.38, 0.15), Color(0.23, 0.50, 0.17), Color(0.40, 0
 const BROAD := 0
 const OVAL := 1
 const STRAP := 2
+## Where birds (and the jellyfish) can sit.
+const SWINGS := [Vector3(-6.6, 6.6, -1.9), Vector3(-2.6, 7.1, 2.1), Vector3(1.5, 6.7, -3.0),
+	Vector3(5.7, 6.5, 2.2), Vector3(7.4, 7.1, -1.7)]
+const BRANCHES := [2.5, 9.0, 17.5, 24.0, 33.0, 41.0]  ## Where round the pill each starts.
+const PODS := [Vector3(-7.0, 6.9, 1.3), Vector3(-2.9, 7.3, -2.4), Vector3(1.4, 7.0, 2.4), Vector3(6.6, 7.2, 0.4)]
 
 var _atrium: RefCounted
 var _script: GDScript
@@ -134,7 +139,7 @@ func _walls() -> void:
 
 ## Rounded terracotta bowls on fine cables from the dome.
 func _hanging_pods() -> void:
-	for at: Vector3 in [Vector3(-7.0, 6.9, 1.3), Vector3(-2.9, 7.3, -2.4), Vector3(1.4, 7.0, 2.4), Vector3(6.6, 7.2, 0.4)]:
+	for at: Vector3 in PODS:
 		_atrium.add(Shapes.lathe(at, [Vector2(0.03, -0.24), Vector2(0.2, -0.2), Vector2(0.32, -0.09),
 			Vector2(0.36, 0.05), Vector2(0.32, 0.11), Vector2(0.27, 0.07)]), _atrium.terracotta())
 		var hook := Vector3(at.x, _script.dome_height(at.x, at.z), at.z)
@@ -153,8 +158,7 @@ func _hanging_pods() -> void:
 
 func _perches() -> void:
 	# Swings in the open court.
-	for at: Vector3 in [Vector3(-6.6, 6.6, -1.9), Vector3(-2.6, 7.1, 2.1), Vector3(1.5, 6.7, -3.0),
-			Vector3(5.7, 6.5, 2.2), Vector3(7.4, 7.1, -1.7)]:
+	for at: Vector3 in SWINGS:
 		var left := at + Vector3(-0.34, 0, 0)
 		var right := at + Vector3(0.34, 0, 0)
 		_atrium.rod([left + Vector3(-0.07, 0, 0), at + Vector3.DOWN * 0.025, right + Vector3(0.07, 0, 0)], 0.028, 0.028, _wood, 10)
@@ -162,19 +166,27 @@ func _perches() -> void:
 		_atrium.rod([left, left.lerp(hook, 0.85), hook], 0.006, 0.006, _brass, 4)
 		_atrium.rod([right, right.lerp(hook, 0.85), hook], 0.006, 0.006, _brass, 4)
 	# Smooth branches reaching out of the troughs.
-	for s: float in [2.5, 9.0, 17.5, 24.0, 33.0, 41.0]:
+	for s: float in BRANCHES:
 		var at := Shapes.outline(s)
 		var inward: Vector3 = at[1]
 		var tangent := inward.cross(Vector3.UP)
 		var root: Vector3 = (at[0] as Vector3) + inward * 0.5 + Vector3.UP * 5.8
 		var limb: Array = []
 		for step in 9:
-			var t := step / 8.0
-			limb.append(root + inward * t * 1.05 + tangent * sin(t * 2.6) * 0.3 + Vector3.UP * (sin(t * 2.2) * 0.6))
+			limb.append(branch_point(s, step / 8.0))
 		_atrium.rod(limb, 0.06, 0.018, _wood)
 		var fork: Vector3 = limb[4]
 		_atrium.rod([fork, fork + tangent * -0.22 + Vector3.UP * 0.12 + inward * 0.1,
 			fork + tangent * -0.5 + Vector3.UP * 0.17 + inward * 0.18], 0.032, 0.014, _wood)
+
+
+## A point along the branch that starts `s` metres round the pill (0 root .. 1 tip).
+static func branch_point(s: float, t: float) -> Vector3:
+	var at := Shapes.outline(s)
+	var inward: Vector3 = at[1]
+	var tangent := inward.cross(Vector3.UP)
+	var root: Vector3 = (at[0] as Vector3) + inward * 0.5 + Vector3.UP * 5.8
+	return root + inward * t * 1.05 + tangent * sin(t * 2.6) * 0.3 + Vector3.UP * (sin(t * 2.2) * 0.6)
 
 
 # --- growth ------------------------------------------------------------------------------

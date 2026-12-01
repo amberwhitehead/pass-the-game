@@ -19,6 +19,8 @@ const ObjectiveConsole := preload("res://scenes/escape/objective_console.gd")
 const ControlsPlacard := preload("res://scenes/escape/controls_placard.gd")
 const EntryDesk := preload("res://scenes/escape/entry_desk.gd")
 const DutyRoster := preload("res://scenes/escape/duty_roster.gd")
+const Jellyfish := preload("res://scenes/escape/jellyfish.gd")
+const JellyPanel := preload("res://scenes/escape/jelly_panel.gd")
 const Objectives := preload("res://scenes/escape/objectives.gd")
 const ExitCourtyard := preload("res://scenes/exit/exit_courtyard.gd")
 const Boarding := preload("res://scenes/ending/boarding.gd")
@@ -68,6 +70,7 @@ func _ready() -> void:
 	add_child(optics)
 	_create_rewards()
 	_create_entry_desk()
+	_create_jellyfish()
 	# Changes in the hall after other rooms are won; see docs/INTERCONNECTION.md.
 	revisits = Revisits.new()
 	add_child(revisits)
@@ -153,6 +156,17 @@ func _create_rewards() -> void:
 		reward_pedestal.reveal(false)
 	for slot: Node in reward_pedestal.slots:
 		slot.message.connect(hud.notify)
+
+
+## The jellyfish overhead, and their tuning desk against the south side, facing in.
+func _create_jellyfish() -> void:
+	var swarm := Jellyfish.new()
+	add_child(swarm)
+	var panel := JellyPanel.new()
+	panel.configure(swarm)
+	panel.position = Vector3(-3.5, 0, 6.3)
+	panel.rotation.y = PI
+	add_child(panel)
 
 
 ## Just inside the entrance, facing whoever walks in: the desk, with the controls mat in

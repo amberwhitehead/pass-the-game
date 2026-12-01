@@ -41,6 +41,7 @@ func interact(_player: Node3D) -> void:
 
 func secondary(_player: Node3D) -> void:
 	_act(on_second)
+	interacted.emit()
 
 
 ## Anything that can't go further shrugs rather than doing nothing.
