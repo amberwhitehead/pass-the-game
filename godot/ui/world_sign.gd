@@ -7,6 +7,18 @@ const PAPER := Style.PAPER
 const MUTED := Style.MUTED
 const GOLD := Style.GOLD
 static var _materials: Dictionary = {}
+static var _pip: CylinderMesh
+## Dice faces, in steps from the middle of the tile.
+const PIPS := {
+	1: [Vector2(0, 0)],
+	2: [Vector2(-1, 1), Vector2(1, -1)],
+	3: [Vector2(-1, 1), Vector2(0, 0), Vector2(1, -1)],
+	4: [Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1)],
+	5: [Vector2(-1, 1), Vector2(1, 1), Vector2(0, 0), Vector2(-1, -1), Vector2(1, -1)],
+	6: [Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, -1), Vector2(1, -1)],
+	7: [Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(0, 0), Vector2(1, 0), Vector2(-1, -1), Vector2(1, -1)],
+	8: [Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1)],
+}
 
 static func material(color: Color, metal := false) -> StandardMaterial3D:
 	var key := "%s/%s" % [color.to_html(), metal]
@@ -69,17 +81,24 @@ static func plaque(parent: Node3D, title: String, subtitle: String, at: Vector3,
 		text(root, subtitle, Vector3(.02, -size.y*.26, .062), size.y*.14, accent.lightened(.18), size.x-.25)
 	return {"root": root, "title": heading}
 
-static func doorway(parent: Node3D, number: String, title: String, subtitle: String,
-		at: Vector3, accent := GOLD) -> Node3D:
-	var sign: Dictionary = plaque(parent, "", "", at, Vector2(3.5, .78), accent)
-	var root: Node3D = sign.root
-	(sign.title as Label3D).queue_free()
-	box(root, Vector3(.57, .59, .015), Vector3(-1.36, 0, .060), accent.darkened(.75))
-	text(root, number, Vector3(-1.36, .015, .076), .34, accent.lightened(.35), .5)
-	box(root, Vector3(.012, .49, .012), Vector3(-.99, 0, .065), accent.darkened(.2), true)
-	text(root, title, Vector3(.33, .09, .068), .26, PAPER, 2.35, true)
-	text(root, subtitle, Vector3(.33, -.22, .068), .085, accent.lightened(.25), 2.3)
-	return root
+## A chamber's number as raised dots, laid out like a die: no numerals.
+static func pips(parent: Node3D, count: int, at: Vector3, color: Color) -> void:
+	if _pip == null:
+		_pip = CylinderMesh.new()
+		_pip.top_radius = .042
+		_pip.bottom_radius = .052
+		_pip.height = .022
+		_pip.radial_segments = 20
+		_pip.rings = 0
+	for step: Vector2 in PIPS.get(count, []):
+		var view := MeshInstance3D.new()
+		view.add_to_group("door_pip")
+		view.mesh = _pip
+		view.material_override = material(color)
+		view.position = at + Vector3(step.x * .15, step.y * .165, 0)
+		view.rotation.x = PI / 2.0
+		view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(view)
 
 static func tag(parent: Node3D, copy: String, at: Vector3, width := .9,
 		accent := GOLD, distance := 3.2) -> Label3D:

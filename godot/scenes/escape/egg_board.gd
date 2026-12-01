@@ -1,13 +1,21 @@
 extends Node3D
-## A decorative travellers' board in the Easter Egg room (secret_room.gd). The phone in the
-## middle is the 21st-century player and is always there; each ring position shows its
-## stage's piece once that stage has a recorded win in Game.completed_minigames, the
-## game's normal saved completion state. Nothing here is saved, awarded or announced.
-## refresh() only shows or hides pieces built once, so it can run any number of times.
+## The travellers' table in the break room (secret_room.gd): the hall in miniature, as it
+## is laid out, with every chamber on its side of it. A chamber with a recorded win in
+## Game.completed_minigames lights up and its stage's piece stands in it; the exit lights
+## once every game is won. The phone on the hall floor is the 21st-century player.
+## Nothing here is saved, awarded or announced. North is -Z, as in the hall.
+## refresh() only shows or hides things built once, so it can run any number of times.
 
 const Pieces := preload("res://scenes/escape/board_pieces.gd")
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Sign := preload("res://ui/world_sign.gd")
+const ExitRules := preload("res://scenes/exit/exit_rules.gd")
+const SCALE := 1.0 / 22.0
+const HALL := Rect2(-18.0, -8.0, 29.0, 16.0)
+const MIDDLE := -0.3            ## World x at the middle of the table.
+## Stage -> the chamber it stands in.
+const CHAMBERS := {"Egypt Fractal": "egypt", "Roman Flow": "roman", "The Brothers": "cards", "Workshop": "challenge1",
+	"Calendar": "challenge2", "Observatory": "future_north"}
 
 ## Stage -> piece. A piece appears when any listed completed_minigames ID is recorded.
 ## The Brothers' two matches share one piece.
@@ -21,37 +29,77 @@ const STAGES := [
 	# this mapping. Do not require the player to discover the secret room first, and do
 	# not award the piece for merely entering or leaving the stage.
 	{"stage": "Workshop", "piece": "mainframe", "wins": ["workshop"]},
-	{"stage": "Calendar", "piece": "maya_temple", "wins": []},  # Unwired: no Calendar stage yet.
+	{"stage": "Calendar", "piece": "maya_temple", "wins": ["calendar"]},
 	{"stage": "Observatory", "piece": "metric", "wins": ["observatory"]},
 ]
-const TOP := .8  # Table height; the board sits on it.
+const TOP := .8  # Table height; the plan sits on it.
 
 var pieces: Dictionary = {}  # stage name -> its piece (hidden until won)
+var tiles: Dictionary = {}   # stage name -> its chamber floor
 var player_piece: Node3D
+var exit_lamp: MeshInstance3D
+var _dim: Material
+var _lit: Material
+
+
+## Where a point of the hall's plan lies on the table.
+static func on_table(world: Vector3, height := 0.0) -> Vector3:
+	return Vector3((world.x - MIDDLE) * SCALE, TOP + .035 + height, world.z * SCALE)
 
 
 func _ready() -> void:
 	name = "TravellersBoard"
+	var Architecture: GDScript = load("res://scenes/escape/hub_architecture.gd")
 	var walnut := Geometry.surface(Color("302219"), .2, .55)
 	var felt := Geometry.surface(Color("183e36"), 0.0, .9)
 	var brass := Geometry.material(Color("8c7448"), .72)
-	Geometry.box(self, Vector3(0, TOP / 2, 0), Vector3(1.3, TOP, .9), walnut, true)  # table, solid
-	Geometry.box(self, Vector3(0, TOP + .015, 0), Vector3(1.12, .03, .74), brass)
-	Geometry.box(self, Vector3(0, TOP + .032, 0), Vector3(1.06, .006, .68), felt)
+	var floor := Geometry.material(Color("2c3a42"), .2)
+	var wall := Geometry.material(Color("a08a5a"), .6)
+	_dim = Geometry.material(Color("1d262c"))
+	_lit = Geometry.material(Color("ffd36a"), 0.0, 1.1)
+	Geometry.box(self, Vector3(0, TOP / 2, 0), Vector3(1.74, TOP, 1.42), walnut, true)  # table, solid
+	Geometry.box(self, Vector3(0, TOP + .015, 0), Vector3(1.7, .03, 1.38), brass)
+	Geometry.box(self, Vector3(0, TOP + .032, 0), Vector3(1.66, .006, 1.34), felt)
+	var centre := Vector3(HALL.get_center().x, 0, HALL.get_center().y)
+	Geometry.box(self, on_table(centre, .002), Vector3(HALL.size.x * SCALE, .006, HALL.size.y * SCALE), floor)
+	for spec: Dictionary in Architecture.ROOM_SPECS:
+		var middle: Vector3 = spec.center
+		var side := 6.4 * SCALE
+		var stage := ""
+		for name_: String in CHAMBERS:
+			if CHAMBERS[name_] == spec.id:
+				stage = name_
+		var tile := Geometry.box(self, on_table(middle, .004), Vector3(side, .006, side), _dim)
+		# Three walls; the open side meets the hall.
+		var inward := Vector3(-1, 0, 0) if spec.side == "east" else Vector3(0, 0, -signf(middle.z))
+		var across := Vector3(inward.z, 0, inward.x).abs()
+		for edge: Vector3 in [-inward, across, -across]:
+			var size := Vector3(.008, .022, side) if absf(edge.x) > .5 else Vector3(side, .022, .008)
+			Geometry.box(self, on_table(middle, .014) + edge * side / 2.0, size, wall)
+		if stage != "":
+			tiles[stage] = tile
+		var title := Sign.text(self, stage if stage != "" else "Unopened", on_table(middle, .006) + inward * (side / 2.0 + .045),
+			.045, Sign.GOLD if stage != "" else Sign.MUTED)
+		title.rotation = Vector3(-PI / 2, PI, 0)  # Read from the open side of the room.
+		if spec.side == "east":
+			title.position = on_table(middle, .008) + Vector3(0, 0, side / 2.0 + .045)
+	# The hall's walls round the floor, the entry doors at the west end.
+	for z: float in [HALL.position.y, HALL.end.y]:
+		Geometry.box(self, on_table(Vector3(centre.x, 0, z), .008), Vector3(HALL.size.x * SCALE, .01, .006), brass)
+	for x: float in [HALL.position.x, HALL.end.x]:
+		Geometry.box(self, on_table(Vector3(x, 0, 0), .008), Vector3(.006, .01, HALL.size.y * SCALE), brass)
+	exit_lamp = Geometry.box(self, on_table(Vector3(HALL.position.x - .5, 0, 0), .012), Vector3(.03, .018, .12), _dim)
+	var way_out := Sign.text(self, "Exit", on_table(Vector3(HALL.position.x + 1.5, 0, 0), .006), .04, Sign.MUTED)
+	way_out.rotation = Vector3(-PI / 2, PI, 0)
 	player_piece = Pieces.build("phone")
-	player_piece.position = Vector3(0, TOP + .035, 0)
+	player_piece.position = on_table(Vector3(-4.0, 0, 0), .005)
+	player_piece.rotation.y = PI
 	add_child(player_piece)
-	for index in STAGES.size():
-		var entry: Dictionary = STAGES[index]
-		# A ring around the phone, turned so nothing stands directly behind another piece
-		# or the phone from the open side, where every engraved name stays in view.
-		var angle := TAU * index / STAGES.size() - PI / 3
-		var at := Vector3(cos(angle) * .42, TOP + .035, sin(angle) * .26)
-		Geometry.box(self, at + Vector3(0, .002, 0), Vector3(.12, .004, .12), brass)  # position plate
-		var label := Sign.text(self, entry.stage, at + Vector3(0, .006, .085), .032, Sign.GOLD.darkened(.1))
-		label.rotation.x = -PI / 2  # Engraved flat, read from the room's open side.
+	for entry: Dictionary in STAGES:
+		var chamber: Dictionary = Architecture.ROOM_SPECS.filter(func(r: Dictionary) -> bool: return r.id == CHAMBERS[entry.stage])[0]
 		var piece := Pieces.build(entry.piece)
-		piece.position = at + Vector3(0, .004, 0)
+		piece.position = on_table(chamber.center, .007)
+		piece.rotation.y = PI
 		piece.visible = false
 		add_child(piece)
 		pieces[entry.stage] = piece
@@ -62,7 +110,10 @@ func _ready() -> void:
 ## Shows exactly the pieces whose stages are won in the current save.
 func refresh() -> void:
 	for entry: Dictionary in STAGES:
-		(pieces[entry.stage] as Node3D).visible = won(entry)
+		var done := won(entry)
+		(pieces[entry.stage] as Node3D).visible = done
+		(tiles[entry.stage] as MeshInstance3D).material_override = _lit if done else _dim
+	exit_lamp.material_override = _lit if ExitRules.passed() else _dim
 
 
 static func won(entry: Dictionary) -> bool:

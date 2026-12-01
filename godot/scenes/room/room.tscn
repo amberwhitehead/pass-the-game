@@ -1,8 +1,9 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scenes/room/room.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/room/brothers_station.gd" id="s_cards_station"]
 [ext_resource type="Script" path="res://scenes/room/workshop_station.gd" id="s_workshop_station"]
+[ext_resource type="Script" path="res://scenes/escape/calendar_station.gd" id="s_calendar_station"]
 [ext_resource type="PackedScene" path="res://scenes/room/player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/room/npc.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/room/prop.tscn" id="4"]
@@ -22,13 +23,14 @@
 [ext_resource type="PackedScene" path="res://assets/characters/officer.glb" id="m_officer"]
 [ext_resource type="PackedScene" path="res://assets/characters/officer_colonel.glb" id="m_officer_colonel"]
 [ext_resource type="PackedScene" path="res://assets/characters/egyptian.glb" id="m_egyptian"]
+[ext_resource type="PackedScene" path="res://assets/characters/officer_captain.glb" id="m_officer_captain"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
 background_color = Color(0.01, 0.015, 0.03, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.4, 0.5, 0.65, 1)
-ambient_light_energy = 0.7
+ambient_light_color = Color(0.74, 0.77, 0.8, 1)
+ambient_light_energy = 1.35
 
 [node name="Room" type="Node3D"]
 script = ExtResource("1")
@@ -72,8 +74,14 @@ talked_flag = "met_officer"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 npc_name = "Colonel"
 lines = Array[String](["Why 1963? Who knows."])
-lines_repeat = Array[String](["The Major is being polite. I am not. Six tests, then the door."])
+lines_repeat = Array[String](["The Major is being polite. I am not. Every test, then the door."])
 model = ExtResource("m_officer_colonel")
+
+[node name="Captain" parent="." instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+npc_name = "Captain"
+lines = Array[String](["Welcome. We take turns at the desk. It is the only chair."])
+model = ExtResource("m_officer_captain")
 
 [node name="Egyptian" parent="." instance=ExtResource("3")]
 transform = Transform3D(0.94386, 0, 0.33035, 0, 1, 0, -0.33035, 0, 0.94386, -5.15, 0.0, -3.6)
@@ -103,17 +111,32 @@ lines_repeat = Array[String](["Through the ring. Fuse is probably asleep on the 
 model = ExtResource("m_engineer")
 
 [node name="Challenge2" parent="." instance=ExtResource("4")]
+script = ExtResource("s_calendar_station")
 transform = Transform3D(1.0, 0, 0, 0, 1, 0, 0.0, 0, 1.0, 0.0, 0.0, 3.6)
-prompt = "Examine"
-label_text = "Calendar · coming soon"
+prompt = "Examine the calendar engine"
+minigame_id = "calendar"
+label_text = "Calendar"
+retain_marker_on_win = true
 color = Color(0.4, 1, 0.5, 1)
 shape = 2
+
+[node name="Challenge7" parent="." instance=ExtResource("4")]
+prompt = "Examine"
+label_text = "Seventh room · coming soon"
+color = Color(0.55, 0.7, 0.95, 1)
+shape = 2
+
+[node name="Challenge8" parent="." instance=ExtResource("4")]
+prompt = "Examine"
+label_text = "Eighth room · coming soon"
+color = Color(0.95, 0.55, 0.65, 1)
+shape = 3
 
 [node name="MetricA" parent="." instance=ExtResource("3")]
 transform = Transform3D(0.94386, 0, 0.33035, 0, 1, 0, -0.33035, 0, 0.94386, 2.6, 0.0, -3.6)
 npc_name = "Metric A"
-lines = Array[String](["Linear algebra rules the universe.", "The aether does not lie. It only refracts.", "I have measured the void. It is larger than we are.", "A sigil is just a pattern that has decided to stay.", "The telescope is not for seeing. It is for choosing what to see.", "Focus is a kind of courage.", "Every attractor hides a name. We are only learning to read them.", "The valves sing when the flow is clean. Listen.", "A plate is a question. The inscription is the answer.", "You may forge as many as you like. The void has more."])
-lines_repeat = Array[String](["Let's delve into some matrix multiplication.", "The aether is patient. So are we.", "Have you tuned the valves today?", "A clean flow is a quiet mind.", "The sigils remember you. Even when you forget them.", "There is no wrong answer. Only unfinished plates."])
+lines = Array[String](["Linear algebra rules the universe.", "The aether does not lie. It only refracts.", "I have measured the void. It is larger than we are.", "A sigil is just a pattern that has decided to stay.", "The telescope is not for seeing. It is for choosing what to see.", "Focus is a kind of courage.", "Every attractor hides a name. We are only learning to read them.", "A shaken lens forgets itself. Aim first, then look closer.", "A plate is a question. The inscription is the answer.", "You may forge as many as you like. The void has more."])
+lines_repeat = Array[String](["Let's delve into some matrix multiplication.", "The aether is patient. So are we.", "Have you steadied the telescope today?", "A true aim is a quiet mind.", "The sigils remember you. Even when you forget them.", "There is no wrong answer. Only unfinished plates."])
 model = ExtResource("m_metric_a")
 
 [node name="Challenge3" parent="." instance=ExtResource("4")]
@@ -191,7 +214,7 @@ color = Color(0.77, 0.48, 0.9, 1)
 [node name="Mayan" parent="." instance=ExtResource("3")]
 transform = Transform3D(-0.94386, 0, 0.33035, 0, 1, 0, -0.33035, 0, -0.94386, -1.0, 0.0, 3.6)
 npc_name = "Mayan"
-lines = Array[String](["Our power source always failed before we could get past 2012."])
+lines = Array[String](["Our power source always failed before we could get past 2012.", "The coils want something electric to fly through them. A fed jelly, perhaps. They are fond of sugar."])
 lines_repeat = Array[String](["We count the days. The count says today is unremarkable. The count is rarely wrong."])
 model = ExtResource("m_mayan")
 label_height = 2.5

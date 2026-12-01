@@ -10,6 +10,8 @@ extends Node3D
 ## - Trying something that does nothing here gets a shrug: both hands turn palms up together.
 ##   Anything can ask for one: get_tree().call_group("player_feedback", "shrug").
 ## - A carried item sits in the right hand (`grip`), its fingers curled round it.
+## - Otherwise they are tucked away out of view: each comes up only while it has something
+##   to do (carrying, reaching, waving, shrugging) and drops again shortly after.
 ## - Hidden while a minigame runs (its camera handoff included), in cinematics, and while
 ##   aiming the optics.
 ##
@@ -27,6 +29,12 @@ const REACH_TIME := 0.5
 const REACH_DISTANCE := 0.15
 const WAVE_TIME := 2.0
 const SHRUG_TIME := 0.9
+## Where a hand goes when it has nothing to do: down and drawn back, below the picture
+## but no farther from the eye (it must stay inside the capsule).
+const TUCK := Vector3(0.02, -0.30, 0.22)
+const RAISE_RATE := 9.0   ## How fast a hand comes up...
+const LOWER_RATE := 3.5   ## ...and goes away again,
+const LINGER := 0.35      ## after this long with nothing to do.
 const SKIN := Color(0.80, 0.61, 0.49)
 const SLEEVE := Color(0.10, 0.21, 0.23)
 const BRASS := Color(0.68, 0.50, 0.25)
@@ -50,6 +58,8 @@ var _fall_speed := 0.0
 var _reach_hand: Node3D
 var _reach_dir := Vector3.FORWARD
 var _was_talking := false
+var _out := [0.0, 0.0]     ## Right, left: 0 tucked .. 1 up.
+var _idle := [10.0, 10.0]
 
 
 func configure(player: Node3D, inventory: Node) -> void:
@@ -73,7 +83,10 @@ func _ready() -> void:
 	grip.position = Vector3(0, -0.035, -0.09)
 	right.add_child(grip)
 	_pose(right, 1.0, Vector3.ZERO, Vector3.ZERO, 0.15)
-	_pose(left, -1.0, Vector3.ZERO, Vector3.ZERO, 0.15)
+	_pose(left, -1.0, TUCK, Vector3.ZERO, 0.15)
+	_pose(right, 1.0, TUCK, Vector3.ZERO, 0.15)
+	right.visible = false
+	left.visible = false
 
 
 ## Starts a reach toward a thing being interacted with (the player's `reached` signal).
@@ -168,8 +181,16 @@ func _process(delta: float) -> void:
 			r_curl = lerpf(r_curl, 0.0, s)
 		l_curl = lerpf(l_curl, 0.0, s)
 
-	_pose(right, 1.0, r_offset, r_rot, r_curl)
-	_pose(left, -1.0, l_offset, l_rot, l_curl)
+	var needed := [holding or reach_t >= 0.0 or shrug_t >= 0.0, wave_t >= 0.0 or shrug_t >= 0.0]
+	for i in 2:
+		_idle[i] = 0.0 if needed[i] else _idle[i] + delta
+		var want := 1.0 if _idle[i] < LINGER else 0.0
+		_out[i] = move_toward(_out[i], want, delta * (RAISE_RATE if want > _out[i] else LOWER_RATE))
+	# _pose() mirrors x for the left hand.
+	_pose(right, 1.0, r_offset + TUCK * (1.0 - smoothstep(0.0, 1.0, _out[0])), r_rot, r_curl)
+	_pose(left, -1.0, l_offset + TUCK * (1.0 - smoothstep(0.0, 1.0, _out[1])), l_rot, l_curl)
+	right.visible = _out[0] > 0.01
+	left.visible = _out[1] > 0.01
 
 
 ## 0 → 1 → 0 over a reach.

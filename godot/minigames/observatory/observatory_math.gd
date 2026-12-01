@@ -5,18 +5,18 @@ extends RefCounted
 const SIGIL_COUNT := 5
 const LAYERS := 4
 
-# Each sigil: id, card id, target params (az, el, focus, valve1, valve2), and a point-cloud shape.
+# Each sigil: id, card id, target params (az, el, focus), and a point-cloud shape.
 const SIGILS := [
 	{"id": "focus", "card": "sigil_focus", "name": "The Lantern",
-		"az": 0.6, "el": 0.3, "focus": 0.9, "v1": 0.6, "v2": 0.4, "shape": 0},
+		"az": 0.6, "el": 0.3, "focus": 0.9, "shape": 0},
 	{"id": "flow", "card": "sigil_flow", "name": "The Coil",
-		"az": -0.9, "el": 0.5, "focus": 0.85, "v1": 0.3, "v2": 0.7, "shape": 1},
+		"az": -0.9, "el": 0.5, "focus": 0.85, "shape": 1},
 	{"id": "aether", "card": "sigil_aether", "name": "The Weave",
-		"az": 1.4, "el": -0.4, "focus": 0.9, "v1": 0.8, "v2": 0.2, "shape": 2},
+		"az": 1.4, "el": -0.4, "focus": 0.9, "shape": 2},
 	{"id": "resonance", "card": "sigil_resonance", "name": "The Bell",
-		"az": -1.6, "el": -0.2, "focus": 0.85, "v1": 0.5, "v2": 0.5, "shape": 3},
+		"az": -1.6, "el": -0.2, "focus": 0.85, "shape": 3},
 	{"id": "void", "card": "sigil_void", "name": "The Hollow",
-		"az": 0.0, "el": 0.8, "focus": 0.95, "v1": 0.2, "v2": 0.9, "shape": 4},
+		"az": 0.0, "el": 0.8, "focus": 0.95, "shape": 4},
 ]
 
 
@@ -67,14 +67,16 @@ static func resolved(az: float, el: float, focus: float, s: Dictionary) -> bool:
 	return abs(az - s.az) < 0.12 and abs(el - s.el) < 0.12 and focus > s.focus - 0.1
 
 
-static func layer_clean(v1: float, v2: float, s: Dictionary) -> bool:
-	return abs(v1 - s.v1) < 0.12 and abs(v2 - s.v2) < 0.12
+## How far the aim is from the sigil's: the worse of the two angles.
+static func aim_error(az: float, el: float, s: Dictionary) -> float:
+	return maxf(absf(az - float(s.az)), absf(el - float(s.el)))
 
 
-static func all_clean(plate: Array) -> bool:
-	if plate.is_empty():
-		return false
-	for c in plate:
-		if not bool(c):
-			return false
-	return true
+## The sharpest the image can be made from this aim: only a true aim lets Focus all the
+## way up, and the further out, the softer the best it can do.
+static func focus_cap(az: float, el: float, s: Dictionary) -> float:
+	var out := aim_error(az, el, s)
+	if out < 0.12:
+		return 1.0
+	var soft := float(s.focus) - 0.15
+	return clampf(soft - (out - 0.12) * 0.35, 0.3, soft)

@@ -30,10 +30,17 @@ def build(cfg):
     k = cfg["bulk"]  # stockiness of the coat (x only)
 
     # ---------- legs ----------
-    P("shoe",   (0.09, -0.035, 0.05), (0.11, 0.28, 0.07), top=(0.9, 0.8), bevel=0.008, mirror=True)
-    P("sole",   (0.09, -0.035, 0.008), (0.117, 0.29, 0.016), mirror=True)
-    P(tr, (0.09, 0.0, 0.29), (0.13, 0.145, 0.40), top=(1.1, 1.05), bottom=(0.95, 0.95), bevel=0.004, mirror=True)
-    P(tr, (0.09, 0.0, 0.70), (0.155, 0.175, 0.42), top=(1.1, 1.1), bottom=(0.9, 0.9), bevel=0.004, mirror=True)
+    female = cfg.get("female", False)
+    if female:   # pumps, stockings and a straight skirt to the knee (panels ride the thigh bones)
+        P("shoe", (0.085, -0.04, 0.045), (0.085, 0.22, 0.055), top=(0.85, 0.7), bevel=0.012, mirror=True)
+        P("shoe", (0.085, 0.045, 0.025), (0.045, 0.045, 0.05), mirror=True)                          # heel
+        P(skin, (0.085, 0.0, 0.29), (0.08, 0.09, 0.42), top=(1.15, 1.15), bottom=(0.72, 0.78), bevel=0.012, mirror=True)
+        P(tr, (0.084, 0.0, 0.71), (0.168, 0.19, 0.44), top=(1.02, 1.0), bottom=(0.97, 0.96), bevel=0.006, mirror=True)
+    else:
+        P("shoe",   (0.09, -0.035, 0.05), (0.11, 0.28, 0.07), top=(0.9, 0.8), bevel=0.008, mirror=True)
+        P("sole",   (0.09, -0.035, 0.008), (0.117, 0.29, 0.016), mirror=True)
+        P(tr, (0.09, 0.0, 0.29), (0.13, 0.145, 0.40), top=(1.1, 1.05), bottom=(0.95, 0.95), bevel=0.004, mirror=True)
+        P(tr, (0.09, 0.0, 0.70), (0.155, 0.175, 0.42), top=(1.1, 1.1), bottom=(0.9, 0.9), bevel=0.004, mirror=True)
 
     # ---------- coat ----------
     P("army_green", (0.0, 0.0, 1.12), (0.37 * k, 0.225, 0.66), top=(1.17, 1.08), bevel=0.006)      # body, z 0.79..1.45
@@ -67,7 +74,10 @@ def build(cfg):
             P(col, (0.082 + c * 0.019, cf(1.37) - 0.0035, 1.36 + r * 0.013), (0.0185, 0.006, 0.0125))
     # shoulder loops with rank: gold oak leaf (Major) or silver eagle (Colonel)
     P("army_green_shade", (0.165, 0.0, 1.5), (0.07, 0.13, 0.012), mirror=True)
-    if cfg["rank"] == "oak":
+    if cfg["rank"] == "bars":
+        for dy in (-0.028, -0.004):
+            P("metal_silver", (0.165, dy, 1.507), (0.036, 0.012, 0.006), mirror=True)
+    elif cfg["rank"] == "oak":
         P("brass", (0.165, -0.015, 1.507), (0.03, 0.04, 0.006), mirror=True)
     else:
         P("metal_silver", (0.165, -0.015, 1.507), (0.018, 0.04, 0.006), mirror=True)   # eagle body
@@ -83,21 +93,34 @@ def build(cfg):
 
     # ---------- head ----------
     HZ = face.HZ
-    face.add_face(P, skin, skin_shade, hair, nose=(0.03, 0.03, 0.05))
-    if cfg["mustache"]:
-        P(hair, (0.0, -0.1135, HZ - 0.058), (0.062, 0.012, 0.014), bevel=0.002)
-    # hair: short back and sides under the cap, sideburns
-    P(hair, (0.0, 0.039, HZ + 0.03), (0.2, 0.1619, 0.12), bevel=0.008)
-    P(hair, (0.0, 0.04, HZ + 0.08), (0.222, 0.2, 0.055), bevel=0.006)                              # wider, shows under the cap
-
-    # ---------- service cap (peaked) ----------
-    P("tie_black", (0.0, 0.002, HZ + 0.107), (0.235, 0.252, 0.036), bevel=0.003)                   # band
-    P("army_green", (0.0, 0.0, HZ + 0.158), (0.245, 0.262, 0.066), top=(1.16, 1.12), bottom=(1.0, 1.0), bevel=0.006)  # crown
-    P("visor_black", (0.0, -0.165, HZ + 0.098), (0.21, 0.105, 0.008), rot=(12, 0, 0), bevel=0.003)  # visor
-    P("brass", (0.0, -0.139, HZ + 0.108), (0.036, 0.010, 0.036))                                   # cap eagle
-    if cfg["braid"]:  # field-grade "scrambled eggs" on the visor
-        P("brass", (0.0, -0.2135, HZ + 0.104), (0.21, 0.012, 0.010), rot=(12, 0, 0))
-        P("brass", (0.0, -0.168, HZ + 0.1035), (0.16, 0.045, 0.004), rot=(12, 0, 0))
+    if female:
+        face.add_face(P, skin, skin_shade, hair, width=0.19, jaw=(0.76, 0.8), nose=(0.026, 0.026, 0.042))
+        P("paint_red", (0.0, -0.1102, HZ - 0.073), (0.044, 0.004, 0.007), tag="mouth")             # lipstick
+        # a set bob: crown, back and curled-under sides
+        P(hair, (0.0, 0.035, HZ + 0.055), (0.22, 0.2, 0.11), top=(0.9, 0.9), bevel=0.03)
+        P(hair, (0.0, 0.085, HZ - 0.035), (0.215, 0.085, 0.16), bevel=0.03)
+        P(hair, (0.106, 0.03, HZ - 0.04), (0.05, 0.13, 0.15), bevel=0.022, mirror=True)
+        P(hair, (0.055, -0.095, HZ + 0.095), (0.095, 0.04, 0.045), rot=(0, 12, 0), bevel=0.012, mirror=True)
+        # soft garrison cap, tipped
+        P("army_green_shade", (0.0, 0.0, HZ + 0.12), (0.205, 0.225, 0.03), bevel=0.006)
+        P("army_green", (0.0, 0.005, HZ + 0.16), (0.195, 0.235, 0.058), top=(0.72, 0.86), bevel=0.018)
+        P("brass", (0.06, -0.115, HZ + 0.14), (0.026, 0.008, 0.026))
+        P("paint_red", (0.0, -0.1, HZ + 0.176), (0.016, 0.012, 0.016))
+    else:
+        face.add_face(P, skin, skin_shade, hair, nose=(0.03, 0.03, 0.05))
+        if cfg["mustache"]:
+            P(hair, (0.0, -0.1135, HZ - 0.058), (0.062, 0.012, 0.014), bevel=0.002)
+        # hair: short back and sides under the cap, sideburns
+        P(hair, (0.0, 0.039, HZ + 0.03), (0.2, 0.1619, 0.12), bevel=0.008)
+        P(hair, (0.0, 0.04, HZ + 0.08), (0.222, 0.2, 0.055), bevel=0.006)                              # wider, shows under the cap
+        # ---------- service cap (peaked) ----------
+        P("tie_black", (0.0, 0.002, HZ + 0.107), (0.235, 0.252, 0.036), bevel=0.003)                   # band
+        P("army_green", (0.0, 0.0, HZ + 0.158), (0.245, 0.262, 0.066), top=(1.16, 1.12), bottom=(1.0, 1.0), bevel=0.006)  # crown
+        P("visor_black", (0.0, -0.165, HZ + 0.098), (0.21, 0.105, 0.008), rot=(12, 0, 0), bevel=0.003)  # visor
+        P("brass", (0.0, -0.139, HZ + 0.108), (0.036, 0.010, 0.036))                                   # cap eagle
+        if cfg["braid"]:  # field-grade "scrambled eggs" on the visor
+            P("brass", (0.0, -0.2135, HZ + 0.104), (0.21, 0.012, 0.010), rot=(12, 0, 0))
+            P("brass", (0.0, -0.168, HZ + 0.1035), (0.16, 0.045, 0.004), rot=(12, 0, 0))
 
     face.add_shapes(b)
 

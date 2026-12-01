@@ -605,3 +605,359 @@ collected set. `observatory_test` (11 checks) covers the full forge loop.
 
 Built with the real-testing skill's approach: a scene-level smoke test drives the
 forge loop through the real minigame instance.
+
+## rmurrish — November 30 – December 1, 2026
+
+### The time machine, and an exit that opens
+
+Built with Claude Sonnet 5.5.
+
+- **The exit.** The west doors stay sealed until every winnable minigame is won
+  (Egypt Fractal, Roman Flow, both card tables, the Workshop and the
+  Observatory; the arcade does not count). The officer's refusal names what is
+  left. Once all are won a message says the exit has unlatched, the objective
+  console points there, and pressing the doors swings them open for good. New
+  entries in `MiniGames.REGISTRY` are required automatically
+  (`scenes/exit/exit_rules.gd`).
+- **Outside.** A walled night courtyard with stars and a lit path.
+- **The time machine.** A new Blender prop (`blends/props/time_machine.py`):
+  red leather chair, brass console dated 1963, a spinning disc, two gimbal rings
+  and a crystal.
+- `exit_courtyard_test` covers the lock, walking out and reloading.
+
+### Windows in the exit doors, and an ending
+
+- The door windows are now real openings with clearer glass, so the time machine
+  shows while the doors are still sealed.
+- Getting in the machine seats you, spins it up and plays the ending: the opening's
+  time-travel warp, then the credits rolling over it, then the title screen. Hold the
+  main button or mouse to hurry; back leaves (`scenes/ending/`).
+
+### The Calendar room
+
+- A 4.6 m Maya calendar wheel (`blends/props/maya_calendar.py`) fills the back wall:
+  the sun god's face, the 13 numbers in bar-and-dot numerals, 20 day signs and the
+  19 Haab' months inside a toothed rim. The glyph carvings are stylised, not real writing.
+- The chamber's ceiling is gone, opening into a two-gallery atrium with upright
+  frosted windows, hanging vines, planters and lanterns, under a solid roof
+  (`scenes/escape/calendar_atrium.gd`).
+
+### The Workshop as a 1950s machine room
+
+- 04 Workshop is painted industrial blue and lined with computer racks and desk
+  consoles: blinking lamps, switches, buttons, meters, glowing vacuum tubes, patch
+  cables, turning tape reels and round CRTs (`scenes/escape/workshop_computers.gd`).
+- A short-pile mid-century carpet of boomerangs and starbursts, drawn by a shader
+  (`scenes/escape/workshop_carpet.gd`).
+- Wall sockets, with an orange extension cord from the east wall out into the main
+  hall. The portal ring and platform are unchanged.
+- `hall_dressing_test` covers both new rooms.
+
+### The main hall's atrium
+
+- From the flat ceiling at the old height, a pill-shaped opening rises a couple of
+  metres under a smooth dome with a lit cove, shading deeper toward its crown (`scenes/escape/hall_atrium.gd`).
+- The upright walls are softly lit ribbed panels between flaring columns, every
+  third bay planted instead.
+- A lobed planting trough and three arched beams at ceiling level, trailing vines,
+  ferns, hanging bowls, swings and branch perches
+  (`hall_atrium_planting.gd`; curved shapes in `hall_atrium_mesh.gd`).
+- A brighter hall: six white lights in place of four tinted ones and a stronger,
+  more neutral ambient light (this also brightens the side rooms and courtyard a
+  little). The per-object light limit is raised to 16.
+- The refraction emitter is in the same place, now hung from a beam.
+
+### Pips on the doors
+
+- The chamber signs show one to six dots, laid out like a die, instead of numerals
+  (`ui/world_sign.gd`).
+
+### The Egypt room
+
+- Furnished as the quarters of a royal advisor who was a soldier first: a sandstone
+  dado under whitewashed walls with painted borders and a kheker frieze, flagstones,
+  palm-log and reed-mat ceiling, papyrus columns, a winged sun, linen hangings and
+  rugs, a bed with headrest, folding stool, chest, jars, oil lamps, a scribe's table
+  and a rack of spears, shield, sickle sword and bow
+  (`scenes/escape/egypt_quarters.gd`, `egypt_surfaces.gd`).
+- The dais, the sun disc and its beam, and the prism pedestal are left clear.
+
+### The Observatory den
+
+- A large window into space on the back wall, looked up along the line of sight so it
+  shifts as you move: drifting stars, nebulae and a ringed planet. The sigil board
+  moved to the west wall.
+- The room is a salvaged ship's cabin: riveted rusty plate, a grated deck, hull ribs,
+  patched pipework, looms of cable, a jack-in chair with mismatched tubes, caged work
+  lamps and an extractor fan (`scenes/escape/observatory_ship.gd`).
+- A DJ table with turning records and level lamps and speaker stacks that pulse on the
+  beat. Falling green code is on two panels only: the table front and by the door
+  (`scenes/escape/observatory_den.gd`).
+- A quiet minimal-techno loop of about a minute, made with the game's own synth, that
+  plays only inside the room (`observatory_song.gd`, `observatory_music.gd`). The
+  Sound panel's Music slider and Mute apply.
+
+### The Observatory game explains itself
+
+- The table controls now match the others: A/D or the stick walks round, and turns
+  a control once you hold it (it was W/S). Back lets go of a held control.
+- A checklist for the current sigil, which way to turn each dial, a marker over the
+  next control, and a reason whenever the lever does nothing
+  (`minigames/observatory/observatory_guide.gd`).
+- Fixed: the console screen could read RESOLVED while the crank stayed locked.
+
+### The front desk
+
+- The two signs by the entrance are replaced by a 1960s walnut desk
+  (`scenes/escape/entry_desk.gd`) with the controls printed on a mat, a keyboard and
+  a hologram of the hall to one side, and a card naming the next test.
+- Pressing the card has the officer at the desk swivel and point; the laser is gone.
+- A third officer, a Captain (`blends/characters/officer_captain.py`). The three take
+  turns at the desk while the other two flank the exit, changing whenever you leave a
+  table (`duty_roster.gd`, `officer_pose.gd`).
+
+### A simpler Sigil Press
+
+- The two valves are gone: aim with Azimuth and Elevation, sharpen with Focus.
+  Moving the aim knocks the focus loose, and Focus stops short until the aim is true.
+- The crank and press lever are one press wheel, which stamps after four turns.
+- The two-handed reset is replaced by a Reset button for the current sigil and a Help
+  button that shows and hides the checklist, turn directions and marker.
+- Forged sigils appear on a wall behind the press (`observatory_sigils.gd`), and the
+  last one is shown before the game closes.
+
+### Hands on the DJ table
+
+- The left platter wobbles the music back and forth in time, the right one changes the
+  tempo (104 to 140 bpm, pitch with it), and four lit pads add or drop a shaker,
+  arpeggio, toms and stabs (`scenes/escape/dj_control.gd`). The second button goes the
+  other way on the platters.
+
+### A new look for the Sigil Press
+
+- The brass instrument is replaced by a salvaged metric machine
+  (`minigames/observatory/observatory_rig.gd`): an eight-sided deck of riveted plate
+  and circuitry with every control on its rim, a sensor head on a ring round the
+  cloud that can no longer pass into the table, a low-set segment display, and a
+  green and pink palette. The old model file is kept.
+
+### Den adjustments
+
+- The window shows only the starfield.
+- The big code panel is on the wall beside the door, seen on the way out. On the DJ
+  table the code is now small on the laptop and the level bars are large on the front.
+- VR headsets by the chair and a wireframe screen on the wall it faces; the old tube
+  cluster moved back along the wall.
+
+### Jellyfish in the hall
+
+- Colourful jellyfish roost on the atrium's swings, branches, beams, planting troughs
+  and door signs, each with its own spot, and lift off now and then to bloop around
+  and chase each other as boids (`scenes/escape/jellyfish.gd`). One mesh in one batch,
+  pulsed and rippled by a shader; leading edge solid, tail nearly clear.
+- A tuning desk on the south side (`jelly_panel.gd`) sets their number, speed,
+  separation, alignment, cohesion, chase, sight, bloop and restlessness, sends them
+  all up or home, and resets. Settings are saved.
+
+### Targeting what you are looking at
+
+- The crosshair now picks by the visible surfaces of things, nearest first, instead of
+  the middle of their trigger zones: doors work from point blank, and a stand in front
+  of you wins over one behind. Looking just over something close still means it.
+- The jellyfish desk moved to the east bay of the south wall; it hid a found card.
+
+### A longer hall, two more rooms, new jellies
+
+- The hall is 7 m longer to the west. The Workshop, Calendar and Observatory doorways
+  moved along, and two empty chambers (07 and 08) sit between the Brothers and the
+  Calendar and between Egypt and the Observatory. The exit and courtyard, the desk,
+  the officers and the wall fittings moved west with it.
+- A second, smaller domed atrium over the entrance, and a bay of wall machinery
+  (`scenes/escape/hall_greebles.gd`).
+- The jellies are one smooth body with three long lobes. Their default settings now
+  settle into two or three main clusters.
+- The renderer's light limits are raised (the hall has more than 32 lights).
+
+### The north wall reordered
+
+- From the entrance: Egypt, the unopened 07, the Observatory, then the Refraction Hall
+  wall at the far end beside the laser puzzle. Egypt's second light, its sun disc and
+  prism pedestal, and two found cards moved with it.
+
+### Loading lines
+
+- The loading screen's messages are about the game now ("Resolving paradoxes…",
+  "Gathering gamemakers…" and eight more). The browser overlay reads the same list
+  from `autoload/scene_manager.gd`.
+
+### A busier hall
+
+- Four new travellers, all women (`blends/characters/townsfolk.py`): a Metric, a
+  Roman guard, an Egyptian scribe and a Mayan astronomer.
+- Eight people about the main hall (`scenes/escape/hall_people.gd`): pairs in
+  conversation, others working at the wall machinery, and the Roman guard at the
+  gate. Each can be talked to, then goes back to what they were doing.
+
+### Aliens in the eighth room
+
+- Six half-height green aliens (`blends/characters/alien.py`) host room 08. One
+  always minds the room; the others wander the hall along paths checked to be clear,
+  stop for anyone in the way, and take turns at home (`scenes/escape/aliens.gd`).
+- Two green cells appended to the character palette.
+
+### Sugar cubes
+
+- Five sugar cubes are tucked about the hall. Carry one, look at a floor and use it to
+  set it down; take it back the same way as anything else (`scenes/escape/sugar.gd`).
+- Jellies keep coming, one after another, to placed cubes and to the end of the
+  Workshop's extension cord; a fed jelly glows until it is home. They go into a
+  chamber only when there is sugar in it, by the doorway.
+
+### The Count of Days (05 Calendar)
+
+- A new game (`minigames/calendar/`): walk round a stone court, step the Maya
+  calendar's two meshing wheels by 1, 13 or 20 days, and rain each of three maize
+  plots on its own day. HELP explains the stones and suggests presses.
+- In the Calendar room an engine with three copper coils (`scenes/escape/calendar_station.gd`)
+  has to be charged first: put sugar in the room and each fed jelly that flies the
+  coils fills one of eight notches. The charge is kept.
+- Winning it is now one of the seven required to open the exit, and it places the
+  Maya temple on the travellers' board.
+
+### The break room's greeting
+
+- The wall says only "You found the secret break room".
+
+### The break room as a walk-through
+
+- Entering keeps you heading the way you were: the way back is behind you on the
+  west wall, and coming out again you face into the hall. The arcade cabinet moved
+  to the south wall and the greeting to the east.
+
+### The travellers' table
+
+- The break room's table is the hall in miniature as now laid out, with all eight
+  chambers. A won game lights its chamber and stands its piece there; the exit
+  lights when every game is won.
+
+### Coffee in the break room
+
+- A station on the east wall with coffee, tea and Nebula Sap, under a rack of the
+  travellers' joke mugs with gaps for the ones in use
+  (`scenes/escape/break_coffee.gd`, `mug.gd`).
+
+### A conference table
+
+- A table with four chairs in the hall (`scenes/escape/conference.gd`). A couple of
+  travellers at a time come out of the seventh room, sit with paperwork, coffee, tea
+  or something luminous, and leave. Carried mugs are plain or patterned.
+- The aliens' walking code is shared with them (`walker.gd`).
+
+### The aliens' meeting
+
+- The aliens start in a ring in their room, facing each other, and walk away one by
+  one.
+
+### Nobody stuck at home
+
+- No alien is the permanent minder. All of them wander; the last one in the room
+  waits until another comes in, and one is called home if it waits too long.
+
+### The front desk arranged for its user
+
+- The keyboard now sits in front of the officer's left hand with its space bar
+  nearest, the telephone by their right hand turned toward them.
+
+### Security cameras
+
+- Four cameras with screens on the break room's north wall
+  (`scenes/escape/break_cameras.gd`): a fisheye down from the atrium, one outside
+  the exit watching the time machine, the laser puzzle floor and the calendar engine.
+  They only render while someone is in the room, one per frame.
+
+### The den's meters
+
+- The level bars, mixer lamps and speaker cones move as if the music is always
+  playing, so you see it from the hall.
+
+### The impound lot
+
+- The camera outside the exit is labelled "IMPOUND LOT"; the captured time machine
+  just happens to be parked in it.
+
+### Hands out of the way
+
+- The first-person hands are tucked below the view unless there is something for them
+  to do: carrying, reaching, waving or shrugging.
+
+### Mugs
+
+- The lettering wraps round each mug instead of floating in front of it, and the mugs
+  hang in a shuffled order with varied glazes.
+
+### BLOOPS
+
+- The jellies' tuning desk is now a wall unit in the greeble bank between room 08 and
+  the Brothers, built like the machinery round it: stencilled channels, knobs, lamp
+  segments and readouts, titled BLOOPS (`scenes/escape/jelly_panel.gd`). It is set into
+  the wall, with that bay's panels rebuilt round the hole (`hub_details.gd`).
+
+### Raised floor in the Observatory
+
+- The cabin floor is open grating you can see through, with cable looms, pipes,
+  junction boxes and support pedestals underneath (`observatory_ship.gd`).
+
+### Travellers at the table
+
+- The conference visitors are eight new models from their own times and places: a
+  Viking-age trader, a Timbuktu scholar, an Edo poet, a Versailles guest, a Victorian
+  engineer, a 1920s dancer, a 1977 disco regular and a 1993 grunge kid
+  (`blends/characters/travellers.py`). Each has their own line.
+
+### A door frame for every room
+
+- Each chamber's entrance is now built like its room (`scenes/escape/door_frames.gd`):
+  a sandstone pylon, a ship's bulkhead, riveted machine-room steel, a carved Maya
+  arch, bare studwork for the unopened bay, a grown arch for the aliens, and marble
+  columns round the Roman gate. The Brothers keep their walnut.
+
+### Signs that live there
+
+- Door signs, apparatus cards and the hall's name are now in-world objects: made of
+  each room's materials, lit by its lamps instead of glowing, and worded by the people
+  who work there (`scenes/escape/hall_signs.gd`). "Challenge awaits" is gone; the
+  hall's name is stencilled on the wall. Door numbers are still pips.
+
+### Calendar plots in any order
+
+- The three maize plots of the Count of Days can be rained on in any order. Help works
+  towards the nearest unwatered plot; older saves resume as before.
+
+### The next test, always
+
+- The desk card, the officer's pointing and the hologram marker now name the first test
+  not yet won, in room order, after the beam is solved (Roman Flow, the Brothers, the
+  Workshop, the Calendar, the Observatory), instead of staying on Roman Flow.
+
+### Two more camera feeds, and Blender
+
+- The break room's wall shows six feeds now, adding the front desk and the card parlour.
+- Blender is acknowledged in the end credits (`ui/credits.gd`).
+
+### Little Brother's card
+
+- Beating Little Brother earns his lucky card (a bonus card, "Little Brother": cost 1,
+  2 power, 5 health), which joins Older Brother's deck.
+
+### Break room: ceiling and cabinet art
+
+- The break room has a suspended acoustic-tile ceiling with four troffer light panels.
+- The CHRONO RAIDER cabinet carries screen-printed side art made from captures of the
+  game: a wave of clock drones on one side, the Chronarch boss on the other
+  (`assets/arcade/`).
+
+### Bay Seven's portal
+
+- The empty seventh room has the 1950s workshop's brass portal on its west wall
+  (`scenes/escape/bay_portal.gd`). The conference visitors now arrive from it and leave
+  by it. It is scenery: no collision, nothing to use.

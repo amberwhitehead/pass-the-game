@@ -4,7 +4,8 @@ The main room now hosts the optical connector puzzle. The existing station games
 and their NPCs occupy six small square chambers with real walkable doorways.
 Egypt (01) starts open; its first win reveals two portable prisms. Completing the
 beam route opens Roman Flow (02). Little Brother (03) remains accessible; the
-three unimplemented stations retain their original placeholder interactions.
+Workshop, Calendar and Observatory are games of their own, and rooms 07 and 08 keep
+placeholder stations. The hall is 29 m long with eight chambers (`ROOM_SPECS`).
 
 ## Playing
 
@@ -77,6 +78,25 @@ removing pieces afterward does not trap the player.
 - `hub_hud.gd`: carry state, objective and interaction/caption feedback.
 - `../room/room.gd`: composition and minigame/progression connections.
 
+### The rest of the hall
+
+Everything below dresses the hall or populates it; none of it is part of the optics.
+
+- Shell: `hall_atrium.gd` (domed pill-shaped atrium; `hall_atrium_mesh.gd` has the
+  mesh helpers, `hall_atrium_planting.gd` the plants), `hall_greebles.gd` and
+  `hub_details.gd` (wall machinery; `BLOOPS_HOLE` is the bay the jelly unit sits in),
+  `door_frames.gd` (a frame per chamber), `hall_signs.gd` (in-world signage).
+- People: `hall_people.gd`/`bystander*.gd` (townsfolk), `conference.gd` (visitors at
+  the table, arriving through `bay_portal.gd`), `aliens.gd`/`alien.gd`/`walker.gd`,
+  `entry_desk.gd`, `duty_roster.gd`, `officer_pose.gd`, `objective_console.gd` and
+  `objectives.gd` (what the desk card says is next).
+- Creatures and charging: `jellyfish.gd` (flock), `jelly_panel.gd` (BLOOPS), `sugar.gd`
+  and `sugar_cube.gd`, `calendar_station.gd`.
+- Rooms: `workshop_computers.gd`, `calendar_atrium.gd`, `egypt_quarters.gd`,
+  `observatory_den.gd` (+ `_ship`, `_music`, `_song`, `dj_control.gd`).
+- Break room: `secret_room.gd`, `break_coffee.gd`, `mug.gd`, `break_cameras.gd`,
+  `egg_board.gd`, `arcade_cabinet.gd`.
+
 Placements, held item, remaining rewards and the unlocked door are preserved in
 `Game` flags across minigames and room recreation within the running session.
 There is not yet a disk/browser save system; restarting the page starts fresh.
@@ -105,5 +125,7 @@ centre). Visits are not saved. Covered by `secret_room_test`.
 
 Its travellers' board (`egg_board.gd`) shows a phone for the player plus one piece
 per stage once that stage has a recorded win in `Game.completed_minigames`. The
-stage-to-piece mapping is `STAGES` in that file; Workshop, Calendar and Observatory
-have pieces (`board_pieces.gd`) but no wins wired yet. Covered by `egg_board_test`.
+stage-to-piece mapping is `STAGES` in that file; every stage is wired to its game's
+recorded win. Covered by `egg_board_test`. The room also has a coffee station, a
+status table, six camera feeds and an arcade cabinet; its greeting reads "You found
+the secret break room".

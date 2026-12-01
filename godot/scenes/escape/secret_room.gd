@@ -5,8 +5,8 @@ extends Node3D
 ## room far below the hall; a clearly labelled panel there returns them.
 ## Keep the decorative panels plain meshes: no prompt, focus, sound or input.
 ##
-## The room is deliberately empty for future developers to build on: add to `room`
-## (local origin = the room's floor centre). Visits are scene-local; nothing is saved.
+## It is the travellers' break room: add to `room` (local origin = the room's floor
+## centre). Visits are scene-local; nothing is saved.
 ## Teleports happen in the physics step with collision untouched; the player's
 ## position, facing and pitch are remembered and restored, or the hall entrance is used
 ## if that spot is blocked.
@@ -15,24 +15,29 @@ const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Sign := preload("res://ui/world_sign.gd")
 const EggBoard := preload("res://scenes/escape/egg_board.gd")
 const ArcadeCabinet := preload("res://scenes/escape/arcade_cabinet.gd")
+const CoffeeStation := preload("res://scenes/escape/break_coffee.gd")
+const Cameras := preload("res://scenes/escape/break_cameras.gd")
 
 ## Panel on the east wall's inner face, south of Door 2, facing into the hall.
 const PANEL_AT := Vector3(10.86, 0, 5.4)
 const PANEL_YAW := -PI / 2
-## Inert lookalikes on the side walls' inner faces (x = ±10.86), clear of doors, NPCs,
+## Inert lookalikes on the side walls' inner faces (x = 10.86 and -17.86), clear of doors, NPCs,
 ## card caches and the optics: [position, yaw, height, variant].
 const DECOR := [
 	[Vector3(10.86, 0, -6.0), -PI / 2, 1.0, "vent"],
-	[Vector3(-10.86, 0, 5.4), PI / 2, 0.9, "plain"],
-	[Vector3(-10.86, 0, -3.9), PI / 2, 1.0, "vent"],
+	[Vector3(-17.86, 0, 5.4), PI / 2, 0.9, "plain"],
+	[Vector3(-17.86, 0, -3.9), PI / 2, 1.0, "vent"],
 ]
 ## The room sits well below the hall floor (which is solid and 0.24 m thick).
 const ROOM_AT := Vector3(0, -6, 0)
 const ROOM_HALF := 3.0
 const ROOM_HEIGHT := 3.2
-const ARRIVAL := Vector3(0, 0.02, 1.5)  # Room-local: clear of every wall, facing the signs.
-const ARRIVAL_YAW := 0.0  # Facing -Z, the north wall with the signs.
-const HALL_ENTRANCE := {"position": Vector3(-9.5, 0.02, 0.4), "yaw": -PI / 2, "pitch": 0.0}
+const GREETING := "You found the secret break room"
+## The panel is a door: you walk through it heading east and arrive heading east, with it
+## behind you on the room's west wall.
+const ARRIVAL := Vector3(-1.7, 0.02, 0)
+const ARRIVAL_YAW := -PI / 2  # Facing +X, the east wall with the greeting.
+const HALL_ENTRANCE := {"position": Vector3(-16.5, 0.02, 0.4), "yaw": -PI / 2, "pitch": 0.0}
 
 var inside := false
 var entrance: Interactable
@@ -69,7 +74,9 @@ func _physics_process(_delta: float) -> void:
 		var spot: Dictionary = _return
 		if spot.is_empty() or _blocked(spot.position + Vector3.UP * .02):
 			spot = HALL_ENTRANCE
-		_place(spot.position + Vector3.UP * .02, spot.yaw, spot.pitch)
+		# Coming back out of the door, you face away from it.
+		var yaw: float = wrapf(float(spot.yaw) + (PI if spot != HALL_ENTRANCE else 0.0), -PI, PI)
+		_place(spot.position + Vector3.UP * .02, yaw, 0.0)
 		inside = false
 
 
@@ -151,6 +158,56 @@ static func service_cladding(parent: Node3D, height := 1.0, variant := "plain") 
 	return worked
 
 
+## Acoustic tiles in a suspended grid: pale, speckled and fissured, with a few troffer
+## light panels set in.
+const CEILING_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 at;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = at.xz / 0.6;
+	vec2 tile = fract(p);
+	vec2 id = floor(p);
+	float edge = min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y)) * 0.6;
+	float grain = hash(floor(at.xz * 90.0)) * 0.5 + hash(floor(at.xz * 23.0)) * 0.25;
+	float pit = step(0.93, hash(floor(at.xz * 45.0 + id)));
+	float fissure = smoothstep(0.44, 0.5, abs(sin((at.x * 7.0 + sin(at.z * 5.0 + id.x) * 1.3) * 2.2 + id.y)) ) * 0.06;
+	vec3 colour = vec3(0.80, 0.78, 0.71) * (0.9 + grain * 0.14 - pit * 0.22 - fissure + (hash(id) - 0.5) * 0.05);
+	float bar = 1.0 - smoothstep(0.012, 0.02, edge);
+	float shadow = 1.0 - smoothstep(0.02, 0.05, edge) * 0.0;
+	colour = mix(colour, vec3(0.86, 0.87, 0.88), bar);
+	colour *= mix(1.0, 0.82, smoothstep(0.05, 0.02, edge) * (1.0 - bar));
+	ALBEDO = colour;
+	ROUGHNESS = 0.95;
+	METALLIC = bar * 0.5;
+}
+"""
+
+
+func _ceiling() -> void:
+	var shader := Shader.new()
+	shader.code = CEILING_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	var tiles := MeshInstance3D.new()
+	tiles.name = "AcousticCeiling"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(ROOM_HALF * 2, ROOM_HALF * 2)
+	tiles.mesh = quad
+	tiles.material_override = mat
+	tiles.position = Vector3(0, ROOM_HEIGHT - .01, 0)
+	tiles.rotation.x = PI / 2.0  # Facing down.
+	tiles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(tiles)
+	var glow := Geometry.material(Color(.82, .86, .92), 0.0, 0.7)
+	var steel := Geometry.material(Color(.7, .72, .74), .6)
+	for at: Vector2 in [Vector2(-1.2, -1.2), Vector2(1.2, 1.2), Vector2(-1.2, 1.2), Vector2(1.2, -1.2)]:
+		Geometry.box(room, Vector3(at.x, ROOM_HEIGHT - .03, at.y), Vector3(1.22, .04, .62), steel)
+		Geometry.box(room, Vector3(at.x, ROOM_HEIGHT - .056, at.y), Vector3(1.14, .012, .54), glow)
+
+
 func _build_room() -> void:
 	room = Node3D.new()
 	room.name = "EasterEggRoom"
@@ -166,25 +223,37 @@ func _build_room() -> void:
 		Geometry.box(room, Vector3(0, ROOM_HEIGHT / 2, side * (ROOM_HALF + .12)),
 			Vector3(ROOM_HALF * 2 + .5, ROOM_HEIGHT, .25), wall, true)
 	Geometry.box(room, Vector3(0, ROOM_HEIGHT + .12, 0), Vector3(ROOM_HALF * 2 + .5, .25, ROOM_HALF * 2 + .5), wall, true)
+	_ceiling()
 	# Lights cast no shadows here, so the range stays short of the hall floor 6 m above.
 	Geometry.lamp(room, Vector3(0, 1.6, 0), Color(.9, .92, 1.0), 4.8, 1.4)
 	# The travellers' board: west of the arrival, turned toward it, low enough that the
 	# signs above stay in view and the way to the return panel stays clear.
 	board = EggBoard.new()
-	board.position = Vector3(-1.55, 0, -.35)
-	board.rotation.y = .7
+	board.position = Vector3(-.5, 0, 1.75)
 	room.add_child(board)
-	# Contraband from 1985 against the east wall, screen facing into the room.
+	# Contraband from 1985 against the south wall, screen facing into the room.
 	var cabinet := ArcadeCabinet.new()
-	cabinet.position = Vector3(ROOM_HALF - .4, 0, .4)
-	cabinet.rotation.y = -PI / 2
+	cabinet.position = Vector3(1.75, 0, ROOM_HALF - .4)
+	cabinet.rotation.y = PI
 	room.add_child(cabinet)
-	var back := -ROOM_HALF + .01  # The north wall's inner face.
-	Sign.plaque(room, "You found an Easter Egg!", "", Vector3(-.6, 2.05, back), Vector2(3.4, .6), Sign.GOLD)
-	Sign.plaque(room, "This room should be developed by other developers.", "", Vector3(-.6, 1.3, back), Vector2(3.4, .42), Sign.GOLD)
+	var coffee := CoffeeStation.new()
+	coffee.position = Vector3(ROOM_HALF - .005, 0, 0)
+	coffee.rotation.y = -PI / 2
+	room.add_child(coffee)
+	var cameras := Cameras.new()
+	cameras.name = "Cameras"
+	cameras.secret = self
+	add_child(cameras)  # Their props stand about the building; the screens go on the north wall.
+	cameras.build(room, Vector3(0, 0, -ROOM_HALF + .005))
+	var greeting := Node3D.new()  # High on the east wall, met on walking in.
+	greeting.position = Vector3(ROOM_HALF - .02, 2.68, 0)
+	greeting.rotation.y = -PI / 2
+	room.add_child(greeting)
+	Sign.plaque(greeting, GREETING, "", Vector3.ZERO, Vector2(3.6, .52), Sign.GOLD)
 	var way_out := Node3D.new()
 	way_out.name = "ReturnPanel"
-	way_out.position = Vector3(2.05, 0, back)
+	way_out.position = Vector3(-ROOM_HALF + .01, 0, 0)
+	way_out.rotation.y = PI / 2
 	room.add_child(way_out)
 	exit = _panel(way_out, "Return to the hall", -1)
 	Sign.plaque(way_out, "Return to the hall", "", Vector3(0, 1.95, .05), Vector2(1.1, .3), Sign.GOLD)

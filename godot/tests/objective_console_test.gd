@@ -1,7 +1,7 @@
 extends "res://tests/test_suite.gd"
-## The objective console by the hall's entrance: it shows the current objective, follows
-## the flags as they change, and when used turns its laser toward that objective's place
-## and blinks it three times. The old top-left objective panel is gone.
+## The "next test" card on the front desk: it shows the current objective, follows the
+## flags as they change, and when used has the officer on duty point their arm at that
+## objective's place. The officers take turns at the desk.
 
 const Objectives := preload("res://scenes/escape/objectives.gd")
 
@@ -28,9 +28,9 @@ func _run() -> void:
 	current_scene = _room
 	await physics_frame
 	var console: Node3D = _room.objective_console
-	_expect(console != null and console.is_in_group("interactable"), "The console stands in the hall and can be used")
+	_expect(console != null and console.is_in_group("interactable"), "The card is in the hall and can be used")
 	_expect(console.global_position.y == 0.0 and console.global_position.distance_to(_room.get_node("Player").global_position) < 4.0,
-		"It stands on the floor near where the player comes in")
+		"It is near where the player comes in")
 	_expect(console._text.text == Objectives.current().text and "EGYPT" in console._chapter.text, "It shows the first objective")
 	_expect(not _hud_mentions("FIELD NOTES"), "The top-left objective panel is gone")
 	var pads := not Input.get_connected_joypads().is_empty()  # This machine may have a pad plugged in.
@@ -67,11 +67,36 @@ func _run() -> void:
 	await _shrugs()
 	await _aim_at_stands()
 	await _point_at(console, _room.get_node("Challenge4").global_position, "Egypt's station")
+	await _watches()
+	_desk_reach()
 
 	_game.set_flag("escape_prism_solved")
 	await process_frame
 	_expect("ROMAN" in console._chapter.text, "Solving the beam updates the console")
 	await _point_at(console, _room.get_node("Challenge5").global_position, "Roman Flow's station")
+
+	# Always the next test not yet won, in room order.
+	for id in ["turing", "newton"]:
+		_game.record_win(id, {"won": true})
+	MiniGames.ended.emit("turing", {"won": true})
+	await process_frame
+	_expect("BROTHERS" in console._chapter.text and Objectives.current().place == "cards", "With Roman Flow won, the card moves on to the Brothers")
+	await _point_at(console, _room.get_node("Challenge3").global_position, "the card table")
+	MiniGames.ended.emit("cards", {"won": true})
+	_expect("little_brother" in _game.collected_cards and "little_brother" in preload("res://minigames/cards/deck_progression.gd").build(_game.collected_cards), "Beating Little Brother earns his card, which joins the deck")
+	MiniGames.ended.emit("cards", {"won": true})
+	_expect(_game.collected_cards.count("little_brother") == 1, "once")
+	for id in ["cards", "cards_older", "workshop"]:
+		_game.record_win(id, {"won": true})
+	MiniGames.ended.emit("workshop", {"won": true})
+	await process_frame
+	_expect("CALENDAR" in console._chapter.text, "and then to the first one still open, whichever order they were won in")
+	await _point_at(console, _room.get_node("Challenge2").global_position, "the calendar")
+	for id in ["calendar", "observatory"]:
+		_game.record_win(id, {"won": true})
+	MiniGames.ended.emit("observatory", {"won": true})
+	await process_frame
+	_expect(Objectives.current().place == "exit" and "HOME" in console._chapter.text.to_upper(), "Everything won, it points at the exit")
 
 	_room.queue_free()
 	await process_frame
@@ -82,18 +107,48 @@ func _run() -> void:
 
 
 func _point_at(console: Node3D, place: Vector3, what: String) -> void:
+	var roster: Node = _room.roster
+	var officer: Node3D = roster.on_desk()
 	console.interact(_room.get_node("Player"))
 	await process_frame
-	_expect(console.pointing, "Using it starts pointing at %s" % what)
-	for frame in 600:
+	_expect(console.pointing, "Using it starts the officer pointing at %s" % what)
+	await create_timer(roster.RAISE + 1.0).timeout
+	var pose: Node = roster.pose_of(officer)
+	var shoulder := officer.global_position + Vector3.UP
+	var want := (place + Vector3.UP - shoulder).normalized()
+	var aim: Vector3 = pose.arm_direction()
+	_expect(aim.dot(want) > 0.95, "Their arm points toward %s (%.3f)" % [what, aim.dot(want)])
+	for frame in 900:
 		if not console.pointing:
 			break
 		await process_frame
-	var pivot: Node3D = console._pivot
-	var aim := -pivot.global_basis.z
-	var want := (place + Vector3(0, 1.0, 0) - pivot.global_position).normalized()
-	_expect(aim.dot(want) > 0.99, "The laser turns toward %s (%.3f)" % [what, aim.dot(want)])
-	_expect(console.blinks_done == 3 and not console._beam.visible, "It blinks three times at %s, then goes dark" % what)
+	_expect(not console.pointing and pose.point_weight == 0.0, "Then the arm comes down")
+
+
+## The keyboard and telephone are where whoever sits there can use them.
+func _desk_reach() -> void:
+	var desk: Node3D = _room.entry_desk
+	var officer: Node3D = _room.roster.on_desk()
+	var hips: Vector3 = officer.global_position
+	var keys: Node3D = desk.get_node("Keyboard")
+	var phone: Node3D = desk.get_node("Telephone")
+	for thing: Node3D in [keys, phone]:
+		var flat := thing.global_position - hips
+		_expect(Vector2(flat.x, flat.z).length() < 0.66 and flat.x < -0.3, "%s is within the seated officer's reach, in front of them" % thing.name)
+	_expect(keys.global_position.z > hips.z and phone.global_position.z < hips.z, "Keyboard by the left hand, telephone by the right")
+
+
+func _watches() -> void:
+	var roster: Node = _room.roster
+	var seen: Array = []
+	for turn in 3:
+		var officer: Node3D = roster.on_desk()
+		seen.append(officer.name)
+		var others: Array = roster.officers.filter(func(o: Node3D) -> bool: return o != officer)
+		_expect(officer.position.is_equal_approx(roster.SEAT) and others.all(func(o: Node3D) -> bool: return o.position in roster.POSTS)
+			and others[0].position != others[1].position, "%s sits; the other two flank the exit" % officer.name)
+		roster.next_watch()
+	_expect(seen == [&"Major", &"Colonel", &"Captain"], "All three take a turn (%s)" % str(seen))
 
 
 ## Looking straight at a stand targets that stand, even when a neighbour's knob is nearer
@@ -125,7 +180,10 @@ func _aim_at_stands() -> void:
 					continue  # Something else is in the way from here.
 				views += 1
 				var got = player.target.outline_root().get("device_id") if player.target != null else null
-				if got != id:
+				# A stand nearer the eye, truly in the way of the crosshair, is rightly picked.
+				var nearer: bool = got != null and devices.has(got) \
+					and (devices[got] as Node3D).global_position.distance_to(player.global_position) < r - 0.25
+				if got != id and not nearer:
 					wrong.append("%s from r%.1f/%d" % [got, r, k])
 		_expect(views > 10 and wrong.is_empty(), "Looking straight at stand %s targets it (%d views; wrong: %s)" % [id, views, wrong])
 		if player.target != null:
@@ -136,7 +194,7 @@ func _aim_at_stands() -> void:
 			_expect(outlined > 3, "The targeted stand is outlined (%d meshes)" % outlined)
 		var letters := dev.find_children("*", "Label3D", true, false).filter(func(l): return l.text == id)
 		_expect(letters.size() == 1, "Stand %s wears its letter" % id)
-	player.global_position = Vector3(-9.5, 0, .4)
+	player.global_position = Vector3(-16.5, 0, .4)
 	for f in 3: await physics_frame
 
 

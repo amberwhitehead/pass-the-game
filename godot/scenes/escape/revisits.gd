@@ -20,7 +20,7 @@ const CardPickup := preload("res://scenes/escape/card_pickup.gd")
 const Model := preload("res://scenes/escape/optics_model.gd")
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 
-const EGYPT_CENTER := Vector3(-6, 0, -11.2)
+const EGYPT_CENTER := Vector3(-13, 0, -11.2)
 const EGYPT_HALF := 3.4
 const DARK_ENERGY := 0.08
 

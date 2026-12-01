@@ -17,6 +17,18 @@ const Revisits := preload("res://scenes/escape/revisits.gd")
 const HallResume := preload("res://scenes/escape/hall_resume.gd")
 const ObjectiveConsole := preload("res://scenes/escape/objective_console.gd")
 const ControlsPlacard := preload("res://scenes/escape/controls_placard.gd")
+const EntryDesk := preload("res://scenes/escape/entry_desk.gd")
+const DutyRoster := preload("res://scenes/escape/duty_roster.gd")
+const Jellyfish := preload("res://scenes/escape/jellyfish.gd")
+const HallPeople := preload("res://scenes/escape/hall_people.gd")
+const Aliens := preload("res://scenes/escape/aliens.gd")
+const Sugar := preload("res://scenes/escape/sugar.gd")
+const Conference := preload("res://scenes/escape/conference.gd")
+const JellyPanel := preload("res://scenes/escape/jelly_panel.gd")
+const HubDetails := preload("res://scenes/escape/hub_details.gd")
+const Objectives := preload("res://scenes/escape/objectives.gd")
+const ExitCourtyard := preload("res://scenes/exit/exit_courtyard.gd")
+const Boarding := preload("res://scenes/ending/boarding.gd")
 
 @onready var _player: Player = $Player
 var inventory: Node
@@ -28,7 +40,10 @@ var hud: CanvasLayer
 var revisits: Node3D
 var hands: Node3D  ## Hands: the player's first-person hands (walk, reach, wave, hold).
 var resume: Node  ## HallResume: the saved spot, and reopening an interrupted room.
-var objective_console: Node3D  ## Shows the next objective and points its laser at it.
+var objective_console: Node3D  ## The card on the desk naming the next test.
+var entry_desk: Node3D
+var roster: Node  ## Which officer is on the desk.
+var exit_courtyard: Node3D  ## The west exit's lock, and the time machine outside.
 var _reward_pending := false
 
 
@@ -59,8 +74,21 @@ func _ready() -> void:
 	optics.message.connect(hud.notify)
 	add_child(optics)
 	_create_rewards()
-	_create_objective_console()
-	_create_controls_placard()
+	_create_entry_desk()
+	_create_jellyfish()
+	HallPeople.build(self)
+	var conference := Conference.new()  # Before the aliens, who find their paths round it.
+	conference.configure(_player)
+	add_child(conference)
+	var aliens := Aliens.new()
+	aliens.configure(architecture.rooms[Aliens.ROOM_ID], _player)
+	add_child(aliens)
+	var sugar := Sugar.new()
+	sugar.configure(inventory, _player, architecture.rooms, get_node("Jellyfish"))
+	sugar.message.connect(hud.notify)
+	add_child(sugar)
+	$Challenge2.connect_jellies(get_node("Jellyfish"))
+	$Challenge2.message.connect(hud.notify)
 	# Changes in the hall after other rooms are won; see docs/INTERCONNECTION.md.
 	revisits = Revisits.new()
 	add_child(revisits)
@@ -83,6 +111,7 @@ func _ready() -> void:
 	if Game.get_flag("escape_prism_solved"):
 		architecture.locked_door.unlock(false)
 	_start_at_entrance()
+	_create_exit()
 	resume = HallResume.new()
 	resume.name = "HallResume"
 	resume.configure(_player)
@@ -104,25 +133,35 @@ func _move_stations() -> void:
 		var placement: Dictionary = architecture.stations[node_name]
 		station.position = placement.position
 		station.rotation.y = placement.rotation_y
-	$Major.position = Vector3(-10.1, 0, -2.6)
-	$Colonel.position = Vector3(-10.1, 0, 2.6)
-	$Major.rotation.y = PI / 2
-	$Colonel.rotation.y = PI / 2
-	$MetricB.position = Vector3(8.7, 0, -6.7)
-	$MetricB.rotation.y = PI
+	$MetricB.position = Vector3(10.35, 0, -4.4)  # Against the east wall, clear of the doorways.
+	$MetricB.rotation.y = -PI / 2
 	$Egyptian.lines.assign(["The amber room is yours. Solve the pyramid, and I will give you two prisms for the hall."])
 	$Egyptian.lines_repeat.assign(["The reward appears beside the doorway. The light in the hall needs it."])
 	$Colonel.lines_repeat.assign(["Start with Egypt. The green light will get you into Rome. I don't make the rules."])
 	$Major.lines.assign(["Each room holds a test. The machines out here connect them. Start in the amber room."])
-	$DoorWest.position = Vector3(-11, 0, 0)
+	$Captain.lines_repeat.assign(["Ask the card on the desk. Whoever is sitting there will point."])
+	$DoorWest.position = Vector3(Architecture.WEST, 0, 0)
 	$DoorWest.rotation.y = PI / 2
-	$DoorWest.locked_message = "The exit is sealed. The amber room is a better place to start."
+
+
+func _create_exit() -> void:
+	exit_courtyard = ExitCourtyard.new()
+	exit_courtyard.message.connect(hud.notify)
+	add_child(exit_courtyard)
+	exit_courtyard.configure($DoorWest)
+	exit_courtyard.machine.boarded.connect(_board_time_machine)
+
+
+func _board_time_machine() -> void:
+	var boarding := Boarding.new()
+	add_child(boarding)
+	boarding.start(_player, exit_courtyard.machine)
 
 
 func _create_rewards() -> void:
 	reward_pedestal = Reward.new()
 	reward_pedestal.name = "PrismReward"
-	reward_pedestal.position = Vector3(-4.4, 0, -10.0)
+	reward_pedestal.position = Vector3(-11.4, 0, -10.0)
 	reward_pedestal.rotation.y = -PI / 2
 	reward_pedestal.configure(inventory)
 	add_child(reward_pedestal)
@@ -137,31 +176,68 @@ func _create_rewards() -> void:
 		slot.message.connect(hud.notify)
 
 
-## Just inside the entrance, ahead and to the left of where the player comes in, its
-## screen facing them. Its laser finds each objective's place in the hall.
-func _create_objective_console() -> void:
+## The jellyfish overhead, and their BLOOPS unit racked into the south wall.
+func _create_jellyfish() -> void:
+	var swarm := Jellyfish.new()
+	add_child(swarm)
+	var panel := JellyPanel.new()
+	panel.configure(swarm)
+	panel.position = Vector3(HubDetails.BLOOPS_HOLE.get_center().x, 0, 7.7)  # Set into the south wall's rack.
+	panel.rotation.y = PI
+	add_child(panel)
+
+
+## Just inside the entrance, facing whoever walks in: the desk, with the controls mat in
+## the middle, the "next test" card to one side and an officer on duty behind it.
+func _create_entry_desk() -> void:
+	entry_desk = EntryDesk.new()
+	entry_desk.position = Vector3(-13.9, 0, 0.1)
+	add_child(entry_desk)
+	var mat := ControlsPlacard.new()
+	mat.position = entry_desk.position + Vector3(-0.15, EntryDesk.TOP, -0.12)
+	mat.rotation.y = -PI / 2.0
+	add_child(mat)
+	roster = DutyRoster.new()
+	roster.name = "DutyRoster"
+	add_child(roster)
+	roster.configure([$Major, $Colonel, $Captain], entry_desk.chair)
+	roster.pointed.connect(func(speaker: String): hud.notify("%s: That way." % speaker, 3.5))
 	objective_console = ObjectiveConsole.new()
-	objective_console.position = Vector3(-6.6, 0, -1.0)
-	objective_console.rotation.y = atan2(-2.9, 1.4)  # Its screen faces the spot the player walks in at.
+	objective_console.position = entry_desk.position + Vector3(-0.22, 0, -0.84)
+	objective_console.rotation.y = -PI / 2.0 + 0.3
 	objective_console.locate = _objective_place
+	objective_console.roster = roster
 	add_child(objective_console)
+	Game.flag_changed.connect(func(_flag := "", _value: Variant = null): _follow_objective())
+	MiniGames.ended.connect(func(_id: String, _result: Dictionary): _follow_objective())
+	_follow_objective.call_deferred()
 
 
-## Straight ahead of where the player comes in, a little to the right of the walk-in
-## path, facing them: the controls, readable from the first spot.
-func _create_controls_placard() -> void:
-	var placard := ControlsPlacard.new()
-	placard.position = Vector3(-7.4, 0, 1.1)
-	placard.rotation.y = atan2(-2.1, -0.7)  # Its face points back at the entrance spot.
-	add_child(placard)
+## Moves the hologram's marker to the next unfinished test.
+func _follow_objective() -> void:
+	if not is_inside_tree() or entry_desk == null:
+		return
+	var place: Variant = _objective_place(Objectives.current().place)
+	if place is Vector3:
+		entry_desk.mark(place)
 
 
 func _objective_place(place: String) -> Variant:
 	match place:
+		"exit":
+			return $DoorWest.global_position
 		"egypt":
 			return $Challenge4.global_position
-		"roman":
+		"roman", "turing":
 			return $Challenge5.global_position
+		"cards", "cards_older":
+			return $Challenge3.global_position if place == "cards" else $OlderBrother.global_position
+		"workshop":
+			return $Challenge1.global_position
+		"calendar":
+			return $Challenge2.global_position
+		"observatory":
+			return $Challenge6.global_position
 		"prisms":
 			return reward_pedestal.global_position
 		"receiver":
@@ -171,13 +247,16 @@ func _objective_place(place: String) -> Variant:
 
 
 func _start_at_entrance() -> void:
-	_player.position = Vector3(-9.5, 0, .4)
+	_player.position = Vector3(-16.5, 0, .4)
 	_player.rotation.y = -PI / 2
 	$DoorWest.set_open(false, false)
 	Game.set_flag("room_visited")
 
 
 func _on_minigame_ended(id: String, result: Dictionary) -> void:
+	# Beaten, Little Brother hands over his lucky card.
+	if id == "cards" and result.get("won", false) and Game.collect_card("little_brother"):
+		hud.notify("Little Brother gives you his lucky card. It joins your deck: take it to Older Brother.", 6.0)
 	if id != "newton" or not result.get("won", false):
 		return
 	if _reward_pending or Game.get_flag("escape_rewards_revealed"):

@@ -107,6 +107,17 @@ func _assets() -> void:
 	for entry: Dictionary in Board.STAGES:
 		mapped.append(entry.piece)
 	_expect(mapped.size() == 6 and "phone" not in mapped, "Six stage pieces are mapped, apart from the phone")
+	var plan: Node3D = Board.new()
+	root.add_child(plan)
+	var Architecture := preload("res://scenes/escape/hub_architecture.gd")
+	for entry: Dictionary in Board.STAGES:
+		var spec: Dictionary = Architecture.ROOM_SPECS.filter(func(r: Dictionary) -> bool: return r.id == Board.CHAMBERS[entry.stage])[0]
+		var at: Vector3 = plan.pieces[entry.stage].position
+		_expect(is_equal_approx(at.x, Board.on_table(spec.center).x) and is_equal_approx(at.z, Board.on_table(spec.center).z)
+			and absf(at.x) < 0.84 and absf(at.z) < 0.68, "%s stands where its chamber is in the hall" % entry.stage)
+		var lit: bool = plan.tiles[entry.stage].material_override == plan._lit
+		_expect(lit == (plan.pieces[entry.stage] as Node3D).visible, "%s's chamber is lit exactly when won" % entry.stage)
+	plan.queue_free()
 	var source := FileAccess.get_file_as_string("res://scenes/escape/egg_board.gd")
 	_expect("AI AGENT IMPLEMENTING A FUTURE STAGE: Connect this stage's genuine success condition" in source,
 		"The future-stage note sits beside the mapping")
@@ -114,11 +125,11 @@ func _assets() -> void:
 
 func _visible_from_arrival() -> void:
 	var secret: Node3D = _room.get_node("SecretRoom")
-	var eye: Vector3 = secret.room.to_global(Vector3(0, 1.62, 1.5))
+	var eye: Vector3 = secret.room.to_global(Vector3(-1.7, 1.62, 0))
 	var space := (_room as Node3D).get_world_3d().direct_space_state
 	var targets := [secret.exit.get_focus_position()]
 	for label: Label3D in secret.room.find_children("*", "Label3D", true, false):
-		if label.text in ["You found an Easter Egg!", "This room should be developed by other developers."]:
+		if label.text == "You found the secret break room":
 			targets.append(label.global_position)
 	for target: Vector3 in targets:
 		var ray := PhysicsRayQueryParameters3D.create(eye, target)

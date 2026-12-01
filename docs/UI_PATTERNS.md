@@ -38,18 +38,20 @@ Every screen must be fully playable with a controller, and with mouse and keyboa
   ```
 - **The prompt names the thing**: "Talk to Egyptian", "Adjust prism B", not a bare "Talk".
 - **No floating labels** over objects or characters (no names over heads, no tags over stands). Put identifying text *on* the object (a stand's letter on its front plate), or in the prompt.
-- **No HUD panels for world information**. The objective lives on the console by the entrance (`scenes/escape/objective_console.gd`); the controls on the How to play placard (`scenes/escape/controls_placard.gd`). Prefer an in-world object to a screen panel.
+- **Signs belong to the world** (`scenes/escape/hall_signs.gd`): make them from their room's materials, lit by its lamps (shaded, no glow or outline), worded as the people there would write them, never as instructions to the player ("challenge awaits"). Game guidance goes in the prompt.
+- **No HUD panels for world information**. The next test is on a card on the front desk (`scenes/escape/objective_console.gd`; pressing it has the officer on duty point the way) and the controls on the desk's How to play mat (`scenes/escape/controls_placard.gd`). Prefer an in-world object to a screen panel.
 - **Conversations sit at the bottom of the screen**; their continue hint follows the device (R1 drawn, or CLICK).
 
 ## Targeting
 
-- Target **what the crosshair is on**: a ray from the crosshair picks the object it hits (any part of it); the nearest-in-angle rule is only the fallback (`player.gd` `_update_target`). An object made of parts returns its whole self from `Interactable.outline_root()`.
+- Target **what the crosshair is on**: the line of sight is tested against the visible surfaces of everything in reach, nearest first, however close you stand; looking just over a small thing in front of you still means it. The nearest-in-angle rule is only the fallback (`player.gd` `_update_target`). An object made of parts returns its whole self from `Interactable.outline_root()`; what you can aim at is its meshes, not its collision or trigger shapes, so don't put solid furniture in front of one.
 - The target gets a **2 px white outline round its silhouette** (`shaders/focus_mask.gdshader` + `focus_outline.gdshader`, applied by `Interactable._set_outline`).
 
 ## Feedback
 
+- **Setting something down**: with nothing targeted, the main button first asks anything in the group `placer` (`try_place(player)`), e.g. a held sugar cube goes on the floor under the crosshair, where a faint preview shows. Only then shrug.
 - **Never silent.** Every press does something visible. When an action can't do anything here (nothing targeted, an empty socket with empty hands, an item that doesn't fit, ○ with nothing to go back from), the hands **shrug**: `get_tree().call_group("player_feedback", "shrug")`. Add the "unavailable" sound and a hint saying why when there is a reason to give.
-- **First-person hands act things out** (`scenes/escape/fp_hands.gd`): the right hand (which holds items) reaches to use, place or take; the left waves when a conversation opens; both roll palms up, mirrored, to shrug.
+- **First-person hands act things out, and are otherwise out of sight** (`scenes/escape/fp_hands.gd`): the right hand (which holds items) reaches to use, place or take; the left waves when a conversation opens; both roll palms up, mirrored, to shrug.
 
 ## Highlighting choices
 

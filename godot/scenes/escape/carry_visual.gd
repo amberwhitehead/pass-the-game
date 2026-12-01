@@ -56,7 +56,12 @@ static func build_item(item: String) -> Node3D:
 	visual.name = "ItemVisual"
 	if item.is_empty():
 		return visual
-	if item == "prism":
+	if item == "sugar":
+		var cube := preload("res://scenes/escape/sugar_cube.gd").build_visual()
+		cube.position.y = -0.08
+		cube.scale = Vector3.ONE * 1.7
+		visual.add_child(cube)
+	elif item == "prism":
 		Art.mesh(visual, Art.prism_mesh(), Vector3.ZERO, Art.glass(Color(.35, .75, .88)))
 		var metal := Art.material(Color(.46, .57, .61), false, true)
 		Art.rounded_box(visual, Vector3(.40, .055, .31), Vector3(0, -.20, 0), metal, .014)

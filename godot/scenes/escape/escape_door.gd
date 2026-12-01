@@ -52,6 +52,8 @@ func _ready() -> void:
 	add_child(interaction)
 	_status = Geometry.label(self, "SEALED · GREEN LIGHT REQUIRED", Vector3(0, 2.55, 0.16),
 		0.0, Color(0.72, 0.85, 0.54), 24, 0.0045)
+	_status.shaded = true  # Painted on the leaves, not hovering over them.
+	_status.outline_size = 0
 
 
 func interact(_player: Node3D) -> void:

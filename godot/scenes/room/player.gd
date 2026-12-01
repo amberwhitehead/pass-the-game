@@ -151,47 +151,18 @@ func forward_flat() -> Vector3:
 	return f.normalized()
 
 
+## What the crosshair is on wins, nearest first: any visible part of an object (a stand's
+## head or knob, a door leaf), however close you stand. Just past arm's length of nothing,
+## the nearest thing roughly ahead is offered instead.
 func _update_target() -> void:
-	var best: Interactable = null
-	var best_score := -INF
-	var fwd := -camera.global_basis.z
-	# What the crosshair is actually on wins: any part of an object (a stand's body, its
-	# prism, either knob) picks that object, even when a neighbour's knob is nearer in
-	# angle. Without a hit, the nearest in angle within the reach cone is used.
-	var hit := _crosshair_hit(fwd)
-	var on: Node = hit.get("collider")
-	var on_best: Interactable = null
-	var on_score := -INF
-	for area in _reach.get_overlapping_areas():
-		if area is Interactable and area.is_visible_in_tree() and not _frozen():
-			var point: Vector3 = area.get_focus_position()
-			var to: Vector3 = point - camera.global_position
-			var dist := to.length()
-			var facing := fwd.dot(to / maxf(dist, 0.001))
-			var score := facing - dist * 0.025
-			# Part of what the crosshair is on: its knob may sit round the side, a little
-			# out of the cone or reach, and still be the one meant.
-			var root: Node = area.outline_root()
-			if on != null and (on == root or root.is_ancestor_of(on)) and dist <= reach + 0.6 \
-					and score > on_score:
-				on_best = area
-				on_score = score
-			if dist > reach or facing < reach_cone or not _can_see(area, point):
-				continue
-			if score > best_score:
-				best = area
-				best_score = score
-	# It wins only if the hit is nearer that object's middle than the angle pick's own
-	# point: so stand M beats stand D's nearby knob, while a small tray resting on a big
-	# station's table stays the tray's.
-	if on_best != null and best == null:
-		best = on_best
-	elif on_best != null and on_best != best:
-		var at: Vector3 = hit.position
-		var flat := func(a: Vector3, b: Vector3) -> float: return Vector2(a.x - b.x, a.z - b.z).length()
-		var to_middle: float = flat.call(at, on_best.outline_root().global_position)
-		if to_middle < ON_FOOTPRINT or to_middle < flat.call(at, best.get_focus_position()):
-			best = on_best
+	var candidates: Array[Interactable] = []
+	if not _frozen():
+		for area in _reach.get_overlapping_areas():
+			if area is Interactable and area.is_visible_in_tree():
+				candidates.append(area)
+	var best := _looked_at(candidates)
+	if best == null:
+		best = _nearest_ahead(candidates)
 	if best != target:
 		if target:
 			target.set_focused(false)
@@ -201,7 +172,150 @@ func _update_target() -> void:
 		focus_changed.emit(target)
 
 
-const ON_FOOTPRINT := 0.45  ## A hit this close to an object's middle is plainly on it.
+const CLOSE := 1.3        ## Within this, a near miss of a small thing still counts as it.
+const FORGIVE := 0.12     ## A miss this far to the side counts when nothing is hit outright.
+const OVERHEAD := 0.35    ## Looking this far over a thing (or level, over a stand) is still at it...
+const BEHIND := 0.45      ## ...even with something hit this much farther off behind.
+const SMALL := 1.2        ## Widest an object may be to be forgiven like that.
+const STANDING := 0.8     ## Things this tall can be looked at over their tops, up to eye level.
+var _shapes: Dictionary = {}  # root instance id -> {meshes, until}
+static var _triangles: Dictionary = {}  # Mesh -> TriangleMesh, built once
+
+
+## The object under the crosshair: the first of them the line of sight meets.
+func _looked_at(candidates: Array[Interactable]) -> Interactable:
+	var from := camera.global_position
+	var fwd := -camera.global_basis.z
+	var direct: Interactable = null
+	var direct_at := INF
+	var over: Interactable = null   # passed just above: beats things farther behind
+	var over_at := INF
+	var over_top := 0.0
+	var beside: Interactable = null  # passed just to one side: only if nothing else
+	var beside_at := INF
+	for area in candidates:
+		var root: Node3D = area.outline_root()
+		var meshes := _meshes_of(root)
+		var hit := INF
+		var bounds := AABB()
+		var first := true
+		for mesh: MeshInstance3D in meshes:
+			if not is_instance_valid(mesh) or not mesh.is_visible_in_tree():
+				continue
+			var local := mesh.get_aabb().grow(0.005)
+			var into := mesh.global_transform.affine_inverse()
+			hit = minf(hit, _strike(mesh.mesh, local, into * from, into.basis * fwd))
+			var world := mesh.global_transform * local
+			bounds = world if first else bounds.merge(world)
+			first = false
+		# Two knobs of one stand share it: the one nearer the line of sight is meant.
+		if hit <= reach and (hit < direct_at - 0.001 or (absf(hit - direct_at) <= 0.001 and direct != null
+				and _off_line(area) < _off_line(direct))) and not _blocked(area, hit):
+			direct = area
+			direct_at = hit
+		if first or bounds.size.x >= SMALL or bounds.size.z >= SMALL:
+			continue
+		var column := bounds.grow(0.04)
+		var top := bounds.end.y + OVERHEAD
+		if bounds.end.y - global_position.y >= STANDING:
+			top = maxf(top, from.y + 0.1)
+		column.size.y = top - column.position.y
+		# Only a gaze that really goes over it: one passing lower is looking past it.
+		var middle := bounds.get_center() - from
+		var along := Vector2(fwd.x, fwd.z)
+		var passing := Vector2(middle.x, middle.z).dot(along) / maxf(along.length_squared(), 0.0001)
+		var above := _enter(column, from, fwd)
+		if above <= CLOSE and above < over_at and from.y + fwd.y * passing >= bounds.end.y - 0.04 \
+				and not _blocked(area, above):
+			over = area
+			over_at = above
+			over_top = bounds.end.y
+		var aside := _enter(bounds.grow(FORGIVE), from, fwd)
+		if aside <= CLOSE and aside < beside_at and not _blocked(area, aside):
+			beside = area
+			beside_at = aside
+	# A deliberate look down past it, at something's foot behind, is not overridden.
+	if over != null and (direct == null or (direct_at > over_at + BEHIND and from.y + fwd.y * direct_at > over_top - 0.15)):
+		return over
+	return direct if direct != null else beside
+
+
+## How far along the ray (in the mesh's own space) it first meets the surface, or INF. The
+## box is the quick refusal; the triangles keep a ring's hole and a disc's corners empty.
+static func _strike(mesh: Mesh, box: AABB, from: Vector3, direction: Vector3) -> float:
+	if mesh == null or (not box.has_point(from) and box.intersects_ray(from, direction) == null):
+		return INF
+	if not _triangles.has(mesh):
+		_triangles[mesh] = mesh.generate_triangle_mesh()
+	var shape: TriangleMesh = _triangles[mesh]
+	if shape == null:
+		return _enter(box, from, direction)
+	var met: Dictionary = shape.intersect_ray(from, direction.normalized())
+	if met.is_empty():
+		return INF
+	return ((met.position as Vector3) - from).dot(direction) / direction.length_squared()
+
+
+## How far along the ray it enters the box, or INF. A box around the eye does not count.
+static func _enter(box: AABB, from: Vector3, direction: Vector3) -> float:
+	if box.has_point(from):
+		return INF
+	var point: Variant = box.intersects_ray(from, direction)
+	if point == null:
+		return INF
+	return ((point as Vector3) - from).dot(direction) / direction.length_squared()
+
+
+func _off_line(area: Interactable) -> float:
+	var to := area.get_focus_position() - camera.global_position
+	return (-camera.global_basis.z).angle_to(to)
+
+
+## An object's visible meshes, looked up now and then (stands rebuild their heads).
+func _meshes_of(root: Node3D) -> Array:
+	var key := root.get_instance_id()
+	var now := Engine.get_physics_frames()
+	var known: Dictionary = _shapes.get(key, {})
+	if known.is_empty() or now >= int(known.until) or not known.meshes.all(func(m: Variant) -> bool: return is_instance_valid(m)):
+		var meshes: Array = root.find_children("*", "MeshInstance3D", true, false)
+		if root is MeshInstance3D:
+			meshes.append(root)
+		known = {"meshes": meshes, "until": now + 20}
+		_shapes[key] = known
+	return known.meshes
+
+
+## True when something solid that isn't part of the object stands well in front of it.
+func _blocked(area: Interactable, distance: float) -> bool:
+	var hit := _crosshair_hit(-camera.global_basis.z)
+	if hit.is_empty() or camera.global_position.distance_to(hit.position) > distance - 0.35:
+		return false
+	return not _part_of(area, hit.collider)
+
+
+func _part_of(area: Interactable, collider: Node) -> bool:
+	var root: Node = area.outline_root()
+	return area == collider or area.is_ancestor_of(collider) or root == collider or root.is_ancestor_of(collider)
+
+
+## Nothing under the crosshair: offer what is nearest and roughly in front. Distance
+## counts for much, so a thing beside you beats one further off.
+func _nearest_ahead(candidates: Array[Interactable]) -> Interactable:
+	var fwd := -camera.global_basis.z
+	var best: Interactable = null
+	var best_score := -INF
+	for area in candidates:
+		var point: Vector3 = area.get_focus_position()
+		var to: Vector3 = point - camera.global_position
+		var dist := to.length()
+		var facing := fwd.dot(to / maxf(dist, 0.001))
+		var score := facing - dist * 0.12
+		if dist > reach or facing < reach_cone or score <= best_score or not _can_see(area, point):
+			continue
+		best = area
+		best_score = score
+	return best
+
 
 ## The first solid thing straight ahead of the crosshair within reach: the ray's hit
 ## ({collider, position, ...}), or {} for nothing.
@@ -217,10 +331,8 @@ func _can_see(area: Interactable, point: Vector3) -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty():
 		return true
-	var collider: Node = hit.collider
 	# A knob seen past its own stand's body still counts as seen: it's the same object.
-	var root: Node = area.outline_root()
-	return area.is_ancestor_of(collider) or collider == area or root.is_ancestor_of(collider) \
+	return _part_of(area, hit.collider) \
 		or camera.global_position.distance_to(hit.position) + 0.18 >= camera.global_position.distance_to(point)
 
 
@@ -247,6 +359,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return  # same press that just closed a dialogue
 	get_viewport().set_input_as_handled()
 	if target == null:
+		# Nothing to use: something in hand may still go down here (group "placer").
+		for placer: Node in get_tree().get_nodes_in_group("placer"):
+			if placer.try_place(self):
+				return
 		shrug()  # Nothing here to use.
 		return
 	reached.emit(target)

@@ -2,8 +2,11 @@
 
 A collaborative Godot game: a first-person escape-room hall connects small
 puzzles contributed by different developers. The current build includes Egypt
-Fractal, Roman Flow, a prism puzzle that connects them, and two brothers' card
-duels. Three side rooms remain available for future games.
+Fractal, Roman Flow, a prism puzzle that connects them, two brothers' card
+duels, the Engineer's Workshop, a Maya calendar game, the Observatory's sigil
+press and a secret break room with an arcade cabinet. Beating them all opens the
+exit to a time machine and the credits. Two rooms (07 and 08) remain available
+for future games.
 
 ## Start here
 
@@ -64,5 +67,12 @@ Every keyboard key can be changed in **Escape → Controls**.
 **Escape** opens a pause menu (Resume, Sound, Quit to title, or leave the current
 minigame) whenever it has nothing else to do. Progress saves automatically, with as many
 save slots as you like; the title screen offers **Continue**, **New game** and **Load game**.
-There is no final escape sequence
-yet.
+Winning every minigame unlatches the hall's west exit; get in the
+time machine waiting outside for the ending and credits.
+
+The Calendar room's game is dead until its engine is charged: find a sugar cube, carry
+it into that room, put it on the floor, and wait while fed jellies fly its coils.
+The card on the front desk always names the next unfinished test; press it and the
+officer points the way.
+
+The hall's jellyfish are tuned at the BLOOPS unit on the south wall.

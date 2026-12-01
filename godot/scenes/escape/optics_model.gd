@@ -10,20 +10,20 @@ extends RefCounted
 const SOURCE := Vector2.ZERO
 const RECEIVER := Vector2(10, 0)
 const SOCKETS := {"A": Vector2(2, 2), "B": Vector2(7, -3), "C": Vector2(4, 4), "D": Vector2(9, -1)}
-const SUN_DISC := Vector2(-9.2, 12.85)            ## Inside Egypt's room, on its east wall.
-const EGYPT_DOOR := Vector2(-11.8, 8.7222222)      ## Where the line crosses Egypt's doorway.
+const SUN_DISC := Vector2(-18.9222222, 12.85)            ## Inside Egypt's room, on its east wall.
+const EGYPT_DOOR := Vector2(-21.5222222, 8.7222222)      ## Where the line crosses Egypt's doorway.
 const MOUNTS := {"J": Vector2(5, 0), "K": Vector2(3, 3), "L": Vector2(1, 1), "M": Vector2(8.5, -1.5),
 	"N": EGYPT_DOOR - (SUN_DISC - EGYPT_DOOR) * 0.5}
 const LAMP_SOCKET := "F"
 const LAMP := EGYPT_DOOR - (SUN_DISC - EGYPT_DOOR) * 1.3
 ## Egypt's room (beyond the hall's north wall) and the span of its doorway, in model units:
 ## a beam leaving the hall through the doorway carries on inside the room.
-const EGYPT_ROOM := Rect2(-17.5, 8.7222222, 8.4, 8.6)
-const EGYPT_DOORWAY := Vector2(-15.3, -11.3)
+const EGYPT_ROOM := Rect2(-27.2222222, 8.7222222, 8.4, 8.6)
+const EGYPT_DOORWAY := Vector2(-25.0222222, -21.0222222)
 const SUN_COLOR := 1   ## Yellow.
 const OBSTACLE := Rect2(4.8, 0.6, 2.4, 2.6)
 const WORLD_SCALE := 0.72
-const ROOM := Rect2(-20.25, -13.5, 30.5555556, 22.2222222)
+const ROOM := Rect2(-29.9722222, -13.5, 40.2777778, 22.2222222)
 const ALIGNMENT_TOLERANCE := deg_to_rad(4.0)
 const COLORS := {0: Color(0.86, 0.95, 1), 1: Color(1, 0.72, 0.08), 2: Color(0.15, 0.48, 1), 3: Color(0.2, 1, 0.47)}
 const SOURCE_TARGETS := [Vector2(10, 0), Vector2(2, 2), Vector2(7, -3), Vector2(9, -1)]

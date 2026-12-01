@@ -185,7 +185,7 @@ to the room.
 Door numbers and scene node names are different: `Challenge4` is Egypt (door 01),
 `Challenge5` is Roman Flow (door 02), `Challenge3` is The Brothers (door 03), and
 `Challenge1`, `Challenge2`, `Challenge6` are Workshop, Calendar, Observatory
-(doors 04, 05, 06). Edit `scenes/escape/hub_architecture.gd` for room placement.
+(doors 04, 05, 06), and `Challenge7`, `Challenge8` are the empty rooms 07 and 08. Edit `scenes/escape/hub_architecture.gd` for room placement.
 The original 3×2 station-grid description no longer describes the live hall.
 
 Character `.glb` files are in `assets/characters/`, with Blender sources under
@@ -208,8 +208,11 @@ cannot depend on the player's system fonts.
    Use `hub_architecture.gd` if its room/station needs a new position or label.
 4. If it rewards an overworld item or unlock, connect that explicitly in the hub;
    registering a minigame alone does not create the next escape-room step.
-5. If it is the Workshop, Calendar or Observatory stage, connect its ID in the `STAGES`
-   mapping of `scenes/escape/egg_board.gd`; that stage's board piece already exists.
+5. Connect its win to the break room's board: `STAGES` in `scenes/escape/egg_board.gd`
+   (the Workshop, Calendar and Observatory pieces exist and are wired).
+6. Add it to `AFTER_BEAM` in `scenes/escape/objectives.gd` and `_objective_place` in
+   `scenes/room/room.gd`, so the desk card and the officer point to it. The exit
+   requires every registered game that can be won.
 
 Escape opens the pause menu (Resume, Leave, Sound, Quit to title) unless your
 game handles `back` first. Override `_back_leaves()` to leave directly instead,

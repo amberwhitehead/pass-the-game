@@ -24,8 +24,8 @@ extends RefCounted
 const CONTRIBUTORS := [
 	{"name": "Amber Whitehead", "role": "Project owner",
 		"work": "Created the repository and owns the project. Committed cee.wtf's turn to the main branch and merged tesseract's turn from a pull request."},
-	{"name": "rmurrish", "role": "November 15, 2026",
-		"work": "The foundation: the Godot Web and mobile project, story intro, first-person room, keyboard, gamepad and touch controls, and the minigame launcher. The Blender character pipeline and nine rigged characters. The Egypt Fractal and Roman Flow puzzles. Recorded as built with Claude Sonnet 5.5."},
+	{"name": "robmurrish", "role": "Instigator. 1950s Engineer Character Model.",
+		"work": "The foundation: the Godot Web and mobile project, story intro, outro, first-person room, and the minigame launcher. The Blender character pipeline and nine rigged characters. The Egypt Fractal and Roman Flow puzzles."},
 	{"name": "cee.wtf", "role": "November 16, 2026",
 		"work": "Refraction Hall and its six chambers, the prism and lens puzzle that opens Roman Flow, the Brothers' card game with its balance laboratory, the CC0 sound pass and mixer, the shared interface style, and most of the test suites."},
 	{"name": "tesseract", "role": "November 17, 2026",
@@ -54,6 +54,8 @@ const ACKNOWLEDGMENTS := [
 		"work": "The Observatory's LCD uses DSEG (14-segment classic) by keshikan, under the SIL Open Font License 1.1. Notice: assets/fonts/DSEG-LICENSE.txt."},
 	{"name": "DejaVu Sans",
 		"work": "The DejaVu fonts project (Stepan Roh and contributors), derived from Bitstream Vera. Notice: assets/fonts/DejaVu-LICENSE.txt."},
+	{"name": "Blender",
+		"work": "Every character, prop and set piece was modelled and rigged in Blender, the free and open source 3D creation suite from the Blender Foundation and its community, under the GNU General Public License. blender.org."},
 	{"name": "Godot Engine",
 		"work": "Made with Godot Engine 4.7.2 and its Jolt Physics integration, under the MIT License, copyright the Godot Engine contributors."},
 ]

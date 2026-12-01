@@ -4,7 +4,7 @@ extends Node
 signal changed(item: String)
 
 ## "flashlight" arrives from 1955 through the Workshop's ring (autoload/time_link.gd).
-const ITEMS := ["", "prism", "lens_yellow", "lens_blue", "flashlight"]
+const ITEMS := ["", "prism", "lens_yellow", "lens_blue", "flashlight", "sugar"]
 var held_item := ""
 
 
@@ -32,4 +32,5 @@ static func item_name(item: String) -> String:
 		"lens_yellow": return "Yellow lens"
 		"lens_blue": return "Blue lens"
 		"flashlight": return "1955 flashlight"
+		"sugar": return "Sugar cube"
 	return "Empty hand"

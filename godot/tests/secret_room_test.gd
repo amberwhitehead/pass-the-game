@@ -43,10 +43,28 @@ func _layout() -> void:
 	var board_labels := _labels(_secret.board).size()
 	var cabinet: Node3D = _secret.room.get_node("ArcadeCabinet")
 	board_labels += _labels(cabinet).size()  # The arcade cabinet's marquee.
-	_expect(labels.size() - board_labels == 3 and not _labels(_secret.entrance.get_parent()).size(),
-		"The hall entrance has no sign; apart from the board's position names the room has its three labels")
-	_expect("You found an Easter Egg!" in labels and "This room should be developed by other developers." in labels,
-		"Both room signs read exactly")
+	_expect(not _labels(_secret.entrance.get_parent()).size(), "The hall entrance has no sign")
+	_expect("You found the secret break room" in labels, "The wall greets the finder")
+	var cameras: Node = _secret.get_node("Cameras")
+	_expect(cameras.views.size() == 6 and cameras.views.all(func(v: SubViewport) -> bool:
+		return v.render_target_update_mode == SubViewport.UPDATE_DISABLED), "Six camera feeds, idle while nobody watches")
+	_expect(_secret.room.find_children("Monitor*", "Node3D", false, false).size() == 6, "each with a screen in the room")
+	var names := _labels(_secret.room)
+	_expect("ATRIUM" in names and "IMPOUND LOT" in names and "FRONT DESK" in names and "CARD PARLOUR" in names and not "TIME MACHINE" in names, "The atrium and the impound lot are watched")
+	var station: Node3D = _secret.room.get_node("CoffeeStation")
+	var offered := _labels(station)
+	_expect("COFFEE" in offered and "TEA" in offered and "NEBULA SAP" in offered, "Coffee, tea and something from further off")
+	var mugs: Array = station.get_children().filter(func(n: Node) -> bool: return n.has_meta("words"))
+	var Coffee := preload("res://scenes/escape/break_coffee.gd")
+	_expect(mugs.size() == Coffee.JOKES.size() and mugs.size() >= 16, "The rack is full of joke mugs (%d)" % mugs.size())
+	_expect(Coffee.ROWS * Coffee.COLUMNS - mugs.size() >= 3, "with gaps for the ones in use")
+	var Mug := preload("res://scenes/escape/mug.gd")
+	var off := 0.0
+	for mug: Node3D in mugs:
+		var print: MeshInstance3D = mug.get_node("Print")
+		for point: Vector3 in print.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			off = maxf(off, absf(Vector2(point.x, point.z).length() - Mug.RADIUS))
+	_expect(off < 0.006, "Their lettering hugs the mug (%.4f off)" % off)
 	_expect("Return to the hall" in labels and _secret.exit.prompt == "Return to the hall", "The return panel is labelled")
 	_expect(_secret.entrance.prompt == "Open service panel", "The entrance prompt")
 	_expect(_secret.find_children("*", "OmniLight3D", true, false).size() - cabinet.find_children("*", "OmniLight3D", true, false).size() == 1,
@@ -96,7 +114,8 @@ func _enter_and_return() -> void:
 	await _tap(KEY_E)
 	await _physics(3)
 	_expect(_secret.inside and _player.global_position.y < -5.5, "Interact enters the room")
-	_expect(is_equal_approx(_player.rotation.y, 0.0) and is_zero_approx(_player.camera.rotation.x), "Arrival faces the signs")
+	_expect(is_equal_approx(_player.rotation.y, -PI / 2) and is_zero_approx(_player.camera.rotation.x), "Arrival keeps heading east, as through a door")
+	_expect(_secret.exit.global_position.x < _player.global_position.x, "with the way back behind")
 	_expect(_player.velocity.length() < .5 and _player.is_on_floor(), "Arrival stands still on the room's floor")
 	_expect(_player.target != _secret.exit, "The return panel is not targeted on arrival")
 	# Walk about: walls are solid.
@@ -108,8 +127,8 @@ func _enter_and_return() -> void:
 	await _physics(3)
 	_expect(not _secret.inside and _player.global_position.distance_to(before.position) < .1,
 		"Return puts the player back where they were")
-	_expect(is_equal_approx(_player.rotation.y, before.yaw) and is_equal_approx(_player.camera.rotation.x, before.pitch),
-		"Return restores the facing and pitch")
+	_expect(absf(angle_difference(_player.rotation.y, before.yaw + PI)) < .001 and is_zero_approx(_player.camera.rotation.x),
+		"Returning faces away from the panel, as out of a door")
 	await _physics(20)
 	_expect(_player.is_on_floor() and absf(_player.global_position.y) < .05, "The hall floor holds after returning")
 	_expect(_room.inventory.held_item == "prism" and Game.flags == flags_before, "Carried item and progress are unchanged")
@@ -156,7 +175,7 @@ func _blocked_return() -> void:
 	await _walk_to_exit()
 	await _tap(KEY_E)
 	await _physics(3)
-	_expect(not _secret.inside and _player.global_position.distance_to(Vector3(-9.5, 0, .4)) < .1,
+	_expect(not _secret.inside and _player.global_position.distance_to(Vector3(-16.5, 0, .4)) < .1,
 		"A blocked return spot sends the player to the hall entrance")
 	block.queue_free()
 	await _physics(2)
@@ -197,11 +216,11 @@ func _stand_at_panel(at: Vector3, pitch: float) -> void:
 
 
 func _walk_to_exit() -> void:
-	var stand: Vector3 = _secret.exit.get_focus_position() + Vector3(0, 0, 1.4)
+	var stand: Vector3 = _secret.exit.get_focus_position() + Vector3(1.4, 0, 0)
 	stand.y = _secret.room.global_position.y
 	_player.global_position = stand
 	_player.velocity = Vector3.ZERO
-	_player.rotation.y = 0.0
+	_player.rotation.y = PI / 2
 	_player.camera.rotation.x = -0.2
 	await _physics(6)
 
