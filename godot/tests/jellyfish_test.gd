@@ -32,6 +32,11 @@ func _run() -> void:
 		if home.y < 4.0 or home.x < -18.0 or home.x > 11.0 or absf(home.z) > 8.0:
 			_expect(false, "A roost is out of reach of the room (%s)" % home)
 
+	# This suite is about flocking and roosting: take the food away (sugar_test feeds them).
+	swarm.set_process(false)
+	swarm.set_food([])
+	for i in 1200:
+		swarm.step(1.0 / 60.0)
 	swarm.set_mode(1)
 	var starts: Array = swarm.flock.map(func(j: Dictionary) -> Vector3: return j.at)
 	var inside := true

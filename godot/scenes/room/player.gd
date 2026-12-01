@@ -359,6 +359,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return  # same press that just closed a dialogue
 	get_viewport().set_input_as_handled()
 	if target == null:
+		# Nothing to use: something in hand may still go down here (group "placer").
+		for placer: Node in get_tree().get_nodes_in_group("placer"):
+			if placer.try_place(self):
+				return
 		shrug()  # Nothing here to use.
 		return
 	reached.emit(target)

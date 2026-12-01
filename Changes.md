@@ -804,3 +804,11 @@ Built with Claude Sonnet 5.5.
   always minds the room; the others wander the hall along paths checked to be clear,
   stop for anyone in the way, and take turns at home (`scenes/escape/aliens.gd`).
 - Two green cells appended to the character palette.
+
+### Sugar cubes
+
+- Five sugar cubes are tucked about the hall. Carry one, look at a floor and use it to
+  set it down; take it back the same way as anything else (`scenes/escape/sugar.gd`).
+- Jellies keep coming, one after another, to placed cubes and to the end of the
+  Workshop's extension cord; a fed jelly glows until it is home. They go into a
+  chamber only when there is sugar in it, by the doorway.

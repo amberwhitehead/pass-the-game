@@ -56,6 +56,8 @@ func _ready() -> void:
 
 
 func accepts(item: String) -> bool:
+	if item == "sugar":
+		return false  # Sugar goes on floors, not in trays or sockets.
 	return item.is_empty() or accepted_kind == "any" \
 		or (accepted_kind == "prism" and item == "prism") \
 		or (accepted_kind == "lens" and item.begins_with("lens_"))

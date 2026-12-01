@@ -3,9 +3,13 @@ extends Node3D
 ## on the atrium's swings, branches, troughs, beams and the door signs, each with its own
 ## spot, and every so often lift off to chase one another about like boids.
 ##
-## All of them are one mesh in one MultiMesh. A shader pulses the head and sways the
+## Food (sugar cubes, the end of the extension cord) draws them one at a time: a fed jelly
+## glows until it gets home. All of them are one mesh in one MultiMesh. A shader pulses the head and sways the
 ## fading lobes, so the script only moves them. Settings come from `params` (the panel in
 ## the hall changes them, and they are saved).
+
+signal passed_hoop(hoop: Node, jelly: Dictionary)
+signal fed(id: String)
 
 const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 const Atrium := preload("res://scenes/escape/hall_atrium.gd")
@@ -14,6 +18,8 @@ const Planting := preload("res://scenes/escape/hall_atrium_planting.gd")
 const AIR := Rect2(-17.6, -7.6, 28.2, 15.2)
 
 const FLAG := "jelly_params"
+const SIP := 2.2            ## Seconds at the table.
+const FEED_EVERY := 1.1     ## A new diner at most this often.
 ## name -> [label, default, least, most, step]. The defaults were found by simulation to
 ## settle into two or three main clusters (short sight and little chase do it).
 const PARAMS := {
@@ -61,6 +67,12 @@ var params: Dictionary = {}
 var mode := 0
 var homes: Array[Vector3] = []
 var flock: Array = []        ## One Dictionary per jelly.
+## What there is to eat: {id, at, via (waypoints from the hall), room, want (how many at once)}.
+var food: Array = []
+## room id -> Callable(food) giving waypoints a fed jelly takes before leaving that room;
+## a waypoint is a point, or {at, hoop} to be told when it is passed.
+var circuits: Dictionary = {}
+var _hunger := 0.0
 var _view: MultiMeshInstance3D
 var _multi: MultiMesh
 var _random := RandomNumberGenerator.new()
@@ -89,7 +101,7 @@ func _ready() -> void:
 	_view.name = "Swarm"
 	_view.multimesh = _multi
 	_view.material_override = mat
-	_view.custom_aabb = AABB(Vector3(-18, 0, -8), Vector3(29, 12, 16))
+	_view.custom_aabb = AABB(Vector3(-18, 0, -15), Vector3(36, 12, 30))
 	_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_view)
 	_resize()
@@ -205,7 +217,8 @@ func nudge(id: String, steps: int) -> bool:
 func set_mode(value: int) -> void:
 	mode = posmod(value, MODES.size())
 	for jelly: Dictionary in flock:
-		jelly.until = _random.randf_range(0.0, 1.5)
+		if jelly.state not in ["feed", "sip", "leave"]:
+			jelly.until = _random.randf_range(0.0, 1.5)
 	_save()
 
 
@@ -241,6 +254,122 @@ func _resize() -> void:
 		_place(i, 0.0)
 
 
+# --- feeding -----------------------------------------------------------------------------
+
+## Replaces what there is to eat. Anyone heading for something that is gone goes home.
+func set_food(list: Array) -> void:
+	food = list
+	for jelly: Dictionary in flock:
+		if jelly.state in ["feed", "sip"] and not food.any(func(f: Dictionary) -> bool:
+				return f.id == jelly.meal.id and (f.at as Vector3).is_equal_approx(jelly.meal.at)):
+			_leave(jelly)
+
+
+## Keeps each source of food busy: one more diner every so often until it has enough.
+func _call_to_table(delta: float) -> void:
+	_hunger -= delta
+	if _hunger > 0.0 or food.is_empty() or flock.is_empty():
+		return
+	_hunger = FEED_EVERY
+	var counts := {}
+	for jelly: Dictionary in flock:
+		if jelly.state in ["feed", "sip"]:
+			counts[jelly.meal.id] = int(counts.get(jelly.meal.id, 0)) + 1
+	var hungriest: Dictionary = {}
+	var share := 1.0
+	for item: Dictionary in food:
+		var have := float(counts.get(item.id, 0)) / float(item.want)
+		if have < share:
+			share = have
+			hungriest = item
+	if hungriest.is_empty():
+		return
+	var start := _random.randi() % flock.size()
+	for k in flock.size():
+		var jelly: Dictionary = flock[(start + k) % flock.size()]
+		if jelly.state in ["home", "fly"] and not jelly.get("full", false):
+			send_to(jelly, hungriest)
+			return
+
+
+func send_to(jelly: Dictionary, item: Dictionary) -> void:
+	var path: Array = []
+	var at: Vector3 = jelly.at
+	# Down out of a dome through its opening before heading anywhere else.
+	if at.y > 5.0:
+		path.append(Vector3(at.x, 4.7, clampf(at.z, -2.5, 2.5)))
+	path.append_array(item.via)
+	var table: Vector3 = item.at
+	var around := Vector3(_random.randf_range(-0.14, 0.14), _random.randf_range(0.0, 0.16), _random.randf_range(-0.14, 0.14))
+	path.append(table + Vector3(around.x * 3.0, 0.8, around.z * 3.0))
+	path.append(table + around)
+	jelly.meal = item
+	jelly.path = path
+	jelly.trail = path.duplicate()
+	jelly.state = "feed"
+
+
+## After the meal (or if it is taken away): any circuit to fly, then back the way it came.
+func _leave(jelly: Dictionary) -> void:
+	var meal: Dictionary = jelly.meal
+	var path: Array = []
+	if jelly.get("full", false) and circuits.has(meal.room):
+		path.append_array(circuits[meal.room].call(meal))
+	var back: Array = (meal.via as Array).duplicate()
+	back.reverse()
+	path.append_array(back)
+	if path.is_empty():
+		path.append((jelly.at as Vector3) + Vector3.UP * 0.9)
+	jelly.path = path
+	jelly.state = "leave"
+
+
+func _dine(i: int, jelly: Dictionary, delta: float) -> void:
+	jelly.phase = fposmod(float(jelly.phase) + delta * (2.2 if jelly.state == "sip" else 1.3), 1.0)
+	var squeeze := pow(maxf(0.0, sin(float(jelly.phase) * TAU)), 2.0)
+	if jelly.state == "sip":
+		jelly.until = float(jelly.until) - delta
+		jelly.up = (jelly.up as Vector3).lerp(Vector3.DOWN, minf(1.0, delta * 4.0)).normalized()
+		if jelly.up.length() < 0.5:
+			jelly.up = Vector3.DOWN
+		_place(i, squeeze)
+		if jelly.until <= 0.0:
+			jelly.full = true
+			_set_glow(i, true)
+			fed.emit(jelly.meal.id)
+			_leave(jelly)
+		return
+	var path: Array = jelly.path
+	var next: Variant = path[0]
+	var goal: Vector3 = next.at if next is Dictionary else next
+	var to: Vector3 = goal - (jelly.at as Vector3)
+	var pace := maxf(1.1, float(params.speed) * 1.2) * (0.75 + 0.5 * squeeze)
+	if to.length() <= pace * delta + 0.02:
+		jelly.at = goal
+		path.pop_front()
+		if next is Dictionary:
+			passed_hoop.emit(next.hoop, jelly)
+		if path.is_empty():
+			if jelly.state == "feed":
+				jelly.state = "sip"
+				jelly.until = SIP
+			else:
+				jelly.state = "return"
+				jelly.until = 60.0
+				jelly.full = false
+				jelly.v = Vector3.UP * 0.5
+	else:
+		jelly.v = to.normalized() * pace
+		jelly.at = (jelly.at as Vector3) + jelly.v * delta
+		jelly.up = (jelly.up as Vector3).lerp(to.normalized(), minf(1.0, delta * 5.0)).normalized()
+	_place(i, squeeze)
+
+
+func _set_glow(i: int, on: bool) -> void:
+	var colour: Color = flock[i].colour
+	_multi.set_instance_color(i, Color(colour.r * 1.5 + 0.3, colour.g * 1.5 + 0.3, colour.b * 1.5 + 0.3) if on else colour)
+
+
 # --- life --------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
@@ -252,12 +381,16 @@ func _process(delta: float) -> void:
 ## Advances everyone by `delta` seconds.
 func step(delta: float) -> void:
 	_frame += 1
+	_call_to_table(delta)
 	var flying: Array = []
 	for jelly: Dictionary in flock:
 		if jelly.state == "fly":
 			flying.append(jelly)
 	for i in flock.size():
 		var jelly: Dictionary = flock[i]
+		if jelly.state in ["feed", "sip", "leave"]:
+			_dine(i, jelly, delta)
+			continue
 		_decide(jelly, delta, flying)
 		var rate := 0.35 if jelly.state == "home" else 1.1
 		jelly.phase = fposmod(float(jelly.phase) + delta * rate, 1.0)
@@ -284,6 +417,7 @@ func step(delta: float) -> void:
 			jelly.v = (jelly.v as Vector3).lerp(want, minf(1.0, delta * 2.5))
 			if to.length() < 0.08:
 				jelly.state = "home"
+				_set_glow(i, false)
 				jelly.at = jelly.home
 				jelly.v = Vector3.ZERO
 				jelly.until = _rest_time()
