@@ -1,11 +1,11 @@
 extends MiniGame
 ## The Observatory's Aetheric Sigil Press.
 ##
-## A brass instrument: aim the telescope (azimuth/elevation/focus) at a drifting
-## strange attractor until it resolves; open the aether valves (flow) within
-## tolerance; turn the layer crank to solidify clean layers; then pull the
-## inscription lever to capture the sigil as a plate. Five distinct sigils to
-## collect; collecting all wins the game.
+## A brass instrument: aim the telescope (azimuth, elevation) at a strange attractor,
+## sharpen it with Focus, then spin the press wheel, which stamps the sigil after four
+## turns. Moving the aim knocks the focus loose, and it only comes fully sharp on a true
+## aim. Five sigils; forging all of them wins. A Reset button starts the current sigil
+## again and a Help button explains it all.
 ##
 ## Controls match the other table games: A/D (or the stick) walks round the table; facing
 ## a control, click or interact takes hold of it, A/D turns it, interact (or back) lets
@@ -13,6 +13,8 @@ extends MiniGame
 
 const Math := preload("res://minigames/observatory/observatory_math.gd")
 const Guide := preload("res://minigames/observatory/observatory_guide.gd")
+const SigilWall := preload("res://minigames/observatory/observatory_sigils.gd")
+const Help := preload("res://minigames/observatory/observatory_help.gd")
 const PadLabels := preload("res://autoload/pad_labels.gd")
 const LAYERS := Math.LAYERS
 const SIGIL_COUNT := Math.SIGIL_COUNT
@@ -26,6 +28,10 @@ const FOCUS_ARC := 0.32
 const ADJUST_TIME := 2.6
 const RAMP_TIME := 1.0
 const VOID_Z := -4.0
+const SLIP := 0.18          ## Focus lost per radian the aim is moved.
+const WHEEL_SPEEDUP := 1.8  ## The press wheel spins faster than the fine dials.
+const BUTTON_R := 1.9
+const FINALE := 2.8         ## The last stamp and its sigil are seen before the game closes.
 
 var _theta := PI / 2.0  # start facing the machine from the south
 var _grabbed := -1
@@ -44,18 +50,18 @@ var _sigil_target := 0
 var _az := 0.0
 var _el := 0.0
 var _focusv := 0.5
-var _v1 := 0.5
-var _v2 := 0.5
 var _layer := 0
-var _plate: Array = []
 var _collected: Array = []
 var _solved := false
 var _crank_accum := 0.0
-var _lever_t := 0.0  # 0..1 pull animation
 var _stamp_phase := "idle"
 var _stamp_time := 0.0
 var _shake := 0.0
-var _valve_sound_t := 0.0
+var _refuse_t := 0.0     ## Spaces out the "it won't turn" sound.
+var _tick_t := 0.0
+var _finale := 0.0
+var _sigil_wall: Node3D
+var _help: Control
 var _sigil_cooldown := 0.0
 var _press_platen: Node3D
 var _lcd_vp: SubViewport
@@ -75,12 +81,9 @@ var _controls := [
 	{"id": "az", "label": "Azimuth", "min": -PI, "max": PI, "def": 0.0, "angle": 4.55, "radius": 1.9, "type": "knob", "wrap": true},
 	{"id": "el", "label": "Elevation", "min": -1.2, "max": 1.2, "def": 0.0, "angle": 4.15, "radius": 1.9, "type": "knob"},
 	{"id": "focus", "label": "Focus", "min": 0.0, "max": 1.0, "def": 0.5, "angle": 3.1, "radius": 1.7, "type": "knob"},
-	{"id": "v1", "label": "Valve A", "min": 0.0, "max": 1.0, "def": 0.5, "angle": 2.75, "radius": 1.8, "type": "knob"},
-	{"id": "v2", "label": "Valve B", "min": 0.0, "max": 1.0, "def": 0.5, "angle": 2.35, "radius": 1.8, "type": "knob"},
-	{"id": "crank", "label": "Crank", "min": 0.0, "max": 1.0, "def": 0.0, "angle": 1.15, "radius": 2.1, "type": "knob", "wrap": true},
-	{"id": "inscribe", "label": "Inscribe", "min": 0.0, "max": 1.0, "def": 0.0, "angle": 0.65, "radius": 2.1, "type": "button"},
-	{"id": "reset_a", "label": "Reset A", "angle": 3.5, "radius": 2.4, "type": "button"},
-	{"id": "reset_b", "label": "Reset B", "angle": 3.75, "radius": 2.4, "type": "button"},
+	{"id": "crank", "label": "Press wheel", "min": 0.0, "max": 1.0, "def": 0.0, "angle": 0.65, "radius": 2.1, "type": "knob", "wrap": true},
+	{"id": "reset", "label": "Reset", "angle": 3.5, "radius": 1.9, "type": "button"},
+	{"id": "help", "label": "Help", "angle": 3.75, "radius": 1.9, "type": "button"},
 ]
 
 var _control_nodes := {}
@@ -110,34 +113,17 @@ var _deposit_points: MultiMeshInstance3D
 var _plate_mesh: MeshInstance3D
 var _plate_mat: ShaderMaterial
 var _lever_node: Node3D
-var _lever_mat: StandardMaterial3D
 var _crank_node: Node3D
 var _crank_lock: Node3D
 var _lock_was_ready := false
 var _az_node: Node3D
 var _el_node: Node3D
 var _focus_node: Node3D
-var _valve_a_node: Node3D
-var _valve_b_node: Node3D
 var _sigil_node: Node3D
 var _gauge_needle: Node3D
 var _layer_drum: Node3D
 var _aether_reservoir: Node3D
 var _aether_liquid: Node3D
-var _sight_glass_a: MeshInstance3D
-var _sight_glass_b: MeshInstance3D
-var _tell_tale_a: MeshInstance3D
-var _tell_tale_b: MeshInstance3D
-var _reset_cover_a: Node3D
-var _reset_cover_b: Node3D
-var _reset_button_a: MeshInstance3D
-var _reset_button_b: MeshInstance3D
-var _reset_cover_open := {"a": false, "b": false}
-var _reset_armed := {"a": false, "b": false}
-var _reset_timer := 0.0
-var _reset_glow := ""  # which button glows as the partner
-var _reset_phase := ""  # "wait" (amber, too soon) → "ready" (green, press now) → ""
-var _reset_ready_mat: StandardMaterial3D
 var _aether_lamp: MeshInstance3D
 var _ready_lamp: MeshInstance3D
 var _warning_lamp: MeshInstance3D
@@ -166,7 +152,6 @@ var _mat_aether: StandardMaterial3D
 var _grey_mat: StandardMaterial3D
 var _gold_overlay: StandardMaterial3D
 var _focus_overlay: StandardMaterial3D
-var _reset_glow_mat: StandardMaterial3D
 var _highlighted_node: Node3D = null
 var _highlight_is_grab := false
 
@@ -176,13 +161,13 @@ func _ready() -> void:
 	_collected.resize(SIGIL_COUNT)
 	for i in SIGIL_COUNT:
 		_collected[i] = false
-	_plate.resize(LAYERS)
-	for i in LAYERS:
-		_plate[i] = false
 	_make_materials()
 	_build_world()
 	_build_hud()
 	_build_marker()
+	_build_table_extras()
+	_help = Help.new()
+	add_child(_help)
 	super()
 	for c in _controls:
 		if c.has("def"):
@@ -197,12 +182,7 @@ func _resume(state: Dictionary) -> void:
 	_az = float(state.get("az", _az))
 	_el = float(state.get("el", _el))
 	_focusv = float(state.get("focus", _focusv))
-	_v1 = float(state.get("v1", _v1))
-	_v2 = float(state.get("v2", _v2))
 	_layer = int(state.get("layer", _layer))
-	var plate: Array = state.get("plate", [])
-	for i in LAYERS:
-		_plate[i] = bool(plate[i]) if i < plate.size() else false
 	var coll: Array = state.get("collected", [])
 	for i in SIGIL_COUNT:
 		_collected[i] = bool(coll[i]) if i < coll.size() else false
@@ -213,8 +193,6 @@ func _resume(state: Dictionary) -> void:
 			"az": c["value"] = _az
 			"el": c["value"] = _el
 			"focus": c["value"] = _focusv
-			"v1": c["value"] = _v1
-			"v2": c["value"] = _v2
 
 
 func save_state() -> Dictionary:
@@ -223,8 +201,7 @@ func save_state() -> Dictionary:
 	return {
 		"sigil_target": _sigil_target,
 		"az": _az, "el": _el, "focus": _focusv,
-		"v1": _v1, "v2": _v2,
-		"layer": _layer, "plate": _plate.duplicate(),
+		"layer": _layer,
 		"collected": _collected.duplicate(), "solved": _solved,
 	}
 
@@ -235,7 +212,12 @@ func _process(delta: float) -> void:
 	_time += delta
 	_sigil_cooldown = maxf(0.0, _sigil_cooldown - delta)
 	_update_stamp(delta)
-	_update_reset(delta)
+	if _finale > 0.0:
+		_finale -= delta
+		if _finale <= 0.0:
+			finish({"won": true})
+	if _help.visible:
+		return
 	# +1 = right. A/D are strafe actions (the hall's sidestep), arrows/D-pad are move_*.
 	var steer := clampf(Input.get_axis("move_left", "move_right") + Input.get_axis("strafe_left", "strafe_right"), -1.0, 1.0)
 	_notice_time = maxf(0.0, _notice_time - delta)
@@ -252,18 +234,17 @@ func _process(delta: float) -> void:
 		if span <= 0.0:
 			span = 1.0
 		var v: float = float(c.get("value", 0.0)) + turn * speed * span / ADJUST_TIME * delta
+		_refuse_t -= delta
 		if c.id == "crank":
 			if not _crank_ready():
-				# the lock bar holds the crank: it will not turn
-				_valve_sound_t -= delta
-				if turn != 0.0 and _valve_sound_t <= 0.0:
-					_valve_sound_t = 0.6
-					Sound.play("unavailable", self)
+				# the lock bar holds the wheel: it will not turn
+				if turn != 0.0:
+					_refuse()
 			else:
 				var oldv: float = float(c.value)
-				c.value = wrapf(v, 0.0, 1.0)
+				c.value = wrapf(oldv + turn * speed * WHEEL_SPEEDUP / ADJUST_TIME * delta, 0.0, 1.0)
 				_crank_accum = float(c.value) * TAU
-				if oldv > 0.85 and c.value < 0.15 and turn > 0.0:
+				if oldv > 0.8 and c.value < 0.2 and turn > 0.0:
 					_advance_layer()
 		elif c.id == "sigil":
 			# detent dial: one crisp step per short hold
@@ -271,15 +252,23 @@ func _process(delta: float) -> void:
 				_sigil_cooldown = 0.18
 				var step := 1.0 if turn > 0.0 else -1.0
 				c.value = clampf(roundf(float(c.value)) + step, float(c.min), float(c.max))
+				var before := _sigil_target
 				_sync_state_from_controls()
+				if before != _sigil_target:
+					_layer = 0
+					_settle_focus(0.0)
 				Sound.play("dial_snap", self)
 		else:
+			var moved := absf(clampf(v, float(c.min), float(c.max)) - float(c.value))
+			if c.id == "focus" and turn > 0.0 and float(c.value) >= _focus_cap() - 0.001 and _focus_cap() < 1.0:
+				_refuse()
+				_say("It will not come any sharper until the aim is right.")
 			c.value = clampf(v, float(c.min), float(c.max))
 			_sync_state_from_controls()
-		if (c.id == "v1" or c.id == "v2") and turn != 0.0:
-			_valve_sound_t -= delta
-			if _valve_sound_t <= 0.0:
-				_valve_sound_t = 0.35
+			_settle_focus(moved if c.id in ["az", "el"] else 0.0)
+			_tick_t -= delta
+			if turn != 0.0 and _tick_t <= 0.0:
+				_tick_t = 0.35
 				Sound.play("dial_turn", self)
 	_update_camera(delta)
 	_sync_visuals_from_state()
@@ -289,17 +278,16 @@ func _process(delta: float) -> void:
 	_refresh_visuals()
 	if not _solved and _all_collected():
 		_solved = true
-		finish({"won": true})
+		_grabbed = -1
+		_finale = FINALE
 
 
 func _sync_visuals_from_state() -> void:
+	var sigil := Math.sigil(_sigil_target)
+	var sharp := Math.resolved(_az, _el, _focusv, sigil)
 	if _telescope:
 		_telescope.rotation.y = -_az
 		_telescope.rotation.x = _el
-	if _valve_a_node:
-		_valve_a_node.rotation.y = _v1 * TAU
-	if _valve_b_node:
-		_valve_b_node.rotation.y = _v2 * TAU
 	if _crank_node:
 		_crank_node.rotation.y = _crank_accum
 	if _crank_lock:
@@ -307,14 +295,7 @@ func _sync_visuals_from_state() -> void:
 		if ready != _lock_was_ready:
 			_lock_was_ready = ready
 			Sound.play("dial_snap" if ready else "place", self)
-		var lock_target := (-PI / 2.0) if ready else 0.0
-		_crank_lock.rotation.x = lerpf(_crank_lock.rotation.x, lock_target, 0.2)
-
-	if _gauge_needle:
-		var s = Math.sigil(_sigil_target)
-		var clean := Math.layer_clean(_v1, _v2, s)
-		var target_angle := 0.0 if clean else -1.2
-		_gauge_needle.rotation.y = lerpf(_gauge_needle.rotation.y, target_angle, 0.1)
+		_crank_lock.rotation.x = lerpf(_crank_lock.rotation.x, (-PI / 2.0) if ready else 0.0, 0.2)
 	if _focus_node:
 		_focus_node.rotation.y = _focusv * TAU
 	if _sigil_node:
@@ -325,57 +306,21 @@ func _sync_visuals_from_state() -> void:
 		_el_node.rotation.y = _el
 	if _layer_drum:
 		_layer_drum.rotation.y = float(_layer) * (TAU / 4.0)
-	# valve tell-tales: green when flow is clean, red when turbulent
-	for tt in [_tell_tale_a, _tell_tale_b]:
-		if tt:
-			var tm := tt.material_override as StandardMaterial3D
-			if tm:
-				var clean_tt := Math.layer_clean(_v1, _v2, Math.sigil(_sigil_target))
-				var c := Color(0.35, 0.9, 0.45) if clean_tt else Color(0.9, 0.3, 0.25)
-				tm.albedo_color = c
-				tm.emission = c
-	# sight glasses glow with flow quality
-	for sg in [_sight_glass_a, _sight_glass_b]:
-		if sg:
-			var gm := sg.material_override as StandardMaterial3D
-			if gm:
-				var ss = Math.sigil(_sigil_target)
-				var ok := Math.layer_clean(_v1, _v2, ss)
-				gm.emission_energy_multiplier = 2.5 if ok else 0.6
-				gm.albedo_color = Color(0.4, 0.8, 1.0, 0.85) if ok else Color(0.9, 0.4, 0.3, 0.7)
-	# aether reservoir level: rises with focus/flow quality
-	if _aether_liquid:
-		var sr = Math.sigil(_sigil_target)
-		var resr := Math.resolved(_az, _el, _focusv, sr)
-		var flow_ok := Math.layer_clean(_v1, _v2, sr)
-		var level := 0.25
-		if resr: level += 0.35
-		if flow_ok: level += 0.35
-		_aether_liquid.scale = Vector3(1.0, level, 1.0)
-	# gauge needle points to flow quality
+	# The gauge and reservoir read how good the image is.
 	if _gauge_needle:
-		var s = Math.sigil(_sigil_target)
-		var clean := Math.layer_clean(_v1, _v2, s)
-		var target := 0.0 if clean else -1.0
-		_gauge_needle.rotation.y = lerpf(_gauge_needle.rotation.y, target, 0.15)
-	# lamps
-	if _aether_lamp:
-		var mat := _aether_lamp.material_override as StandardMaterial3D
-		if mat:
-			var s2 = Math.sigil(_sigil_target)
-			var res := Math.resolved(_az, _el, _focusv, s2)
-			mat.emission_energy_multiplier = 2.0 if res else 0.3
-	if _ready_lamp:
-		var mat2 := _ready_lamp.material_override as StandardMaterial3D
-		if mat2:
-			var s3 = Math.sigil(_sigil_target)
-			var complete := (_layer >= LAYERS and Math.all_clean(_plate))
-			mat2.emission_energy_multiplier = 2.0 if complete else 0.1
-	if _warning_lamp:
-		var mat3 := _warning_lamp.material_override as StandardMaterial3D
-		if mat3:
-			var bad := not _crank_ready()
-			mat3.emission_energy_multiplier = 2.0 if bad else 0.1
+		_gauge_needle.rotation.y = lerpf(_gauge_needle.rotation.y, 0.0 if sharp else -1.1, 0.15)
+	if _aether_liquid:
+		_aether_liquid.scale = Vector3(1.0, 0.25 + 0.55 * _focusv + (0.2 if sharp else 0.0), 1.0)
+	for entry: Array in [[_aether_lamp, sharp, 0.3], [_ready_lamp, _crank_ready(), 0.1], [_warning_lamp, not _crank_ready(), 0.1]]:
+		var lamp: MeshInstance3D = entry[0]
+		if lamp:
+			var mat := lamp.material_override as StandardMaterial3D
+			if mat:
+				mat.emission_energy_multiplier = 2.0 if entry[1] else float(entry[2])
+	if _sigil_wall:
+		_sigil_wall.show_state(_collected, _sigil_target)
+		if _camera:
+			_sigil_wall.face(_camera.position)
 
 
 func _sync_state_from_controls() -> void:
@@ -384,8 +329,6 @@ func _sync_state_from_controls() -> void:
 			"az": _az = float(c.value)
 			"el": _el = float(c.value)
 			"focus": _focusv = float(c.value)
-			"v1": _v1 = float(c.value)
-			"v2": _v2 = float(c.value)
 			"sigil": _sigil_target = int(roundf(float(c.value)))
 
 
@@ -394,48 +337,56 @@ func _sync_state_from_controls() -> void:
 
 func _crank_ready() -> bool:
 	var s = Math.sigil(_sigil_target)
-	return Math.resolved(_az, _el, _focusv, s) and Math.layer_clean(_v1, _v2, s) and _layer < LAYERS
+	return Math.resolved(_az, _el, _focusv, s) and _layer < LAYERS and not bool(_collected[_sigil_target])
 
 
+func _focus_cap() -> float:
+	return Math.focus_cap(_az, _el, Math.sigil(_sigil_target))
+
+
+## Moving the aim by `moved` radians jars the focus, and it can never be sharper than the
+## aim allows.
+func _settle_focus(moved: float) -> void:
+	if moved > 0.0:
+		_focusv = maxf(minf(_focusv, 0.3), _focusv - moved * SLIP)
+	_focusv = minf(_focusv, _focus_cap())
+	for c in _controls:
+		if c.id == "focus":
+			c.value = _focusv
+
+
+func _refuse() -> void:
+	if _refuse_t <= 0.0:
+		_refuse_t = 0.6
+		Sound.play("unavailable", self)
+
+
+## One full turn of the wheel lays a layer; the last one brings the press down.
 func _advance_layer() -> void:
 	if _layer >= LAYERS:
 		return
-	var s = Math.sigil(_sigil_target)
-	var clean := Math.layer_clean(_v1, _v2, s)
-	_plate[_layer] = clean
 	_layer += 1
 	_crank_accum = 0.0
-	Sound.play("place" if clean else "unavailable", self)
+	Sound.play("place", self)
+	if _layer >= LAYERS:
+		_stamp_sigil()
 
 
-func _try_inscribe() -> void:
-	if _layer < LAYERS:
-		Sound.play("unavailable", self)
-		_say("The plate isn't built yet: %d of %d layers." % [_layer, LAYERS])
-		return
-	if not Math.all_clean(_plate):
-		for i in LAYERS:
-			_plate[i] = false
-		_layer = 0
-		Sound.play("unavailable", self)
-		_say("A layer was flawed. The plate has been cleared: crank again.")
-		return
-	if _collected[_sigil_target]:
-		for i in LAYERS:
-			_plate[i] = false
-		_layer = 0
-		Sound.play("unavailable", self)
-		_say("You have already forged that sigil. Turn the Sigil dial.")
-		return
-	_collected[_sigil_target] = true
-	Game.collect_card(Math.sigil(_sigil_target).card)
-	for i in LAYERS:
-		_plate[i] = false
+func _stamp_sigil() -> void:
+	var forged := _sigil_target
 	_layer = 0
+	_grabbed = -1
+	for c in _controls:
+		if c.id == "crank":
+			c.value = 0.0
+	if _collected[forged]:
+		return
+	_collected[forged] = true
+	Game.collect_card(Math.sigil(forged).card)
 	_start_stamp()
 	Sound.play("confirm", self)
 	Sound.play("reward_rise", self)
-	_say("Forged: %s! It joins Older Brother's deck." % Math.sigil(_sigil_target).name)
+	_say("Forged: %s! It is on the wall behind the press." % Math.sigil(forged).name)
 	_advance_target()
 
 
@@ -447,28 +398,25 @@ func _advance_target() -> void:
 			for c in _controls:
 				if c.id == "sigil":
 					c.value = float(_sigil_target)
+			_settle_focus(0.0)
 			return
 
 
-func _reset_state() -> void:
-	_sigil_target = 0
-	_az = 0.0; _el = 0.0; _focusv = 0.5
-	_v1 = 0.5; _v2 = 0.5
+## Starts the current sigil again: aim, focus and plate. Forged sigils are kept.
+func _reset_sigil() -> void:
+	var fresh := _az == 0.0 and _el == 0.0 and _focusv == 0.5 and _layer == 0
+	_az = 0.0
+	_el = 0.0
+	_focusv = 0.5
 	_layer = 0
 	_crank_accum = 0.0
-	for i in LAYERS:
-		_plate[i] = false
-	for c in _controls:
-		if c.has("def"):
-			c.value = c.def
 	for c in _controls:
 		match c.id:
-			"sigil": c.value = 0.0
-			"az": c.value = 0.0
-			"el": c.value = 0.0
+			"az", "el", "crank": c.value = 0.0
 			"focus": c.value = 0.5
-			"v1": c.value = 0.5
-			"v2": c.value = 0.5
+	_settle_focus(0.0)
+	Sound.play("unavailable" if fresh else "confirm", self)
+	_say("Already at the start." if fresh else "Reset: aim, focus and plate cleared.")
 
 
 func _update_camera(delta: float) -> void:
@@ -508,6 +456,14 @@ func _back_leaves() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if Sound.settings_open:
 		return
+	if _help.visible:
+		var shut: bool = event.is_action_pressed("interact") or event.is_action_pressed("back") \
+			or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+		if shut and not event.is_echo():
+			get_viewport().set_input_as_handled()
+			_help.hide()
+			Sound.play("dial_grab", self)
+		return
 	if _grabbed >= 0 and event.is_action_pressed("back") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		_grabbed = -1
@@ -539,44 +495,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _press_button(c: Dictionary) -> void:
-	if c.id == "inscribe":
-		_try_inscribe()
-	elif c.id == "reset_a" or c.id == "reset_b":
-		_press_reset(c.id.right(1))  # "a" or "b"
-
-
-## Two-hand reset: open the cover, then press one button; its partner glows for
-## four seconds and only then can the second button fire.
-func _press_reset(which: String) -> void:
-	var open: Dictionary = _reset_cover_open
-	if not bool(open[which]):
-		open[which] = true
-		Sound.play("dial_grab", self)
-		return
-	# cover is open: try to press
-	if bool(_reset_armed[which]):
-		Sound.play("unavailable", self)  # already armed this one
-		return
-	if _reset_phase == "wait":
-		Sound.play("unavailable", self)  # four-second wait not over
-		return
-	if _reset_phase == "ready" and (_reset_armed["a"] or _reset_armed["b"]):
-		# second press, in the ready window
-		_reset_state()
-		_reset_armed = {"a": false, "b": false}
-		_reset_glow = ""
-		_reset_phase = ""
-		_reset_timer = 0.0
-		open["a"] = false
-		open["b"] = false
-		Sound.play("confirm", self)
-		return
-	# first press: arm this button, the partner glows amber for the wait
-	_reset_armed[which] = true
-	_reset_glow = "b" if which == "a" else "a"
-	_reset_phase = "wait"
-	_reset_timer = 4.0
-	Sound.play("place", self)
+	match c.id:
+		"reset":
+			_reset_sigil()
+		"help":
+			_help.open()
+			Sound.play("dial_grab", self)
 
 
 # ---------- visuals ----------
@@ -612,16 +536,6 @@ func _make_materials() -> void:
 	_focus_overlay.emission = Color(0.4, 0.85, 1.0)
 	_focus_overlay.emission_energy_multiplier = 0.7
 	_focus_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_reset_glow_mat = StandardMaterial3D.new()
-	_reset_glow_mat.albedo_color = Color(1.0, 0.75, 0.25)
-	_reset_glow_mat.emission_enabled = true
-	_reset_glow_mat.emission = Color(1.0, 0.7, 0.2)
-	_reset_glow_mat.emission_energy_multiplier = 2.5
-	_reset_ready_mat = StandardMaterial3D.new()
-	_reset_ready_mat.albedo_color = Color(0.4, 1.0, 0.5)
-	_reset_ready_mat.emission_enabled = true
-	_reset_ready_mat.emission = Color(0.35, 1.0, 0.45)
-	_reset_ready_mat.emission_energy_multiplier = 3.0
 
 
 func _std(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
@@ -681,22 +595,12 @@ func _build_world() -> void:
 	_layer_drum = _model.get_node_or_null("LayerDrum") as Node3D
 	_aether_reservoir = _model.get_node_or_null("AetherReservoir") as Node3D
 	_aether_liquid = _model.get_node_or_null("AetherLiquid") as Node3D
-	_sight_glass_a = _model.get_node_or_null("SightGlassA") as MeshInstance3D
-	_sight_glass_b = _model.get_node_or_null("SightGlassB") as MeshInstance3D
-	for sg in [_sight_glass_a, _sight_glass_b]:
-		if sg:
-			var gm := _mat_aether.duplicate()
-			sg.material_override = gm
-	_tell_tale_a = _model.get_node_or_null("TellTaleA") as MeshInstance3D
-	_tell_tale_b = _model.get_node_or_null("TellTaleB") as MeshInstance3D
-	for tt in [_tell_tale_a, _tell_tale_b]:
-		if tt:
-			var tm := StandardMaterial3D.new()
-			tm.albedo_color = Color(0.9, 0.3, 0.25)
-			tm.emission_enabled = true
-			tm.emission = Color(0.9, 0.3, 0.25)
-			tm.emission_energy_multiplier = 1.5
-			tt.material_override = tm
+	# The valves, their glasses, the old covers and the lever are no longer controls.
+	for unused: String in ["ValveA", "ValveB", "TellTaleA", "TellTaleB", "SightGlassA", "SightGlassB",
+			"ResetCoverA", "ResetCoverB"]:
+		var part := _model.get_node_or_null(unused) as Node3D
+		if part:
+			part.hide()
 	_aether_lamp = _model.get_node_or_null("AetherLamp") as MeshInstance3D
 	_ready_lamp = _model.get_node_or_null("ReadyLamp") as MeshInstance3D
 	_warning_lamp = _model.get_node_or_null("WarningLamp") as MeshInstance3D
@@ -717,9 +621,8 @@ func _build_world() -> void:
 	# map controls to nodes
 	var name_map := {
 		"sigil": "SigilSelector", "az": "AzimuthKnob", "el": "ElevationKnob",
-		"focus": "FocusRing", "v1": "ValveA", "v2": "ValveB",
-		"crank": "Crank", "inscribe": "InscribeLever",
-		"reset_a": "ResetButtonA", "reset_b": "ResetButtonB",
+		"focus": "FocusRing",
+		"crank": "Crank", "reset": "ResetButtonA", "help": "ResetButtonB",
 	}
 	for c in _controls:
 		var nm: String = name_map.get(c.id, "")
@@ -730,21 +633,18 @@ func _build_world() -> void:
 			"az": _az_node = node
 			"el": _el_node = node
 			"focus": _focus_node = node
-			"v1": _valve_a_node = node
-			"v2": _valve_b_node = node
 			"crank": _crank_node = node
-			"inscribe": _lever_node = node
 	_crank_lock = _model.get_node_or_null("CrankLock") as Node3D
-	_reset_button_a = _model.get_node_or_null("ResetButtonA") as MeshInstance3D
-	_reset_button_b = _model.get_node_or_null("ResetButtonB") as MeshInstance3D
-	_reset_cover_a = _model.get_node_or_null("ResetCoverA") as Node3D
-	_reset_cover_b = _model.get_node_or_null("ResetCoverB") as Node3D
-	for cov in [_reset_cover_a, _reset_cover_b]:
-		if cov is MeshInstance3D:
-			var gm := _mat_glass.duplicate()
-			gm.albedo_color = Color(0.7, 0.85, 0.95, 0.35)
-			(cov as MeshInstance3D).material_override = gm
-
+	_lever_node = _model.get_node_or_null("InscribeLever") as Node3D  # moves with the press
+	if _lever_node:
+		_lever_node.hide()   # the wheel does the stamping now
+		# The wheel takes the lever's place, where the console screen cannot hide it.
+		var wheel := _model.get_node_or_null("Crank") as Node3D
+		if wheel:
+			var shift := Vector3(_lever_node.position.x, wheel.position.y, _lever_node.position.z) - wheel.position
+			wheel.position += shift
+			if _crank_lock:
+				_crank_lock.position += shift
 	# attractor (point cloud) in front of void window
 	_attractor_mesh = MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
@@ -1176,35 +1076,6 @@ func _update_stamp(delta: float) -> void:
 				_stamp_time = 0.0
 
 
-func _update_reset(delta: float) -> void:
-	if _reset_phase != "":
-		_reset_timer = maxf(0.0, _reset_timer - delta)
-		if _reset_timer == 0.0:
-			if _reset_phase == "wait":
-				_reset_phase = "ready"   # four seconds apart: press the partner now
-				_reset_timer = 4.0
-			else:
-				# the ready window expired: disarm, so a late press does nothing
-				_reset_phase = ""
-				_reset_glow = ""
-				_reset_armed = {"a": false, "b": false}
-	if _reset_cover_a:
-		var ta := (-PI / 2.0) if bool(_reset_cover_open["a"]) else 0.0
-		_reset_cover_a.rotation.x = lerpf(_reset_cover_a.rotation.x, ta, 0.22)
-	if _reset_cover_b:
-		var tb := (-PI / 2.0) if bool(_reset_cover_open["b"]) else 0.0
-		_reset_cover_b.rotation.x = lerpf(_reset_cover_b.rotation.x, tb, 0.22)
-	for which in ["a", "b"]:
-		var btn: MeshInstance3D = _reset_button_a if which == "a" else _reset_button_b
-		if btn:
-			if _reset_glow == which and _reset_phase == "wait":
-				btn.material_override = _reset_glow_mat   # amber: wait
-			elif _reset_glow == which and _reset_phase == "ready":
-				btn.material_override = _reset_ready_mat  # green: press now
-			else:
-				btn.material_override = null
-
-
 func _update_highlights() -> void:
 	var target_node: Node3D = null
 	var is_grab := false
@@ -1248,8 +1119,7 @@ func _clear_control_overlay(node: Node3D) -> void:
 func _update_flow_dots(delta: float) -> void:
 	if _flow_dots.is_empty():
 		return
-	var s = Math.sigil(_sigil_target)
-	var clean := Math.layer_clean(_v1, _v2, s)
+	var clean := Math.resolved(_az, _el, _focusv, Math.sigil(_sigil_target))
 	var speed := 0.10 if clean else 0.18
 	for i in _flow_dots.size():
 		_flow_dot_progress[i] = float(_flow_dot_progress[i]) + delta * speed * (0.7 + 0.3 * randf())
@@ -1351,34 +1221,21 @@ func _refresh_visuals() -> void:
 	# void window tint
 	if _void_mat:
 		_void_mat.albedo_color = (Color(0.08, 0.12, 0.25, 0.7) if res else Color(0.04, 0.05, 0.12, 0.9))
-	# disabled-state greying on crank and lever
-	var plate_complete := (_layer >= LAYERS and Math.all_clean(_plate))
-	var can_inscribe: bool = plate_complete and not _collected[_sigil_target]
+	# The wheel is greyed while it is locked.
 	if _crank_node and _crank_node is MeshInstance3D:
-		if not _crank_ready():
-			(_crank_node as MeshInstance3D).material_override = _grey_mat
-		else:
-			(_crank_node as MeshInstance3D).material_override = null
-	if _lever_node and _lever_node is MeshInstance3D:
-		if not can_inscribe:
-			(_lever_node as MeshInstance3D).material_override = _grey_mat
-		else:
-			(_lever_node as MeshInstance3D).material_override = null
+		(_crank_node as MeshInstance3D).material_override = null if _crank_ready() else _grey_mat
 
 	# LCD text (rendered into the panel, not floating)
 	if _lcd_label:
-		var flow_ok := Math.layer_clean(_v1, _v2, s)
-		var res_txt := "RESOLVED" if res else "TUNING"
-		var flow_txt := "CLEAN" if flow_ok else "TURBULENT"
-		_lcd_label.text = "SIGIL: %s\nLAYER %d/%d   SIGILS %d/%d\n%s   FLOW: %s" % [
-			String(s.name).to_upper(), _layer, LAYERS, _count_collected(), SIGIL_COUNT, res_txt, flow_txt]
+		_lcd_label.text = "SIGIL: %s\nLAYER %d/%d   SIGILS %d/%d\n%s" % [String(s.name).to_upper(), _layer, LAYERS,
+			_count_collected(), SIGIL_COUNT, "RESOLVED" if res else "TUNING"]
 
 	_refresh_hud()
 
 
 ## Everything the guide needs to know.
 func guide_state() -> Dictionary:
-	return {"sigil": _sigil_target, "az": _az, "el": _el, "focus": _focusv, "v1": _v1, "v2": _v2,
+	return {"sigil": _sigil_target, "az": _az, "el": _el, "focus": _focusv,
 		"layer": _layer, "collected": _collected}
 
 
@@ -1401,8 +1258,8 @@ func _refresh_hud() -> void:
 		var word := ""
 		match id:
 			"crank":
-				word = "keep turning right  (%d of %d layers)" % [_layer, LAYERS] if _crank_ready() \
-					else ("plate built: let go, then pull the Press lever" if _layer >= LAYERS else "locked until aim, focus and valves are all ✓")
+				word = "keep turning right: it stamps after %d (%d done)" % [LAYERS, _layer] if _crank_ready() \
+					else "locked until aim and focus are ✓"
 			"sigil":
 				word = "choose a sigil: %s" % Math.sigil(_sigil_target).name
 			_:
@@ -1427,6 +1284,32 @@ func _way_to(id: String) -> String:
 		if c.id == id:
 			return "left ◀" if _angle_diff(c.angle, _theta) > 0.0 else "right ▶"
 	return ""
+
+
+## The sigil wall on the pane behind the press, and the words on the two buttons.
+func _build_table_extras() -> void:
+	if _void_window:
+		_void_window.hide()   # the sigil wall stands in its place, larger
+	_sigil_wall = SigilWall.new()
+	_world.add_child(_sigil_wall)
+	for c in _controls:
+		if c.id not in ["reset", "help"]:
+			continue
+		var label := Label3D.new()
+		label.text = "RESET" if c.id == "reset" else "HELP"
+		label.font_size = 48
+		label.pixel_size = 0.0032
+		label.modulate = Color(1.0, 0.93, 0.74)
+		label.outline_size = 10
+		# The buttons are brought in onto the deck, clear of the hint bar.
+		var out := Vector3(cos(c.angle), 0, sin(c.angle))
+		var button: Node3D = _control_nodes.get(c.id)
+		if button:
+			button.position = out * BUTTON_R + Vector3.UP * 0.56
+		# Flat beside the button, read from the player's side.
+		label.position = out * (BUTTON_R + 0.34) + Vector3.UP * 0.62
+		label.rotation = Vector3(-PI / 2.0, PI / 2.0 - c.angle, 0)
+		_world.add_child(label)
 
 
 func _build_marker() -> void:

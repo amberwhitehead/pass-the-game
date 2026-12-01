@@ -715,3 +715,13 @@ Built with Claude Sonnet 5.5.
 - A third officer, a Captain (`blends/characters/officer_captain.py`). The three take
   turns at the desk while the other two flank the exit, changing whenever you leave a
   table (`duty_roster.gd`, `officer_pose.gd`).
+
+### A simpler Sigil Press
+
+- The two valves are gone: aim with Azimuth and Elevation, sharpen with Focus.
+  Moving the aim knocks the focus loose, and Focus stops short until the aim is true.
+- The crank and press lever are one press wheel, which stamps after four turns.
+- The two-handed reset is replaced by a Reset button for the current sigil and a Help
+  button that opens a full explanation (`observatory_help.gd`).
+- Forged sigils appear on a wall behind the press (`observatory_sigils.gd`), and the
+  last one is shown before the game closes.

@@ -5,8 +5,7 @@ extends RefCounted
 
 const Math := preload("res://minigames/observatory/observatory_math.gd")
 const NAMES := {"sigil": "Sigil dial", "az": "Azimuth", "el": "Elevation", "focus": "Focus",
-	"v1": "Valve A", "v2": "Valve B", "crank": "Crank", "inscribe": "Press lever",
-	"reset_a": "Reset button A", "reset_b": "Reset button B"}
+	"crank": "Press wheel", "reset": "Reset button", "help": "Help button"}
 ## Within these of the target a setting counts as right (they match observatory_math.gd).
 const TOLERANCE := 0.12
 const FOCUS_SLACK := 0.1
@@ -16,26 +15,22 @@ const FOCUS_SLACK := 0.1
 static func error(id: String, state: Dictionary) -> float:
 	var s := Math.sigil(int(state.sigil))
 	match id:
-		"az":
-			var d := wrapf(float(s.az) - float(state.az), -PI, PI)
-			return 0.0 if absf(float(s.az) - float(state.az)) < TOLERANCE else d
-		"el":
-			var d := float(s.el) - float(state.el)
+		"az", "el":
+			var d := float(s[id]) - float(state[id])
 			return 0.0 if absf(d) < TOLERANCE else d
 		"focus":
 			var d := float(s.focus) - float(state.focus)
 			return 0.0 if float(state.focus) > float(s.focus) - FOCUS_SLACK else d
-		"v1", "v2":
-			var d := float(s[id]) - float(state[id])
-			return 0.0 if absf(d) < TOLERANCE else d
 	return 0.0
 
 
-## "✓", or which way and roughly how far.
+## "✓", or which way and roughly how far. Focus waits for the aim.
 static func advice(id: String, state: Dictionary) -> String:
 	var d := error(id, state)
 	if d == 0.0:
 		return "✓"
+	if id == "focus" and (error("az", state) != 0.0 or error("el", state) != 0.0):
+		return "aim first"
 	var far := absf(d) > (0.6 if id in ["az", "el"] else 0.3)
 	return "turn %s%s" % ["right ▶" if d > 0.0 else "◀ left", "" if far else ", a little"]
 
@@ -44,9 +39,7 @@ static func advice(id: String, state: Dictionary) -> String:
 static func next(state: Dictionary) -> String:
 	if bool(state.collected[int(state.sigil)]):
 		return "sigil"
-	if int(state.layer) >= Math.LAYERS:
-		return "inscribe"
-	for id: String in ["az", "el", "focus", "v1", "v2"]:
+	for id: String in ["az", "el", "focus"]:
 		if error(id, state) != 0.0:
 			return id
 	return "crank"
@@ -57,14 +50,10 @@ static func task(id: String, state: Dictionary) -> String:
 	match id:
 		"sigil":
 			return "choose a sigil you haven't forged"
-		"inscribe":
-			return "the plate is ready: pull the Press lever"
 		"crank":
-			return "turn the Crank right, all the way round (%d of %d layers)" % [int(state.layer), Math.LAYERS]
+			return "spin the Press wheel to the right (%d of %d turns)" % [int(state.layer), Math.LAYERS]
 		"focus":
 			return "sharpen the image with Focus"
-		"v1", "v2":
-			return "balance %s" % NAMES[id]
 	return "aim the telescope with %s" % NAMES[id]
 
 
@@ -79,9 +68,7 @@ static func checklist(state: Dictionary) -> String:
 		"1  Match the blue cloud to the gold ghost",
 		"      Azimuth: %s" % advice("az", state),
 		"      Elevation: %s" % advice("el", state),
+		"2  Sharpen it",
 		"      Focus: %s" % advice("focus", state),
-		"2  Balance the valves",
-		"      Valve A: %s      Valve B: %s" % [advice("v1", state), advice("v2", state)],
-		"3  Crank the plate: %d of %d turns" % [int(state.layer), Math.LAYERS],
-		"4  Pull the Press lever",
-		"The covered Reset buttons are never needed."])
+		"3  Spin the Press wheel: %d of %d turns" % [int(state.layer), Math.LAYERS],
+		"The HELP button on the table explains more."])
