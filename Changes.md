@@ -845,3 +845,10 @@ Built with Claude Sonnet 5.5.
 - A station on the east wall with coffee, tea and Nebula Sap, under a rack of the
   travellers' joke mugs with gaps for the ones in use
   (`scenes/escape/break_coffee.gd`, `mug.gd`).
+
+### A conference table
+
+- A table with four chairs in the hall (`scenes/escape/conference.gd`). A couple of
+  travellers at a time come out of the seventh room, sit with paperwork, coffee, tea
+  or something luminous, and leave. Carried mugs are plain or patterned.
+- The aliens' walking code is shared with them (`walker.gd`).
