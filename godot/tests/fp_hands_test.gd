@@ -85,7 +85,10 @@ func _run() -> void:
 	_expect(_hands.right.position.x > 0.0 and _hands.left.position.x < 0.0, "Each hand stays on its own side")
 	await create_timer(0.8).timeout
 
-	# A conversation opens with a wave of the left hand.
+	# A conversation opens with a wave of the left hand. Stand back from the front desk,
+	# so the second press below has nobody in front of it to talk to.
+	_player.position = Vector3(-9.5, 0, .4)
+	await _frames(5)
 	var dialogue: Node = root.get_node("Dialogue")
 	dialogue.say("Tester", ["Hello."])
 	await create_timer(0.5).timeout

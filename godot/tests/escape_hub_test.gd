@@ -64,7 +64,10 @@ func _test_architecture() -> void:
 	var receiver: Vector3 = _room.optics._receiver.global_position
 	var door: Vector3 = _room.architecture.locked_door.global_position
 	_expect(absf(receiver.x - door.x) < 0.4 and absf(receiver.z - door.z) < 2.0, "The optical receiver sits at Door 2's frame")
-	_expect(not _ray(Vector3(-9, 0.6, 0), Vector3(3, 0.6, 0)), "The central hall remains clear for future escape-room interactions")
+	_expect(not _ray(Vector3(-5.8, 0.6, 0), Vector3(3, 0.6, 0)), "The central hall remains clear for future escape-room interactions")
+	# The front desk stands in the entry; there is a way round either end of it.
+	for z in [-1.8, 1.9]:
+		_expect(not _ray(Vector3(-9.0, 0.6, z), Vector3(-4.0, 0.6, z)), "The way past the front desk is open at z %s" % z)
 	# The lamp socket F and its lens mount N are the later, Egypt-bound extension
 	# (docs/INTERCONNECTION.md): their beam runs north-west toward Egypt's door.
 	for id: String in _room.optics.devices:

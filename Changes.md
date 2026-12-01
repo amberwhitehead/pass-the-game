@@ -705,3 +705,13 @@ Built with Claude Sonnet 5.5.
   next control, and a reason whenever the lever does nothing
   (`minigames/observatory/observatory_guide.gd`).
 - Fixed: the console screen could read RESOLVED while the crank stayed locked.
+
+### The front desk
+
+- The two signs by the entrance are replaced by a 1960s walnut desk
+  (`scenes/escape/entry_desk.gd`) with the controls printed on a mat, a keyboard and
+  a hologram of the hall to one side, and a card naming the next test.
+- Pressing the card has the officer at the desk swivel and point; the laser is gone.
+- A third officer, a Captain (`blends/characters/officer_captain.py`). The three take
+  turns at the desk while the other two flank the exit, changing whenever you leave a
+  table (`duty_roster.gd`, `officer_pose.gd`).

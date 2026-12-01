@@ -17,6 +17,9 @@ const Revisits := preload("res://scenes/escape/revisits.gd")
 const HallResume := preload("res://scenes/escape/hall_resume.gd")
 const ObjectiveConsole := preload("res://scenes/escape/objective_console.gd")
 const ControlsPlacard := preload("res://scenes/escape/controls_placard.gd")
+const EntryDesk := preload("res://scenes/escape/entry_desk.gd")
+const DutyRoster := preload("res://scenes/escape/duty_roster.gd")
+const Objectives := preload("res://scenes/escape/objectives.gd")
 const ExitCourtyard := preload("res://scenes/exit/exit_courtyard.gd")
 const Boarding := preload("res://scenes/ending/boarding.gd")
 
@@ -30,7 +33,9 @@ var hud: CanvasLayer
 var revisits: Node3D
 var hands: Node3D  ## Hands: the player's first-person hands (walk, reach, wave, hold).
 var resume: Node  ## HallResume: the saved spot, and reopening an interrupted room.
-var objective_console: Node3D  ## Shows the next objective and points its laser at it.
+var objective_console: Node3D  ## The card on the desk naming the next test.
+var entry_desk: Node3D
+var roster: Node  ## Which officer is on the desk.
 var exit_courtyard: Node3D  ## The west exit's lock, and the time machine outside.
 var _reward_pending := false
 
@@ -62,8 +67,7 @@ func _ready() -> void:
 	optics.message.connect(hud.notify)
 	add_child(optics)
 	_create_rewards()
-	_create_objective_console()
-	_create_controls_placard()
+	_create_entry_desk()
 	# Changes in the hall after other rooms are won; see docs/INTERCONNECTION.md.
 	revisits = Revisits.new()
 	add_child(revisits)
@@ -108,16 +112,13 @@ func _move_stations() -> void:
 		var placement: Dictionary = architecture.stations[node_name]
 		station.position = placement.position
 		station.rotation.y = placement.rotation_y
-	$Major.position = Vector3(-10.1, 0, -2.6)
-	$Colonel.position = Vector3(-10.1, 0, 2.6)
-	$Major.rotation.y = PI / 2
-	$Colonel.rotation.y = PI / 2
 	$MetricB.position = Vector3(8.7, 0, -6.7)
 	$MetricB.rotation.y = PI
 	$Egyptian.lines.assign(["The amber room is yours. Solve the pyramid, and I will give you two prisms for the hall."])
 	$Egyptian.lines_repeat.assign(["The reward appears beside the doorway. The light in the hall needs it."])
 	$Colonel.lines_repeat.assign(["Start with Egypt. The green light will get you into Rome. I don't make the rules."])
 	$Major.lines.assign(["Each room holds a test. The machines out here connect them. Start in the amber room."])
+	$Captain.lines_repeat.assign(["Ask the card on the desk. Whoever is sitting there will point."])
 	$DoorWest.position = Vector3(-11, 0, 0)
 	$DoorWest.rotation.y = PI / 2
 
@@ -154,23 +155,33 @@ func _create_rewards() -> void:
 		slot.message.connect(hud.notify)
 
 
-## Just inside the entrance, ahead and to the left of where the player comes in, its
-## screen facing them. Its laser finds each objective's place in the hall.
-func _create_objective_console() -> void:
+## Just inside the entrance, facing whoever walks in: the desk, with the controls mat in
+## the middle, the "next test" card to one side and an officer on duty behind it.
+func _create_entry_desk() -> void:
+	entry_desk = EntryDesk.new()
+	entry_desk.position = Vector3(-6.9, 0, 0.1)
+	add_child(entry_desk)
+	var mat := ControlsPlacard.new()
+	mat.position = entry_desk.position + Vector3(-0.1, EntryDesk.TOP, -0.12)
+	mat.rotation.y = -PI / 2.0
+	add_child(mat)
+	roster = DutyRoster.new()
+	roster.name = "DutyRoster"
+	add_child(roster)
+	roster.configure([$Major, $Colonel, $Captain], entry_desk.chair)
+	roster.pointed.connect(func(speaker: String): hud.notify("%s: That way." % speaker, 3.5))
 	objective_console = ObjectiveConsole.new()
-	objective_console.position = Vector3(-6.6, 0, -1.0)
-	objective_console.rotation.y = atan2(-2.9, 1.4)  # Its screen faces the spot the player walks in at.
+	objective_console.position = entry_desk.position + Vector3(-0.22, 0, -0.84)
+	objective_console.rotation.y = -PI / 2.0 + 0.3
 	objective_console.locate = _objective_place
+	objective_console.roster = roster
 	add_child(objective_console)
-
-
-## Straight ahead of where the player comes in, a little to the right of the walk-in
-## path, facing them: the controls, readable from the first spot.
-func _create_controls_placard() -> void:
-	var placard := ControlsPlacard.new()
-	placard.position = Vector3(-7.4, 0, 1.1)
-	placard.rotation.y = atan2(-2.1, -0.7)  # Its face points back at the entrance spot.
-	add_child(placard)
+	var follow := func(_flag := "", _value: Variant = null):
+		var place: Variant = _objective_place(Objectives.current().place)
+		if place is Vector3:
+			entry_desk.mark(place)
+	Game.flag_changed.connect(follow)
+	follow.call_deferred()
 
 
 func _objective_place(place: String) -> Variant:

@@ -1,8 +1,8 @@
 extends Node3D
-## A brass-edged placard on a stand, in front of where the player first comes into the
-## hall, listing the controls: keyboard and mouse on the left, the controller on the right.
+## A brass-edged leather mat on the front desk, listing the controls: keyboard and mouse
+## on the left, the controller on the right.
 ## Keyboard keys come from KeyBindings, so a key changed in Controls shows up here after
-## the pause menu closes. The front faces local +Z; the floor is y = 0.
+## the pause menu closes. It lies flat at y = 0, read from the +Z side.
 
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Sign := preload("res://ui/world_sign.gd")
@@ -10,8 +10,8 @@ const KeyBindings := preload("res://autoload/key_bindings.gd")
 const PadLabels := preload("res://autoload/pad_labels.gd")
 const PadGlyph := preload("res://ui/pad_glyph.gd")
 
-const BOARD_AT := Vector3(0, 1.3, .06)
-const BOARD_SIZE := Vector2(.95, .62)
+const BOARD_AT := Vector3(0, .016, 0)   ## A leather mat, a finger thick at most.
+const BOARD_SIZE := Vector2(.95, .6)
 
 const LINE_H := .05
 const GLYPH_PX := 48.0        ## Drawn button height, in pixels, before it goes on the board...
@@ -95,18 +95,14 @@ static func controller_lines() -> Array:
 
 
 func _build() -> void:
-	var body := Geometry.material(Color("16262b"), .3)
 	var brass := Geometry.material(Color("b8955a"), .75)
-	var face := Geometry.material(Color("0d1c1f"), 0.0, .25)
-	Geometry.box(self, Vector3(0, .03, 0), Vector3(.5, .06, .36), body)
-	Geometry.box(self, Vector3(-.3, .62, -.02), Vector3(.06, 1.12, .06), body, true)
-	Geometry.box(self, Vector3(.3, .62, -.02), Vector3(.06, 1.12, .06), body, true)
+	var face := Geometry.material(Color("12261f"), 0.0, .18)
 	var board := Node3D.new()
 	board.position = BOARD_AT
-	board.rotation.x = -.18  # Leaning back a little toward someone standing in front.
+	board.rotation.x = -PI / 2.0  # Flat on the desk, its foot toward the reader.
 	add_child(board)
-	Geometry.box(board, Vector3(0, 0, -.03), Vector3(BOARD_SIZE.x + .06, BOARD_SIZE.y + .06, .05), brass)
-	Geometry.box(board, Vector3(0, 0, 0), Vector3(BOARD_SIZE.x, BOARD_SIZE.y, .02), face)
+	Geometry.box(board, Vector3(0, 0, -.012), Vector3(BOARD_SIZE.x + .03, BOARD_SIZE.y + .03, .006), brass)
+	Geometry.box(board, Vector3(0, 0, 0), Vector3(BOARD_SIZE.x, BOARD_SIZE.y, .018), face)
 	var top := BOARD_SIZE.y * .5
 	var title := Label3D.new()
 	Sign.style(title, .05, Sign.GOLD)

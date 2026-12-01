@@ -38,7 +38,7 @@ Every screen must be fully playable with a controller, and with mouse and keyboa
   ```
 - **The prompt names the thing**: "Talk to Egyptian", "Adjust prism B", not a bare "Talk".
 - **No floating labels** over objects or characters (no names over heads, no tags over stands). Put identifying text *on* the object (a stand's letter on its front plate), or in the prompt.
-- **No HUD panels for world information**. The objective lives on the console by the entrance (`scenes/escape/objective_console.gd`); the controls on the How to play placard (`scenes/escape/controls_placard.gd`). Prefer an in-world object to a screen panel.
+- **No HUD panels for world information**. The next test is on a card on the front desk (`scenes/escape/objective_console.gd`; pressing it has the officer on duty point the way) and the controls on the desk's How to play mat (`scenes/escape/controls_placard.gd`). Prefer an in-world object to a screen panel.
 - **Conversations sit at the bottom of the screen**; their continue hint follows the device (R1 drawn, or CLICK).
 
 ## Targeting
