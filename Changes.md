@@ -827,3 +827,9 @@ Built with Claude Sonnet 5.5.
 ### The break room's greeting
 
 - The wall says only "You found the secret break room".
+
+### The break room as a walk-through
+
+- Entering keeps you heading the way you were: the way back is behind you on the
+  west wall, and coming out again you face into the hall. The arcade cabinet moved
+  to the south wall and the greeting to the east.

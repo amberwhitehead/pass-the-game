@@ -96,7 +96,8 @@ func _enter_and_return() -> void:
 	await _tap(KEY_E)
 	await _physics(3)
 	_expect(_secret.inside and _player.global_position.y < -5.5, "Interact enters the room")
-	_expect(is_equal_approx(_player.rotation.y, 0.0) and is_zero_approx(_player.camera.rotation.x), "Arrival faces the signs")
+	_expect(is_equal_approx(_player.rotation.y, -PI / 2) and is_zero_approx(_player.camera.rotation.x), "Arrival keeps heading east, as through a door")
+	_expect(_secret.exit.global_position.x < _player.global_position.x, "with the way back behind")
 	_expect(_player.velocity.length() < .5 and _player.is_on_floor(), "Arrival stands still on the room's floor")
 	_expect(_player.target != _secret.exit, "The return panel is not targeted on arrival")
 	# Walk about: walls are solid.
@@ -108,8 +109,8 @@ func _enter_and_return() -> void:
 	await _physics(3)
 	_expect(not _secret.inside and _player.global_position.distance_to(before.position) < .1,
 		"Return puts the player back where they were")
-	_expect(is_equal_approx(_player.rotation.y, before.yaw) and is_equal_approx(_player.camera.rotation.x, before.pitch),
-		"Return restores the facing and pitch")
+	_expect(absf(angle_difference(_player.rotation.y, before.yaw + PI)) < .001 and is_zero_approx(_player.camera.rotation.x),
+		"Returning faces away from the panel, as out of a door")
 	await _physics(20)
 	_expect(_player.is_on_floor() and absf(_player.global_position.y) < .05, "The hall floor holds after returning")
 	_expect(_room.inventory.held_item == "prism" and Game.flags == flags_before, "Carried item and progress are unchanged")
@@ -197,11 +198,11 @@ func _stand_at_panel(at: Vector3, pitch: float) -> void:
 
 
 func _walk_to_exit() -> void:
-	var stand: Vector3 = _secret.exit.get_focus_position() + Vector3(0, 0, 1.4)
+	var stand: Vector3 = _secret.exit.get_focus_position() + Vector3(1.4, 0, 0)
 	stand.y = _secret.room.global_position.y
 	_player.global_position = stand
 	_player.velocity = Vector3.ZERO
-	_player.rotation.y = 0.0
+	_player.rotation.y = PI / 2
 	_player.camera.rotation.x = -0.2
 	await _physics(6)
 

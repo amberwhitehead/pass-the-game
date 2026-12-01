@@ -31,8 +31,10 @@ const ROOM_AT := Vector3(0, -6, 0)
 const ROOM_HALF := 3.0
 const ROOM_HEIGHT := 3.2
 const GREETING := "You found the secret break room"
-const ARRIVAL := Vector3(0, 0.02, 1.5)  # Room-local: clear of every wall, facing the signs.
-const ARRIVAL_YAW := 0.0  # Facing -Z, the north wall with the signs.
+## The panel is a door: you walk through it heading east and arrive heading east, with it
+## behind you on the room's west wall.
+const ARRIVAL := Vector3(-1.7, 0.02, 0)
+const ARRIVAL_YAW := -PI / 2  # Facing +X, the east wall with the greeting.
 const HALL_ENTRANCE := {"position": Vector3(-16.5, 0.02, 0.4), "yaw": -PI / 2, "pitch": 0.0}
 
 var inside := false
@@ -70,7 +72,9 @@ func _physics_process(_delta: float) -> void:
 		var spot: Dictionary = _return
 		if spot.is_empty() or _blocked(spot.position + Vector3.UP * .02):
 			spot = HALL_ENTRANCE
-		_place(spot.position + Vector3.UP * .02, spot.yaw, spot.pitch)
+		# Coming back out of the door, you face away from it.
+		var yaw: float = wrapf(float(spot.yaw) + (PI if spot != HALL_ENTRANCE else 0.0), -PI, PI)
+		_place(spot.position + Vector3.UP * .02, yaw, 0.0)
 		inside = false
 
 
@@ -172,19 +176,22 @@ func _build_room() -> void:
 	# The travellers' board: west of the arrival, turned toward it, low enough that the
 	# signs above stay in view and the way to the return panel stays clear.
 	board = EggBoard.new()
-	board.position = Vector3(-1.55, 0, -.35)
-	board.rotation.y = .7
+	board.position = Vector3(-.5, 0, 1.75)
 	room.add_child(board)
-	# Contraband from 1985 against the east wall, screen facing into the room.
+	# Contraband from 1985 against the south wall, screen facing into the room.
 	var cabinet := ArcadeCabinet.new()
-	cabinet.position = Vector3(ROOM_HALF - .4, 0, .4)
-	cabinet.rotation.y = -PI / 2
+	cabinet.position = Vector3(1.75, 0, ROOM_HALF - .4)
+	cabinet.rotation.y = PI
 	room.add_child(cabinet)
-	var back := -ROOM_HALF + .01  # The north wall's inner face.
-	Sign.plaque(room, GREETING, "", Vector3(-.6, 2.05, back), Vector2(3.4, .6), Sign.GOLD)
+	var greeting := Node3D.new()  # High on the east wall, met on walking in.
+	greeting.position = Vector3(ROOM_HALF - .02, 2.68, 0)
+	greeting.rotation.y = -PI / 2
+	room.add_child(greeting)
+	Sign.plaque(greeting, GREETING, "", Vector3.ZERO, Vector2(3.6, .52), Sign.GOLD)
 	var way_out := Node3D.new()
 	way_out.name = "ReturnPanel"
-	way_out.position = Vector3(2.05, 0, back)
+	way_out.position = Vector3(-ROOM_HALF + .01, 0, 0)
+	way_out.rotation.y = PI / 2
 	room.add_child(way_out)
 	exit = _panel(way_out, "Return to the hall", -1)
 	Sign.plaque(way_out, "Return to the hall", "", Vector3(0, 1.95, .05), Vector2(1.1, .3), Sign.GOLD)

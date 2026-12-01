@@ -114,7 +114,7 @@ func _assets() -> void:
 
 func _visible_from_arrival() -> void:
 	var secret: Node3D = _room.get_node("SecretRoom")
-	var eye: Vector3 = secret.room.to_global(Vector3(0, 1.62, 1.5))
+	var eye: Vector3 = secret.room.to_global(Vector3(-1.7, 1.62, 0))
 	var space := (_room as Node3D).get_world_3d().direct_space_state
 	var targets := [secret.exit.get_focus_position()]
 	for label: Label3D in secret.room.find_children("*", "Label3D", true, false):
