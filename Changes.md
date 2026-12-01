@@ -884,3 +884,8 @@ Built with Claude Sonnet 5.5.
 
 - The camera outside the exit is labelled "IMPOUND LOT"; the captured time machine
   just happens to be parked in it.
+
+### Hands out of the way
+
+- The first-person hands are tucked below the view unless there is something for them
+  to do: carrying, reaching, waving or shrugging.

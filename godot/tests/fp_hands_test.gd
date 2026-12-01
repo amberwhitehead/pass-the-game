@@ -41,6 +41,15 @@ func _run() -> void:
 	var hud_text := _all_text(_room.hud)
 	_expect(not "IN YOUR HAND" in hud_text, "The HUD's In your hand panel is gone")
 
+	# With nothing to do they are tucked out of the picture.
+	_expect(not _hands.right.visible and not _hands.left.visible, "Idle, the hands are put away")
+	var view_floor := tan(deg_to_rad(_player.camera.fov / 2.0))
+	var shown := 0
+	for part: MeshInstance3D in _hands.find_children("*", "MeshInstance3D", true, false):
+		var at: Vector3 = _player.camera.to_local(part.global_position)
+		shown += int(at.z < 0.0 and -at.y / -at.z < view_floor)
+	_expect(shown == 0, "and even their parts sit below the view (%d in it)" % shown)
+
 	# Walking swings them; standing still settles them.
 	var rest: Vector3 = _hands.right.position
 	Input.action_press("move_up")
@@ -69,8 +78,11 @@ func _run() -> void:
 		for finger: Node3D in _hands.right.get_meta("fingers"):
 			tip_far = maxf(tip_far, _player.camera.to_local(finger.get_child(0).global_position).length())
 	_expect(reached > 0.06, "Interacting reaches the right hand out (%.3f)" % reached)
+	_expect(not _hands.left.visible, "while the idle hand stays away")
 	_expect(tip_far < 0.35, "Even mid-reach it stays inside the capsule (%.2f)" % tip_far)
 	await create_timer(0.6).timeout
+
+	_expect(not _hands.right.visible, "and it goes away again afterwards")
 
 	# A shrug: both hands roll palms up together, mirrored (right clockwise, left
 	# counter-clockwise by the same amount) and move out to their own sides.
@@ -104,6 +116,8 @@ func _run() -> void:
 	# Holding: the item sits in the right hand, fingers curled; that hand reaches to place it.
 	_room.inventory.exchange("prism")
 	await _frames(5)
+	await create_timer(1.0).timeout
+	_expect(_hands.right.visible, "Carrying keeps the hand up")
 	var held: Node3D = _hands.grip.get_child(0) if _hands.grip.get_child_count() > 0 else null
 	_expect(held != null and held.visible and held.get_child_count() > 0, "The carried prism sits in the right hand's grip")
 	_expect(_hands.holding and (_hands.right.get_meta("fingers")[0] as Node3D).rotation.x < -0.8, "The right hand's fingers curl round it")
