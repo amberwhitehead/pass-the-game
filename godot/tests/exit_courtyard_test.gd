@@ -99,7 +99,7 @@ func _test_ending() -> void:
 	_expect(ending.warp.get_script() == preload("res://scenes/intro/intro.gd").WooshArt, "The ending uses the opening's warp")
 	ending.warp_left = 0.01
 	await create_timer(0.3).timeout
-	_expect(ending.roll.visible and "rmurrish" in ending.roll.text, "The credits roll")
+	_expect(ending.roll.visible and "robmurrish" in ending.roll.text, "The credits roll")
 	var before: float = ending.roll.position.y
 	await create_timer(0.3).timeout
 	_expect(ending.roll.position.y < before, "The credits move upward")
