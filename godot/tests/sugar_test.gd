@@ -98,6 +98,12 @@ func _run() -> void:
 	_expect(entered > 100, "Jellies go into the chamber after it")
 	_expect(wall == 0, "and always by the doorway (%d through the wall)" % wall)
 
+	sugar.cubes[1] = {"where": Vector3(-21.0, 0, 2.0), "state": "placed"}
+	sugar.feed_jellies()
+	_expect(not jellies.food.any(func(f: Dictionary) -> bool: return f.id == "cube1"), "A cube left outdoors draws no jelly through the wall")
+	sugar.cubes[1] = {"where": sugar.HIDDEN[1], "state": "waiting"}
+	sugar._save()
+
 	_room.queue_free()
 	await process_frame
 	await _load()

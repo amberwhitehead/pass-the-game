@@ -48,6 +48,7 @@ Every screen must be fully playable with a controller, and with mouse and keyboa
 
 ## Feedback
 
+- **Setting something down**: with nothing targeted, the main button first asks anything in the group `placer` (`try_place(player)`), e.g. a held sugar cube goes on the floor under the crosshair, where a faint preview shows. Only then shrug.
 - **Never silent.** Every press does something visible. When an action can't do anything here (nothing targeted, an empty socket with empty hands, an item that doesn't fit, ○ with nothing to go back from), the hands **shrug**: `get_tree().call_group("player_feedback", "shrug")`. Add the "unavailable" sound and a hint saying why when there is a reason to give.
 - **First-person hands act things out** (`scenes/escape/fp_hands.gd`): the right hand (which holds items) reaches to use, place or take; the left waves when a conversation opens; both roll palms up, mirrored, to shrug.
 

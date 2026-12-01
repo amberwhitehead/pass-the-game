@@ -162,6 +162,9 @@ func feed_jellies() -> void:
 			continue
 		var at: Vector3 = cubes[i].where
 		var room := room_of(at)
+		# Out in the courtyard there is no way for them to follow without going through a wall.
+		if room == "" and (at.x < -17.9 or at.x > 10.9 or absf(at.z) > 7.9):
+			continue
 		food.append({"id": "cube%d" % i, "at": at + Vector3.UP * (Cube.SIZE + 0.1), "via": door_path(room), "room": room, "want": 5})
 	if cord_end != Vector3.INF:
 		food.append({"id": "cord", "at": cord_end, "via": [], "room": "", "want": 2})

@@ -66,3 +66,6 @@ minigame) whenever it has nothing else to do. Progress saves automatically, with
 save slots as you like; the title screen offers **Continue**, **New game** and **Load game**.
 Winning every minigame unlatches the hall's west exit; get in the
 time machine waiting outside for the ending and credits.
+
+The Calendar room's game is dead until its engine is charged: find a sugar cube, carry
+it into that room, put it on the floor, and wait while fed jellies fly its coils.
