@@ -26,7 +26,7 @@ func _run() -> void:
 	await _load_room()
 	var exit: Node3D = _room.exit_courtyard
 	var door: Node3D = _room.get_node("DoorWest")
-	_expect(ExitRules.required().size() == 8 and "arcade" not in ExitRules.required(), "Eight winnable minigames are required")
+	_expect(ExitRules.required().size() == 9 and "arcade" not in ExitRules.required(), "Nine winnable minigames are required")
 	_expect(not door.unlocked and _blocked() and exit.machine.is_visible_in_tree(), "The exit starts sealed, with the time machine already outside")
 	_expect(_sees_through(door), "Both door windows are real openings")
 	_expect("Roman Flow" in door.locked_message, "The refusal names what is left to pass")

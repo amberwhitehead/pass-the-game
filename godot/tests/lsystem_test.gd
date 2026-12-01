@@ -1,0 +1,204 @@
+extends "res://tests/test_suite.gd"
+## The Vine Loom: expansion and turtle, the three target silhouettes and their metric
+## cards, the grammar's edits and saves, the scene's editor/presentation path to three
+## specimens, and the loom standing in room 07's pea garden.
+## Run: python3 tools/run_tests.py lsystem
+
+const ROOM := "res://scenes/room/room.tscn"
+const SCENE := "res://minigames/lsystem/lsystem.tscn"
+const Model := preload("res://minigames/lsystem/lsystem_model.gd")
+
+var _checks := 0
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	root.size = Vector2i(1280, 720)
+	_grammar()
+	_targets()
+	_play()
+	_saves()
+	await _scene()
+	await _room()
+	print("L-system: %d checks, %d failures" % [_checks, _failures])
+	quit(0 if _failures == 0 else 1)
+
+
+func _grammar() -> void:
+	_expect(Model.expand("X", 0, 0, 1) == Model.X_RULES[0].body, "One generation substitutes the X production")
+	_expect(Model.expand("F", 0, 1, 1) == Model.F_RULES[1].body, "and the F production")
+	var twice := Model.expand("X", 0, 0, 2)
+	_expect(twice.length() > Model.expand("X", 0, 0, 1).length(), "Two generations expand again")
+
+	var upright := Model.turtle("F", 30.0)
+	_expect(int(upright.segments.size()) == 1 and is_equal_approx(float(upright.height), 1.0)
+		and is_equal_approx(float(upright.spread), 0.0) and int(upright.branches) == 0,
+		"F draws one upright stem")
+	_expect(int(upright.tips_count) == 1, "and ends in one tip")
+
+	var elbow := Model.turtle("F+F", 90.0)
+	_expect(int(elbow.segments.size()) == 2 and is_equal_approx(float(elbow.height), 1.0)
+		and is_equal_approx(float(elbow.spread), 1.0), "A right-angle turn draws across")
+
+	var branched := Model.turtle("F[+F]F", 90.0)
+	_expect(int(branched.branches) == 1 and int(branched.tips_count) == 2, "Brackets branch and make two tips")
+	var tips: PackedVector2Array = branched.tips
+	_expect(tips[0].distance_to(Vector2(-1, 1)) < 0.001, "The branch tip is the end of the shoot, not its base")
+	_expect(tips[1].distance_to(Vector2(0, 2)) < 0.001, "and the final tip is the top of the stem")
+
+	var m := Model.new()
+	_expect(m.axiom == "X" and m.add_symbol("F") and m.axiom == "XF", "A cutting grows by appending symbols")
+	m.add_symbol("+"); m.add_symbol("X")
+	_expect(m.backspace() and m.axiom == "XF+", "and shortens with DEL")
+	_expect(m.add_symbol("Q") == false, "Unknown symbols are refused")
+	m.cycle_x(1); m.cycle_f(-1); m.cycle_angle(1); m.cycle_iterations(2)
+	_expect(m.x_rule == 1 and m.f_rule == Model.F_RULES.size() - 1 and m.angle == 1 and m.iterations == 3,
+		"The rule, angle and iteration dials cycle")
+
+
+func _targets() -> void:
+	var heights: Array[float] = []
+	var spreads: Array[float] = []
+	for i in Model.TARGETS.size():
+		var m := Model.new()
+		m.target = i
+		var data: Dictionary = m.target_data()
+		var ghost: Dictionary = m.ghost()
+		var need: Dictionary = m.need()
+		_expect(float(ghost.height) >= float(need.height_min) and float(ghost.height) <= float(need.height_max),
+			"%s's ghost meets its own height card" % data.name)
+		_expect(float(ghost.spread) >= float(need.spread_min) and float(ghost.spread) <= float(need.spread_max),
+			"%s's ghost meets its spread card" % data.name)
+		_expect(int(ghost.branches) >= int(need.branches_min) and int(ghost.branches) <= int(need.branches_max),
+			"%s's ghost meets its branch card" % data.name)
+		# Copy the ghost's grammar into the player's loom.
+		m.axiom = str(data.axiom)
+		m.x_rule = int(data.x_rule)
+		m.f_rule = int(data.f_rule)
+		m.angle = int(data.angle)
+		m.iterations = int(data.iterations)
+		_expect(m.matches(), "The %s card can be matched by its own grammar" % data.name)
+		_expect(m.missing_text().is_empty(), "A match has nothing missing")
+		heights.append(float(ghost.height))
+		spreads.append(float(ghost.spread))
+	_expect(heights[0] != heights[1] or spreads[0] != spreads[1], "The first two cards ask for different plants")
+	_expect(spreads[2] > spreads[0] and spreads[2] > spreads[1], "The Crown is the broadest card")
+
+	var fresh := Model.new()
+	fresh.target = 0
+	_expect(not fresh.matches(), "A bare X with the first rules does not match the first card")
+	_expect(not fresh.missing_text().is_empty(), "and the monk can say what it wants")
+
+
+func _play() -> void:
+	var m := Model.new()
+	for i in Model.TARGETS.size():
+		m.target = i
+		var data: Dictionary = m.target_data()
+		m.axiom = str(data.axiom)
+		m.x_rule = int(data.x_rule)
+		m.f_rule = int(data.f_rule)
+		m.angle = int(data.angle)
+		m.iterations = int(data.iterations)
+		_expect(m.present(), "Presenting %s advances the card" % data.name)
+	_expect(m.finished and m.won(), "Three presented specimens finish the loom")
+
+
+func _saves() -> void:
+	var m := Model.new()
+	m.axiom = "F[+X]"; m.x_rule = 2; m.f_rule = 1; m.angle = 3; m.iterations = 2; m.target = 1
+	var state: Dictionary = m.save_state()
+	var other := Model.new()
+	other.load_state(state)
+	_expect(other.axiom == "F[+X]" and other.x_rule == 2 and other.f_rule == 1 and other.angle == 3
+		and other.iterations == 2 and other.target == 1, "A cutting and its dials round-trip")
+	other.load_state({"axiom": "Q++", "x_rule": 99, "f_rule": -1, "angle": 99, "iterations": 9, "target": 9})
+	_expect(other.axiom == "X" and other.x_rule == 0 and other.f_rule == 2 and other.angle == 4
+		and other.iterations == Model.ITERATIONS_MAX and other.target == Model.TARGETS.size() - 1,
+		"A broken save is clamped and an invalid cutting resets")
+
+
+func _scene() -> void:
+	var game: Control = load(SCENE).instantiate()
+	root.add_child(game)
+	current_scene = game
+	await process_frame
+	await process_frame
+	_expect(game.world != null and game.view.size.x > 0, "The terrarium and its viewport are built")
+	_expect(game.world.get_node_or_null("Plant") != null and game.world.get_node_or_null("TargetGhost") != null,
+		"The player's plant and the card's ghost both stand in the loom")
+	_expect(game.model.target == 0 and game.model.axiom == "X", "The loom opens on the first card and a bare cutting")
+
+	# The symbol buttons feed the cutting.
+	var symbol_button: Button = null
+	var clear_button: Button = null
+	for child in game._panel.find_children("*", "Button", true, false):
+		var button := child as Button
+		if button.text == "F":
+			symbol_button = button
+		elif button.text == "CLEAR":
+			clear_button = button
+	_expect(symbol_button != null and clear_button != null, "The editor has symbol and clear buttons")
+	if symbol_button != null:
+		symbol_button.pressed.emit()
+		_expect(game.model.axiom == "XF", "Pressing F appends to the cutting")
+	if clear_button != null:
+		clear_button.pressed.emit()
+		_expect(game.model.axiom == "X", "CLEAR plants a fresh cutting")
+
+	game.process_mode = Node.PROCESS_MODE_DISABLED
+	var result := [false, {}]
+	game.finished.connect(func(r: Dictionary):
+		result[0] = bool(r.get("won", false))
+		result[1] = r)
+	for i in Model.TARGETS.size():
+		game.model.target = i
+		var data: Dictionary = game.model.target_data()
+		game.model.axiom = str(data.axiom)
+		game.model.x_rule = int(data.x_rule)
+		game.model.f_rule = int(data.f_rule)
+		game.model.angle = int(data.angle)
+		game.model.iterations = int(data.iterations)
+		game._present()
+		if i < Model.TARGETS.size() - 1:
+			_expect(game.model.target == i + 1, "The scene advances to card %d" % (i + 2))
+	_expect(game.phase == "won", "Three presented plants win the loom")
+	_expect(game.model.target == Model.TARGETS.size() - 1, "The finished loom rests on its last card")
+	_expect(str(game._target_label.text).contains("LEDGER COMPLETE"), "and the panel closes the ledger")
+	for i in 240:
+		game._process(1.0 / 60.0)
+		if result[0]:
+			break
+	_expect(result[0], "and the scene finishes with the win")
+	_expect(str(result[1].get("axiom", "")).length() > 0 and result[1].has("x_rule"),
+		"The win keeps the grammar for the loom in the room")
+	game.queue_free()
+	await process_frame
+
+
+func _room() -> void:
+	var room: Node3D = load(ROOM).instantiate()
+	root.add_child(room)
+	current_scene = room
+	for i in 4:
+		await physics_frame
+	var loom := room.find_child("VineLoom", true, false) as Interactable
+	_expect(loom != null and loom.minigame_id == "lsystem", "The Vine Loom stands in room 07")
+	_expect(loom != null and loom.prompt == "Work the vine loom", "and its prompt names it")
+	var chamber: Vector3 = room.architecture.rooms.seventh
+	_expect(loom != null and (loom.global_position - chamber).length() < 4.0, "The loom is inside the pea garden")
+	_expect(room.find_child("PeaGarden", true, false) != null, "and shares the room with Brother Gregor's beds")
+	_expect(room.find_child("LoomPlant", true, false) != null, "The loom shows a sample plant before it is won")
+	room.queue_free()
+	await process_frame
+
+
+func _expect(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+		printerr("FAIL: %s" % what)

@@ -15,7 +15,8 @@ const HALL := Rect2(-18.0, -8.0, 29.0, 16.0)
 const MIDDLE := -0.3            ## World x at the middle of the table.
 ## Stage -> the chamber it stands in.
 const CHAMBERS := {"Egypt Fractal": "egypt", "Roman Flow": "roman", "The Brothers": "cards", "Workshop": "challenge1",
-	"Calendar": "challenge2", "Observatory": "future_north", "Pea Studbook": "seventh"}
+	"Calendar": "challenge2", "Observatory": "future_north", "Pea Studbook": "seventh",
+	"Vine Loom": "seventh"}
 
 ## Stage -> piece. A piece appears when any listed completed_minigames ID is recorded.
 ## The Brothers' two matches share one piece.
@@ -32,6 +33,7 @@ const STAGES := [
 	{"stage": "Calendar", "piece": "maya_temple", "wins": ["calendar"]},
 	{"stage": "Observatory", "piece": "metric", "wins": ["observatory"]},
 	{"stage": "Pea Studbook", "piece": "peas", "wins": ["peas"]},
+	{"stage": "Vine Loom", "piece": "vine", "wins": ["lsystem"]},
 ]
 const TOP := .8  # Table height; the plan sits on it.
 
@@ -66,10 +68,11 @@ func _ready() -> void:
 	for spec: Dictionary in Architecture.ROOM_SPECS:
 		var middle: Vector3 = spec.center
 		var side := 6.4 * SCALE
-		var stage := ""
+		var stages: Array[String] = []
 		for name_: String in CHAMBERS:
 			if CHAMBERS[name_] == spec.id:
-				stage = name_
+				stages.append(name_)
+		var stage := stages[0] if not stages.is_empty() else ""
 		var tile := Geometry.box(self, on_table(middle, .004), Vector3(side, .006, side), _dim)
 		# Three walls; the open side meets the hall.
 		var inward := Vector3(-1, 0, 0) if spec.side == "east" else Vector3(0, 0, -signf(middle.z))
@@ -77,8 +80,8 @@ func _ready() -> void:
 		for edge: Vector3 in [-inward, across, -across]:
 			var size := Vector3(.008, .022, side) if absf(edge.x) > .5 else Vector3(side, .022, .008)
 			Geometry.box(self, on_table(middle, .014) + edge * side / 2.0, size, wall)
-		if stage != "":
-			tiles[stage] = tile
+		for stage_name: String in stages:
+			tiles[stage_name] = tile
 		var title := Sign.text(self, stage if stage != "" else "Unopened", on_table(middle, .006) + inward * (side / 2.0 + .045),
 			.045, Sign.GOLD if stage != "" else Sign.MUTED)
 		title.rotation = Vector3(-PI / 2, PI, 0)  # Read from the open side of the room.
@@ -110,10 +113,15 @@ func _ready() -> void:
 
 ## Shows exactly the pieces whose stages are won in the current save.
 func refresh() -> void:
+	var lit: Dictionary = {}
 	for entry: Dictionary in STAGES:
 		var done := won(entry)
 		(pieces[entry.stage] as Node3D).visible = done
-		(tiles[entry.stage] as MeshInstance3D).material_override = _lit if done else _dim
+		if done:
+			lit[CHAMBERS[entry.stage]] = true
+	for entry: Dictionary in STAGES:
+		(tiles[entry.stage] as MeshInstance3D).material_override = \
+			_lit if lit.get(CHAMBERS[entry.stage], false) else _dim
 	exit_lamp.material_override = _lit if ExitRules.passed() else _dim
 
 

@@ -106,7 +106,7 @@ func _assets() -> void:
 	var mapped: Array = []
 	for entry: Dictionary in Board.STAGES:
 		mapped.append(entry.piece)
-	_expect(mapped.size() == 7 and "phone" not in mapped, "Seven stage pieces are mapped, apart from the phone")
+	_expect(mapped.size() == 8 and "phone" not in mapped, "Eight stage pieces are mapped, apart from the phone")
 	var plan: Node3D = Board.new()
 	root.add_child(plan)
 	var Architecture := preload("res://scenes/escape/hub_architecture.gd")
@@ -116,7 +116,11 @@ func _assets() -> void:
 		_expect(is_equal_approx(at.x, Board.on_table(spec.center).x) and is_equal_approx(at.z, Board.on_table(spec.center).z)
 			and absf(at.x) < 0.84 and absf(at.z) < 0.68, "%s stands where its chamber is in the hall" % entry.stage)
 		var lit: bool = plan.tiles[entry.stage].material_override == plan._lit
-		_expect(lit == (plan.pieces[entry.stage] as Node3D).visible, "%s's chamber is lit exactly when won" % entry.stage)
+		var any_won := false
+		for other: Dictionary in Board.STAGES:
+			if Board.CHAMBERS[other.stage] == Board.CHAMBERS[entry.stage] and Board.won(other):
+				any_won = true
+		_expect(lit == any_won, "%s's chamber is lit when any game in it is won" % entry.stage)
 	plan.queue_free()
 	var source := FileAccess.get_file_as_string("res://scenes/escape/egg_board.gd")
 	_expect("AI AGENT IMPLEMENTING A FUTURE STAGE: Connect this stage's genuine success condition" in source,

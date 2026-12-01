@@ -20,6 +20,7 @@ const AFTER_BEAM := {
 	"calendar": ["05  /  Calendar", "Feed the engine sugar, then count the days."],
 	"observatory": ["06  /  Observatory", "The sigils wait in the Observatory."],
 	"peas": ["07  /  The Pea Studbook", "Brother Gregor wants three specimens from the pea beds."],
+	"lsystem": ["07  /  The Vine Loom", "A second machine waits against the west wall of the pea garden."],
 }
 
 

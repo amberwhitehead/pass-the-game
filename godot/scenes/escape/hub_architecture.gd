@@ -18,6 +18,7 @@ const EgyptQuarters := preload("res://scenes/escape/egypt_quarters.gd")
 const EgyptSurfaces := preload("res://scenes/escape/egypt_surfaces.gd")
 const ObservatoryDen := preload("res://scenes/escape/observatory_den.gd")
 const PeaGarden := preload("res://scenes/escape/pea_garden.gd")
+const VineLoom := preload("res://scenes/escape/vine_loom.gd")
 const HEIGHT := 5.5
 const WEST := -18.0  ## The hall runs from here...
 const EAST := 11.0   ## ...to here.
@@ -194,6 +195,7 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	if spec.id == "seventh":
 		BayPortal.build(room)
 		PeaGarden.build(room)
+		VineLoom.build(room)
 	# The Observatory's blackboard: the sigils forged in its minigame.
 	if spec.id == "future_north":
 		var board: Node3D = ObservatoryBoard.new()

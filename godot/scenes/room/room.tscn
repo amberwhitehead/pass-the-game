@@ -138,8 +138,8 @@ shape = 3
 
 [node name="BrotherGregor" parent="." instance=ExtResource("3")]
 npc_name = "Brother Gregor"
-lines = Array[String](["Ah. A visitor. I am Brother Gregor, keeper of the pea studbook. Three specimens are still missing.", "Choose two parents; every child is one corner of the square. There is no luck in it, only counts.", "The card on the bench asks for the Wink, the Lantern, and the Warlord. Bring me their children."])
-lines_repeat = Array[String](["Dominant is loud; recessive hides. The pod shows all four corners. Read them.", "If the bed goes sour, take fresh stock. Even I start again in spring.", "A round pea is not a personality. A spiked, glowing warlord — that is a personality."])
+lines = Array[String](["Ah. A visitor. I am Brother Gregor, keeper of the pea studbook. Three specimens are still missing.", "Choose two parents; every child is one corner of the square. There is no luck in it, only counts.", "The card on the bench asks for the Wink, the Lantern, and the Warlord. Bring me their children.", "The loom against the west wall grows a plant from a sentence. Do not ask it to explain."])
+lines_repeat = Array[String](["Dominant is loud; recessive hides. The pod shows all four corners. Read them.", "If the bed goes sour, take fresh stock. Even I start again in spring.", "A round pea is not a personality. A spiked, glowing warlord — that is a personality.", "The studbook counts the children; the loom counts the grammar. Different ledgers, same garden."])
 model = ExtResource("m_mali_scholar")
 
 [node name="MetricA" parent="." instance=ExtResource("3")]

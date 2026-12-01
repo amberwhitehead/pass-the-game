@@ -6,7 +6,7 @@ extends RefCounted
 
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 
-const KINDS := ["phone", "pyramid", "arch", "augmented", "mainframe", "maya_temple", "metric", "peas"]
+const KINDS := ["phone", "pyramid", "arch", "augmented", "mainframe", "maya_temple", "metric", "peas", "vine"]
 
 
 static func build(kind: String) -> Node3D:
@@ -21,6 +21,7 @@ static func build(kind: String) -> Node3D:
 		"maya_temple": _maya_temple(piece)
 		"metric": _metric(piece)
 		"peas": _peas(piece)
+		"vine": _vine(piece)
 		_: push_error("Unknown board piece: " + kind)
 	return piece
 
@@ -149,6 +150,18 @@ static func _peas(piece: Node3D) -> void:
 	_box(piece, Vector3(-.028, .118, .006), Vector3(.012, .040, .012), "#38552a", .2)
 	_box(piece, Vector3(.026, .125, .004), Vector3(.014, .004, .030), "#8fd35a", 0.0, .2)  # leaf
 	_box(piece, Vector3(0, .026, .030), Vector3(.05, .004, .002), "#e8d9a8", 0.0, .3)  # card line
+
+
+## Vine Loom: a tiny branched plant on a card.
+static func _vine(piece: Node3D) -> void:
+	_box(piece, Vector3(0, .006, 0), Vector3(.10, .012, .05), "#3a2019", .1)
+	_box(piece, Vector3(0, .075, 0), Vector3(.009, .13, .009), "#4f8f3a")
+	for side: float in [-1.0, 1.0]:
+		var branch := _box(piece, Vector3(side * .028, .105, 0), Vector3(.008, .060, .008), "#4f8f3a")
+		branch.rotation.z = -side * 0.7
+		_box(piece, Vector3(side * .046, .128, 0), Vector3(.026, .006, .020), "#62b34a")
+	_sphere(piece, Vector3(0, .145, 0), .013, "#8ab84f", 0.6)
+	_box(piece, Vector3(0, .025, .030), Vector3(.05, .004, .002), "#e8d9a8", 0.0, .3)
 
 
 static func _pawn_base(piece: Node3D, color: String) -> void:
