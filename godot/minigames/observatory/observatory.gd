@@ -14,6 +14,7 @@ extends MiniGame
 const Math := preload("res://minigames/observatory/observatory_math.gd")
 const Guide := preload("res://minigames/observatory/observatory_guide.gd")
 const SigilWall := preload("res://minigames/observatory/observatory_sigils.gd")
+const Rig := preload("res://minigames/observatory/observatory_rig.gd")
 const PadLabels := preload("res://autoload/pad_labels.gd")
 const LAYERS := Math.LAYERS
 const SIGIL_COUNT := Math.SIGIL_COUNT
@@ -29,7 +30,6 @@ const RAMP_TIME := 1.0
 const VOID_Z := -4.0
 const SLIP := 0.18          ## Focus lost per radian the aim is moved.
 const WHEEL_SPEEDUP := 1.8  ## The press wheel spins faster than the fine dials.
-const BUTTON_R := 1.9
 const FINALE := 2.8         ## The last stamp and its sigil are seen before the game closes.
 
 var _theta := PI / 2.0  # start facing the machine from the south
@@ -67,8 +67,8 @@ var _lcd_vp: SubViewport
 var _lcd_label: Label
 var _lcd_screen_mat: ShaderMaterial
 var _status_label: Label3D
-const PLATEN_TOP := 0.95
-const PLATEN_PRESS := 0.30
+const PLATEN_TOP := Rig.RIM_Y + 0.59
+const PLATEN_PRESS := Rig.RIM_Y + 0.09
 const STAMP_ANTICIPATE := 0.14
 const STAMP_DESCEND := 0.16
 const STAMP_IMPACT := 0.30
@@ -76,13 +76,13 @@ const STAMP_RETRACT := 0.55
 
 # controls
 var _controls := [
-	{"id": "sigil", "label": "Sigil", "min": 0.0, "max": float(SIGIL_COUNT - 1), "def": 0.0, "angle": 4.95, "radius": 2.0, "type": "knob", "step": 1.0},
-	{"id": "az", "label": "Azimuth", "min": -PI, "max": PI, "def": 0.0, "angle": 4.55, "radius": 1.9, "type": "knob", "wrap": true},
-	{"id": "el", "label": "Elevation", "min": -1.2, "max": 1.2, "def": 0.0, "angle": 4.15, "radius": 1.9, "type": "knob"},
-	{"id": "focus", "label": "Focus", "min": 0.0, "max": 1.0, "def": 0.5, "angle": 3.1, "radius": 1.7, "type": "knob"},
-	{"id": "crank", "label": "Press wheel", "min": 0.0, "max": 1.0, "def": 0.0, "angle": 0.65, "radius": 2.1, "type": "knob", "wrap": true},
-	{"id": "reset", "label": "Reset", "angle": 3.5, "radius": 1.9, "type": "button"},
-	{"id": "help", "label": "Help", "angle": 3.75, "radius": 1.9, "type": "button"},
+	{"id": "sigil", "label": "Sigil", "min": 0.0, "max": float(SIGIL_COUNT - 1), "def": 0.0, "angle": 4.95, "radius": 2.2, "type": "knob", "step": 1.0},
+	{"id": "az", "label": "Azimuth", "min": -PI, "max": PI, "def": 0.0, "angle": 4.55, "radius": 2.2, "type": "knob", "wrap": true},
+	{"id": "el", "label": "Elevation", "min": -1.2, "max": 1.2, "def": 0.0, "angle": 4.15, "radius": 2.2, "type": "knob"},
+	{"id": "focus", "label": "Focus", "min": 0.0, "max": 1.0, "def": 0.5, "angle": 3.1, "radius": 2.2, "type": "knob"},
+	{"id": "crank", "label": "Press wheel", "min": 0.0, "max": 1.0, "def": 0.0, "angle": 0.65, "radius": 2.2, "type": "knob", "wrap": true},
+	{"id": "reset", "label": "Reset", "angle": 3.5, "radius": 2.2, "type": "button"},
+	{"id": "help", "label": "Help", "angle": 3.75, "radius": 2.2, "type": "button"},
 ]
 
 var _control_nodes := {}
@@ -111,7 +111,6 @@ var _deposit_cam: Camera3D
 var _deposit_points: MultiMeshInstance3D
 var _plate_mesh: MeshInstance3D
 var _plate_mat: ShaderMaterial
-var _lever_node: Node3D
 var _crank_node: Node3D
 var _crank_lock: Node3D
 var _lock_was_ready := false
@@ -503,10 +502,10 @@ func _make_materials() -> void:
 	_mat_glass = _std(Color(0.4, 0.7, 1.0, 0.35), 0.0, 0.1)
 	_mat_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_enamel = _std(Color(0.77, 0.48, 0.9), 0.2, 0.4)
-	_mat_aether = _std(Color(0.3, 0.6, 1.0, 0.85), 0.0, 0.2)
+	_mat_aether = _std(Color(0.25, 1.0, 0.5, 0.85), 0.0, 0.2)
 	_mat_aether.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_aether.emission_enabled = true
-	_mat_aether.emission = Color(0.3, 0.6, 1.0)
+	_mat_aether.emission = Color(0.2, 0.9, 0.45)
 	_mat_aether.emission_energy_multiplier = 1.4
 	_grey_mat = StandardMaterial3D.new()
 	_grey_mat.albedo_color = Color(0.4, 0.4, 0.45)
@@ -549,9 +548,9 @@ func _build_world() -> void:
 
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.008, 0.012, 0.03)
+	env.background_color = Color(0.006, 0.016, 0.014)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.4, 0.45, 0.6)
+	env.ambient_light_color = Color(0.38, 0.52, 0.5)
 	env.ambient_light_energy = 0.6
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
@@ -563,17 +562,11 @@ func _build_world() -> void:
 	_world = Node3D.new()
 	_vp.add_child(_world)
 
-	# load the Blender-built platform
-	const PLATFORM_MODEL := preload("res://assets/props/observatory_platform.glb")
-	_model = PLATFORM_MODEL.instantiate()
+	# the machine itself
+	_model = Rig.new()
 	_world.add_child(_model)
 	# cache nodes by name
 	_telescope = _model.get_node_or_null("TelescopeMount")
-	_void_window = _model.get_node_or_null("VoidWindow") as MeshInstance3D
-	if _void_window:
-		_void_mat = _mat_glass.duplicate()
-		_void_mat.albedo_color = Color(0.05, 0.08, 0.18, 0.85)
-		_void_window.material_override = _void_mat
 	_plate_mesh = _model.get_node_or_null("InscriptionPlate") as MeshInstance3D
 	if _plate_mesh:
 		_plate_mat = ShaderMaterial.new()
@@ -584,12 +577,6 @@ func _build_world() -> void:
 	_layer_drum = _model.get_node_or_null("LayerDrum") as Node3D
 	_aether_reservoir = _model.get_node_or_null("AetherReservoir") as Node3D
 	_aether_liquid = _model.get_node_or_null("AetherLiquid") as Node3D
-	# The valves, their glasses, the old covers and the lever are no longer controls.
-	for unused: String in ["ValveA", "ValveB", "TellTaleA", "TellTaleB", "SightGlassA", "SightGlassB",
-			"ResetCoverA", "ResetCoverB"]:
-		var part := _model.get_node_or_null(unused) as Node3D
-		if part:
-			part.hide()
 	_aether_lamp = _model.get_node_or_null("AetherLamp") as MeshInstance3D
 	_ready_lamp = _model.get_node_or_null("ReadyLamp") as MeshInstance3D
 	_warning_lamp = _model.get_node_or_null("WarningLamp") as MeshInstance3D
@@ -624,16 +611,6 @@ func _build_world() -> void:
 			"focus": _focus_node = node
 			"crank": _crank_node = node
 	_crank_lock = _model.get_node_or_null("CrankLock") as Node3D
-	_lever_node = _model.get_node_or_null("InscribeLever") as Node3D  # moves with the press
-	if _lever_node:
-		_lever_node.hide()   # the wheel does the stamping now
-		# The wheel takes the lever's place, where the console screen cannot hide it.
-		var wheel := _model.get_node_or_null("Crank") as Node3D
-		if wheel:
-			var shift := Vector3(_lever_node.position.x, wheel.position.y, _lever_node.position.z) - wheel.position
-			wheel.position += shift
-			if _crank_lock:
-				_crank_lock.position += shift
 	# attractor (point cloud) in front of void window
 	_attractor_mesh = MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
@@ -662,9 +639,9 @@ func _build_world() -> void:
 	(gmm.mesh as SphereMesh).radial_segments = 6
 	(gmm.mesh as SphereMesh).rings = 3
 	_ghost_mat = StandardMaterial3D.new()
-	_ghost_mat.albedo_color = Color(1.0, 0.85, 0.4, 0.28)
+	_ghost_mat.albedo_color = Color(1.0, 0.45, 0.85, 0.28)
 	_ghost_mat.emission_enabled = true
-	_ghost_mat.emission = Color(1.0, 0.75, 0.3)
+	_ghost_mat.emission = Color(1.0, 0.3, 0.75)
 	_ghost_mat.emission_energy_multiplier = 0.8
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	gmm.mesh.surface_set_material(0, _ghost_mat)
@@ -682,7 +659,7 @@ func _build_world() -> void:
 	(tmm.mesh as SphereMesh).radial_segments = 6
 	(tmm.mesh as SphereMesh).rings = 3
 	_trail_mat = _mat_aether.duplicate()
-	_trail_mat.albedo_color = Color(0.3, 0.6, 1.0, 0.25)
+	_trail_mat.albedo_color = Color(0.2, 0.9, 0.45, 0.25)
 	_trail_mat.emission_energy_multiplier = 0.6
 	tmm.mesh.surface_set_material(0, _trail_mat)
 	tmm.instance_count = pts.size()
@@ -699,7 +676,7 @@ func _build_world() -> void:
 	(tmm2.mesh as SphereMesh).radius = 0.02
 	(tmm2.mesh as SphereMesh).height = 0.04
 	_trail_mat2 = _mat_aether.duplicate()
-	_trail_mat2.albedo_color = Color(0.3, 0.6, 1.0, 0.15)
+	_trail_mat2.albedo_color = Color(0.2, 0.9, 0.45, 0.15)
 	_trail_mat2.emission_energy_multiplier = 0.4
 	tmm2.mesh.surface_set_material(0, _trail_mat2)
 	tmm2.instance_count = pts.size()
@@ -716,7 +693,7 @@ func _build_world() -> void:
 	(tmm3.mesh as SphereMesh).radius = 0.015
 	(tmm3.mesh as SphereMesh).height = 0.03
 	_trail_mat3 = _mat_aether.duplicate()
-	_trail_mat3.albedo_color = Color(0.3, 0.6, 1.0, 0.08)
+	_trail_mat3.albedo_color = Color(0.2, 0.9, 0.45, 0.08)
 	_trail_mat3.emission_energy_multiplier = 0.2
 	tmm3.mesh.surface_set_material(0, _trail_mat3)
 	tmm3.instance_count = pts.size()
@@ -747,7 +724,7 @@ func _build_world() -> void:
 	var spmesh := SphereMesh.new()
 	spmesh.radius = 0.04; spmesh.height = 0.08
 	_stamp_particles.draw_pass_1 = spmesh
-	_stamp_particles.position = Vector3(0, 0.2, 1.4)
+	_stamp_particles.position = Rig.around(Rig.PRESS_ANGLE, Rig.CONTROL_R, Rig.RIM_Y + 0.1)
 	_stamp_particles.emitting = false
 	_world.add_child(_stamp_particles)
 
@@ -778,9 +755,9 @@ func _build_world() -> void:
 	(dmm.mesh as SphereMesh).radial_segments = 4
 	(dmm.mesh as SphereMesh).rings = 2
 	var dmat := _mat_aether.duplicate()
-	dmat.albedo_color = Color(0.6, 0.85, 1.0, 1.0)
+	dmat.albedo_color = Color(0.65, 1.0, 0.75, 1.0)
 	dmat.emission_enabled = true
-	dmat.emission = Color(0.4, 0.7, 1.0)
+	dmat.emission = Color(0.3, 0.95, 0.5)
 	dmat.emission_energy_multiplier = 2.0
 	dmm.mesh.surface_set_material(0, dmat)
 	var dpts := Math.attractor_points(Math.sigil(0).shape)
@@ -809,13 +786,6 @@ func _build_world() -> void:
 	cr.material = tmat
 	_trail_vp.add_child(cr)
 
-	# void window: a dark, faintly glowing pane (the attractor is the star)
-	if _void_window and _void_mat:
-		_void_mat.albedo_color = Color(0.03, 0.05, 0.12, 0.9)
-		_void_mat.emission_enabled = true
-		_void_mat.emission = Color(0.05, 0.1, 0.25)
-		_void_mat.emission_energy_multiplier = 0.6
-
 	# flow dots along pipes (animated in _process)
 	for i in 12:
 		var d := MeshInstance3D.new()
@@ -824,22 +794,12 @@ func _build_world() -> void:
 		sm.radial_segments = 6; sm.rings = 3
 		d.mesh = sm
 		var m := _mat_aether.duplicate()
-		m.albedo_color = Color(0.3, 0.6, 1.0, 0.85)
+		m.albedo_color = Color(0.25, 1.0, 0.5, 0.85)
 		d.material_override = m
 		d.position = Vector3(0, 0.15, 0)
 		_world.add_child(d)
 		_flow_dots.append(d)
 		_flow_dot_progress.append(randf())
-
-	# engraved nameplate
-	var nameplate := Label3D.new()
-	nameplate.text = "THE AETHERIC SIGIL PRESS"
-	nameplate.font_size = 28
-	nameplate.pixel_size = 0.003
-	nameplate.modulate = Color(0.15, 0.12, 0.08)
-	nameplate.position = Vector3(0, 0.72, 2.2)
-	nameplate.rotation.y = PI
-	_world.add_child(nameplate)
 
 	# true LCD: a SubViewport renders the text, a dot-matrix shader draws it on the panel
 	_lcd_vp = SubViewport.new()
@@ -863,13 +823,22 @@ func _build_world() -> void:
 	# screen quad flush on the console panel
 	var lcd_screen := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = Vector2(1.24, 0.36)
+	qm.size = Vector2(1.08, 0.33)
 	lcd_screen.mesh = qm
 	_lcd_screen_mat = ShaderMaterial.new()
 	_lcd_screen_mat.shader = preload("res://shaders/lcd_display.gdshader")
 	_lcd_screen_mat.set_shader_parameter("text_tex", _lcd_vp.get_texture())
 	lcd_screen.material_override = _lcd_screen_mat
-	lcd_screen.position = Vector3(0, 1.20, 2.30)
+	# Set low into the front of the rim, leaning back toward the player.
+	lcd_screen.position = Vector3(0, Rig.RIM_Y + 0.13, 2.36)
+	lcd_screen.rotation.x = -1.0
+	var bezel := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(1.2, 0.43, 0.08)
+	bezel.mesh = box
+	bezel.material_override = _std(Color(0.05, 0.06, 0.07), 0.6, 0.4)
+	bezel.transform = lcd_screen.transform.translated_local(Vector3(0, 0, -0.05))
+	_world.add_child(bezel)
 	_world.add_child(lcd_screen)
 	_status_label = null
 
@@ -882,7 +851,7 @@ func _build_world() -> void:
 	# light
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-35, 40, 0)
-	light.light_energy = 1.2
+	light.light_energy = 0.8
 	_world.add_child(light)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-20, -120, 0)
@@ -990,22 +959,11 @@ func _build_control(c: Dictionary) -> Node3D:
 	return root
 
 
-## The copper duct path in Godot coordinates (mirrors the Blender duct).
-const DUCT_PATH := [
-	Vector3(0.0, 1.0, -1.5),
-	Vector3(-1.2, 0.8, -1.0),
-	Vector3(-1.7, 0.7, -0.3),
-	Vector3(-1.4, 0.7, 0.6),
-	Vector3(0.2, 0.7, 0.9),
-	Vector3(1.2, 0.7, 0.9),
-]
-
-
 func _path_point(t: float) -> Vector3:
-	var seg := t * float(DUCT_PATH.size() - 1)
-	var i := clampi(int(seg), 0, DUCT_PATH.size() - 2)
+	var seg := t * float(Rig.CONDUIT.size() - 1)
+	var i := clampi(int(seg), 0, Rig.CONDUIT.size() - 2)
 	var f := seg - float(i)
-	return DUCT_PATH[i].lerp(DUCT_PATH[i + 1], f)
+	return Rig.CONDUIT[i].lerp(Rig.CONDUIT[i + 1], f)
 
 
 func _start_stamp() -> void:
@@ -1022,10 +980,9 @@ func _ease_out(t: float) -> float:
 
 
 func _update_stamp(delta: float) -> void:
-	if _press_platen == null or _lever_node == null:
+	if _press_platen == null:
 		return
 	if _stamp_phase == "idle":
-		_lever_node.rotation.x = lerpf(_lever_node.rotation.x, 0.0, 0.18)
 		_press_platen.position.y = lerpf(_press_platen.position.y, PLATEN_TOP, 0.12)
 		return
 	_stamp_time += delta
@@ -1034,7 +991,6 @@ func _update_stamp(delta: float) -> void:
 			var t := _stamp_time / STAMP_ANTICIPATE
 			var e := _ease_out(t)
 			_press_platen.position.y = lerpf(PLATEN_TOP, PLATEN_TOP + 0.05, e)
-			_lever_node.rotation.x = lerpf(0.0, -0.14, e)
 			if t >= 1.0:
 				_stamp_phase = "descend"
 				_stamp_time = 0.0
@@ -1042,7 +998,6 @@ func _update_stamp(delta: float) -> void:
 			var t := _stamp_time / STAMP_DESCEND
 			var e := t * t  # accelerate into the plate
 			_press_platen.position.y = lerpf(PLATEN_TOP + 0.05, PLATEN_PRESS, e)
-			_lever_node.rotation.x = lerpf(-0.14, PI / 2.0, e)
 			if t >= 1.0:
 				_stamp_phase = "impact"
 				_stamp_time = 0.0
@@ -1050,7 +1005,6 @@ func _update_stamp(delta: float) -> void:
 				Sound.play("place", self)
 		"impact":
 			_press_platen.position.y = PLATEN_PRESS
-			_lever_node.rotation.x = PI / 2.0
 			_shake = lerpf(_shake, 0.0, 0.22)
 			if _stamp_time >= STAMP_IMPACT:
 				_stamp_phase = "retract"
@@ -1059,7 +1013,6 @@ func _update_stamp(delta: float) -> void:
 			var t := _stamp_time / STAMP_RETRACT
 			var e := _ease_out(t)
 			_press_platen.position.y = lerpf(PLATEN_PRESS, PLATEN_TOP, e)
-			_lever_node.rotation.x = lerpf(PI / 2.0, 0.0, e)
 			if t >= 1.0:
 				_stamp_phase = "idle"
 				_stamp_time = 0.0
@@ -1134,7 +1087,7 @@ func _refresh_visuals() -> void:
 	var tune := clampf(0.55 * align + 0.45 * focus_f, 0.0, 1.0)
 	var res := Math.resolved(_az, _el, _focusv, s)
 	if _attractor_mat:
-		_attractor_mat.albedo_color = Color(0.22, 0.32, 0.48, 0.6).lerp(Color(0.7, 0.92, 1.0, 0.98), tune)
+		_attractor_mat.albedo_color = Color(0.12, 0.40, 0.24, 0.6).lerp(Color(0.65, 1.0, 0.75, 0.98), tune)
 		_attractor_mat.emission_energy_multiplier = lerpf(0.5, 2.8, tune)
 	# the ghost fades out as the live cloud matches it
 	if _ghost_mat:
@@ -1216,8 +1169,8 @@ func _refresh_visuals() -> void:
 
 	# LCD text (rendered into the panel, not floating)
 	if _lcd_label:
-		_lcd_label.text = "SIGIL: %s\nLAYER %d/%d   SIGILS %d/%d\n%s" % [String(s.name).to_upper(), _layer, LAYERS,
-			_count_collected(), SIGIL_COUNT, "RESOLVED" if res else "TUNING"]
+		_lcd_label.text = "SIGIL %d/%d: %s\nLAYER  %d/%d\n%s" % [_count_collected(), SIGIL_COUNT,
+			String(s.name).trim_prefix("The ").to_upper(), _layer, LAYERS, "RESOLVED" if res else "TUNING"]
 
 	_refresh_hud()
 
@@ -1294,30 +1247,10 @@ func _way_to(id: String) -> String:
 	return ""
 
 
-## The sigil wall on the pane behind the press, and the words on the two buttons.
+## The sigil wall behind the machine.
 func _build_table_extras() -> void:
-	if _void_window:
-		_void_window.hide()   # the sigil wall stands in its place, larger
 	_sigil_wall = SigilWall.new()
 	_world.add_child(_sigil_wall)
-	for c in _controls:
-		if c.id not in ["reset", "help"]:
-			continue
-		var label := Label3D.new()
-		label.text = "RESET" if c.id == "reset" else "HELP"
-		label.font_size = 48
-		label.pixel_size = 0.0032
-		label.modulate = Color(1.0, 0.93, 0.74)
-		label.outline_size = 10
-		# The buttons are brought in onto the deck, clear of the hint bar.
-		var out := Vector3(cos(c.angle), 0, sin(c.angle))
-		var button: Node3D = _control_nodes.get(c.id)
-		if button:
-			button.position = out * BUTTON_R + Vector3.UP * 0.56
-		# Flat beside the button, read from the player's side.
-		label.position = out * (BUTTON_R + 0.34) + Vector3.UP * 0.62
-		label.rotation = Vector3(-PI / 2.0, PI / 2.0 - c.angle, 0)
-		_world.add_child(label)
 
 
 func _build_marker() -> void:

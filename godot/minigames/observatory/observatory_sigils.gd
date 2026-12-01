@@ -1,6 +1,6 @@
 extends Node3D
 ## The five sigils on a dark pane behind the press: a dim empty slot for each one still
-## to forge, its gold shape and name once forged, and a frame round the current one.
+## to forge, its green shape and name once forged, and a frame round the current one.
 
 const Math := preload("res://minigames/observatory/observatory_math.gd")
 
@@ -21,14 +21,14 @@ var _bright: StandardMaterial3D
 
 func _ready() -> void:
 	name = "SigilWall"
-	_gold = _glow(Color(1.0, 0.84, 0.42), 1.5)
-	_dim = _glow(Color(0.30, 0.38, 0.55), 0.8)
-	_bright = _glow(Color(0.5, 1.0, 0.85), 1.3)
+	_gold = _glow(Color(0.45, 1.0, 0.62), 1.5)
+	_dim = _glow(Color(0.16, 0.42, 0.34), 1.0)
+	_bright = _glow(Color(1.0, 0.42, 0.82), 1.3)
 	var pane := MeshInstance3D.new()
 	var slab := BoxMesh.new()
 	slab.size = Vector3(PANE.x, PANE.y, 0.06)
 	pane.mesh = slab
-	pane.material_override = _glow(Color(0.035, 0.055, 0.13), 1.0)
+	pane.material_override = _glow(Color(0.012, 0.055, 0.042), 1.0)
 	pane.position = PANE_AT
 	add_child(pane)
 	var holder := Node3D.new()
@@ -105,4 +105,4 @@ func show_state(collected: Array, target: int) -> void:
 		slot.empty.visible = not have
 		slot.frame.visible = i == target and not have
 		slot.name.text = Math.sigil(i).name.trim_prefix("The ") if have else "?"
-		slot.name.modulate = Color(1.0, 0.86, 0.5) if have else Color(0.55, 0.68, 0.92)
+		slot.name.modulate = Color(0.6, 1.0, 0.72) if have else Color(0.4, 0.75, 0.65)

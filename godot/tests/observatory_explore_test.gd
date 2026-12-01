@@ -187,8 +187,18 @@ func _run() -> void:
 	_puzzle._unhandled_input(_key(KEY_E))
 	_puzzle._process(0.02)
 	_expect(not sheet.visible and not _puzzle._marker.visible, "Help again hides them")
-	var valves: Node3D = _puzzle._model.get_node("ValveA")
-	_expect(not valves.visible and _puzzle._controls.size() == 7, "no valves: seven controls remain")
+	_expect(_puzzle._model.get_node_or_null("ValveA") == null and _puzzle._controls.size() == 7, "no valves: seven controls remain")
+	# No aim can put the sensor head into the deck.
+	var head: Node3D = _puzzle._telescope.get_child(1)
+	var lowest := 10.0
+	for az in [-3.0, -1.5, 0.0, 1.5, 3.0]:
+		for el in [-1.2, -0.6, 0.0, 0.6, 1.2]:
+			_puzzle._telescope.rotation = Vector3(el, -az, 0)
+			lowest = minf(lowest, head.global_position.y)
+	_expect(lowest - 0.16 > 0.25, "the sensor head clears the deck at every aim (%.2f)" % lowest)
+	for c in _puzzle._controls:
+		var node: Node3D = _puzzle._control_nodes.get(c.id)
+		_expect(node != null and node.visible, "%s is on the machine" % c.label)
 	_close()
 
 	# --- 4c. the guide leads a player who does only what it says ---

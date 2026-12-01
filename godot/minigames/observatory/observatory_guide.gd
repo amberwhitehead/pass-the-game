@@ -65,12 +65,12 @@ static func checklist(state: Dictionary) -> String:
 	var title := "Forged %d of %d.   Now: %s%s" % [count, Math.SIGIL_COUNT, s.name,
 		" (already forged)" if bool(state.collected[int(state.sigil)]) else ""]
 	return "\n".join([title,
-		"1  Match the blue cloud to the gold ghost",
+		"1  Match the green cloud to the pink ghost",
 		"      Azimuth: %s" % advice("az", state),
 		"      Elevation: %s" % advice("el", state),
 		"2  Sharpen it",
 		"      Focus: %s" % advice("focus", state),
 		"3  Spin the Press wheel: %d of %d turns" % [int(state.layer), Math.LAYERS],
-		"Moving the aim loosens the focus, which only comes",
-		"fully sharp on a true aim. RESET restarts this sigil.",
+		"Moving the aim loosens the focus.",
+		"RESET restarts this sigil.",
 		"Press HELP again to hide this."])

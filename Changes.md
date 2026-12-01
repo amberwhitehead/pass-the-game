@@ -732,3 +732,11 @@ Built with Claude Sonnet 5.5.
   tempo (104 to 140 bpm, pitch with it), and four lit pads add or drop a shaker,
   arpeggio, toms and stabs (`scenes/escape/dj_control.gd`). The second button goes the
   other way on the platters.
+
+### A new look for the Sigil Press
+
+- The brass instrument is replaced by a salvaged metric machine
+  (`minigames/observatory/observatory_rig.gd`): an eight-sided deck of riveted plate
+  and circuitry with every control on its rim, a sensor head on a ring round the
+  cloud that can no longer pass into the table, a low-set segment display, and a
+  green and pink palette. The old model file is kept.
