@@ -1,5 +1,5 @@
 extends "res://tests/test_suite.gd"
-## The dressed chambers: 05 Calendar's wheel and open atrium, and 04 Workshop's machine
+## The dressed rooms: the main hall's light court, 05 Calendar's wheel and open atrium, and 04 Workshop's machine
 ## room, whose racks are solid and whose doorway, portal ring and platform stay as they were.
 ## Run: python3 tools/run_tests.py hall_dressing
 
@@ -22,12 +22,30 @@ func _run() -> void:
 	current_scene = _room
 	for i in 5:
 		await physics_frame
+	_hall()
 	_calendar()
 	_workshop()
 	_room.queue_free()
 	await process_frame
 	print("Hall dressing: %d checks, %d failures" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
+
+
+## The light court is all overhead, and the refraction emitter hasn't moved.
+func _hall() -> void:
+	var atrium: Node3D = _room.find_child("HallAtrium", true, false)
+	_expect(atrium != null, "The main hall has its atrium")
+	var bounds: AABB = atrium.get_meta("bounds")
+	var lowest := bounds.position.y
+	var highest := bounds.end.y
+	_expect(highest > 12.0, "It rises well above the old ceiling (%.1f)" % highest)
+	_expect(lowest > 4.2, "Nothing hangs into the player's view (%.2f)" % lowest)
+	var emitter := preload("res://scenes/escape/optics_model.gd").world(Vector2.ZERO, 4.8)
+	var found := false
+	for view: MeshInstance3D in _room.find_children("*", "MeshInstance3D", true, false):
+		if view.global_position.is_equal_approx(emitter) and view.mesh is CylinderMesh:
+			found = true
+	_expect(found, "The refraction emitter hangs where it did")
 
 
 func _calendar() -> void:

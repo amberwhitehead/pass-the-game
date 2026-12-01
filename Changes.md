@@ -652,3 +652,15 @@ Built with Claude Sonnet 5.5.
 - Wall sockets, with an orange extension cord from the east wall out into the main
   hall. The portal ring and platform are unchanged.
 - `hall_dressing_test` covers both new rooms.
+
+### The main hall's atrium
+
+- The flat ceiling is now a two-tier light court (`scenes/escape/hall_atrium.gd`):
+  cantilevered concrete planting trays over oak slat soffits, upright art glass
+  between slim fins, two tie beams, and a solid waffle roof.
+- Planters, ferns, trailing vines, hanging bowls and bird perches
+  (`scenes/escape/hall_atrium_planting.gd`).
+- White grow lamps, and a brighter hall: six white lights in place of four tinted
+  ones and a stronger, more neutral ambient light (this also brightens the side
+  rooms and courtyard a little). The per-object light limit is raised to 16.
+- The refraction emitter is in the same place, now hung from a beam.

@@ -10,6 +10,7 @@ const BrothersRoom := preload("res://scenes/escape/brothers_room.gd")
 const ObservatoryBoard := preload("res://scenes/escape/observatory_board.gd")
 const CalendarAtrium := preload("res://scenes/escape/calendar_atrium.gd")
 const WorkshopComputers := preload("res://scenes/escape/workshop_computers.gd")
+const HallAtrium := preload("res://scenes/escape/hall_atrium.gd")
 const HEIGHT := 5.5
 const ROOM_HALF := 3.2
 const OPENING_HALF := 1.6
@@ -34,7 +35,6 @@ static func build(parent: Node3D) -> Dictionary:
 		"floor": Geometry.material(Color(0.045, 0.065, 0.08), 0.4),
 		"tile": Geometry.surface(Color(0.20, 0.235, 0.245), 0.42, .51),
 		"ceiling": Geometry.surface(Color(0.08, 0.105, 0.12), 0.25, .75),
-		"light": Geometry.material(Color(0.58, 0.79, 0.87), 0.0, 1.4),
 	}
 	Geometry.floor_tiles(root, Vector3.ZERO, Vector2(22, 16), mats.floor, mats.tile)
 	_wall_with_openings(root, -11.0, 11.0, -8.0, true, [-6.0, 2.0], mats.wall)
@@ -43,13 +43,11 @@ static func build(parent: Node3D) -> Dictionary:
 	_wall_with_openings(root, -8.0, 8.0, -11.0, false, [0.0], mats.wall)
 	# Above the west exit. The wall behind its leaves belongs to exit_courtyard.gd.
 	Geometry.box(root, Vector3(-11.18, 3.1, 0), Vector3(0.15, 0.8, 3.2), mats.wall, true)
-	Geometry.box(root, Vector3(0, HEIGHT + 0.1, 0), Vector3(22.4, 0.2, 16.4), mats.ceiling)
-	for x in [-7.0, 0.0, 7.0]:
-		Geometry.box(root, Vector3(x, HEIGHT - 0.12, 0), Vector3(0.22, 0.25, 16), mats.frame)
-		Geometry.box(root, Vector3(x, HEIGHT - 0.26, 0), Vector3(0.085, 0.035, 13.8), mats.light)
-	for x in [-6.0, 6.0]:
-		for z in [-4.5, 4.5]:
-			Geometry.lamp(root, Vector3(x, HEIGHT - 0.7, z), Color(0.76, 0.87, 0.94) if x > 0 else Color(1.0, 0.86, 0.68), 12.0, 1.1)
+	HallAtrium.build(root)
+	# White grow light, brighter than the old amber and blue pairs.
+	for x: float in [-7.0, 0.0, 7.0]:
+		for z: float in [-4.0, 4.0]:
+			Geometry.lamp(root, Vector3(x, HEIGHT - 0.5, z), Color(0.95, 0.97, 1.0), 12.0, 2.3)
 	Details.build(root)
 	Sign.plaque(root, "REFRACTION HALL", "A PLACE BETWEEN TESTS", Vector3(7.2, 4.02, -7.73), Vector2(4.7, .73), Sign.GOLD)
 	var result := {"root": root, "stations": {}, "rooms": {}, "locked_door": null}
