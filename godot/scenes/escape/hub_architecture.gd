@@ -4,6 +4,7 @@ extends RefCounted
 
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Details := preload("res://scenes/escape/hub_details.gd")
+const DoorFrames := preload("res://scenes/escape/door_frames.gd")
 const Sign := preload("res://ui/world_sign.gd")
 const Door := preload("res://scenes/escape/escape_door.gd")
 const BrothersRoom := preload("res://scenes/escape/brothers_room.gd")
@@ -179,20 +180,10 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	frame.position = entry
 	frame.rotation.y = yaw
 	room.add_child(frame)
-	for side: float in [-1.0, 1.0]:
-		Geometry.box(frame, Vector3(side * 1.5, 1.75, 0), Vector3(0.2, 3.5, 0.42), mats.frame, true)
-		Geometry.box(frame, Vector3(side * 1.5, 1.75, 0.225), Vector3(0.045, 3.05, 0.035), strip)
-	Geometry.box(frame, Vector3(0, 3.58, 0), Vector3(3.2, 0.16, 0.42), mats.frame)
-	Geometry.box(frame, Vector3(0, 3.58, 0.225), Vector3(2.95, 0.045, 0.035), strip)
+	DoorFrames.build(frame, spec.id, accent)
 	var titles: Dictionary = {"egypt": "Egypt Fractal", "future_north": "Observatory", "challenge1": "Workshop", "challenge2": "Calendar", "cards": "The Brothers", "roman": "Roman Flow", "seventh": "Unopened", "eighth": "Unopened"}
 	var subtitles: Dictionary = {"egypt": "LIGHT / FORM / PATTERN", "future_north": "BEYOND THE KNOWN", "challenge1": "IDEAS UNDER CONSTRUCTION", "challenge2": "THE SHAPE OF TIME", "cards": "A GAME OF SMALL WAGERS", "roman": "ORDER THROUGH FLOW", "seventh": "AN EXHIBIT YET TO COME", "eighth": "AN EXHIBIT YET TO COME"}
 	Sign.doorway(frame, String(spec.title).left(2).to_int(), titles[spec.id], subtitles[spec.id], Vector3(0, 4.12, .22), accent)
-	Geometry.box(frame, Vector3(0, 0.014, 0), Vector3(2.8, 0.015, 0.18), strip)
-	for side in [-1.0, 1.0]:
-		Geometry.box(frame, Vector3(side * 1.72, 1.75, -.06), Vector3(.10, 3.48, .12), mats.frame)
-	# Thin entrance tread ribs stay flush to the floor, without adding blockers.
-	for step in 3:
-		Geometry.box(frame, Vector3(0, .018, -.28 - step * .12), Vector3(2.7, .012, .035), mats.frame)
 	# The Observatory's blackboard: the sigils forged in its minigame.
 	if spec.id == "future_north":
 		var board: Node3D = ObservatoryBoard.new()

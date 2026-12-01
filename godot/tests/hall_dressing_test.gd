@@ -28,6 +28,7 @@ func _run() -> void:
 		await physics_frame
 	_hall()
 	_door_signs()
+	_door_frames()
 	_egypt()
 	_calendar()
 	_workshop()
@@ -50,6 +51,23 @@ func _door_signs() -> void:
 			_expect(not label.text.strip_edges().is_valid_int(), "No numerals on a door sign (%s)" % label.text)
 	counts.sort()
 	_expect(counts == [1, 2, 3, 4, 5, 6, 7, 8], "Eight doors show one to eight pips (%s)" % str(counts))
+
+
+## Every chamber's frame is its own, with posts to bump into and the way left open.
+func _door_frames() -> void:
+	var styles := {}
+	for frame: Node3D in _room.find_children("DoorFrame", "Node3D", true, false):
+		styles[frame.get_meta("style")] = true
+		var posts: Node = frame.get_parent().get_node("DoorpostCollision")
+		_expect(posts.get_child_count() == 2, "%s keeps its two posts" % frame.get_meta("style"))
+		var blocking := 0
+		for view: MeshInstance3D in frame.find_children("*", "MeshInstance3D", true, false):
+			var corners: PackedVector3Array = view.mesh.get_faces()
+			for i in range(0, corners.size(), 3):
+				var box := AABB(view.transform * corners[i], Vector3.ZERO).expand(view.transform * corners[i + 1]).expand(view.transform * corners[i + 2])
+				blocking += int(box.position.x < 0.9 and box.end.x > -0.9 and box.position.y < 2.5 and box.end.y > 0.1)
+		_expect(blocking == 0, "%s leaves the way through clear (%d)" % [frame.get_meta("style"), blocking])
+	_expect(styles.size() == 7, "Seven rooms have frames of their own, besides the Brothers' (%d)" % styles.size())
 
 
 ## The light court is all overhead, and the refraction emitter hasn't moved.

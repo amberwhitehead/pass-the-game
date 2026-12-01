@@ -912,3 +912,10 @@ Built with Claude Sonnet 5.5.
   Viking-age trader, a Timbuktu scholar, an Edo poet, a Versailles guest, a Victorian
   engineer, a 1920s dancer, a 1977 disco regular and a 1993 grunge kid
   (`blends/characters/travellers.py`). Each has their own line.
+
+### A door frame for every room
+
+- Each chamber's entrance is now built like its room (`scenes/escape/door_frames.gd`):
+  a sandstone pylon, a ship's bulkhead, riveted machine-room steel, a carved Maya
+  arch, bare studwork for the unopened bay, a grown arch for the aliens, and marble
+  columns round the Roman gate. The Brothers keep their walnut.
