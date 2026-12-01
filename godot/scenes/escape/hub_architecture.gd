@@ -22,13 +22,13 @@ const ROOM_HALF := 3.2
 const OPENING_HALF := 1.6
 const OPENING_HEIGHT := 3.5
 const ROOM_SPECS := [
-	{"id": "egypt", "center": Vector3(-6, 0, -11.2), "side": "north", "title": "01   EGYPT FRACTAL", "accent": Color(0.95, 0.68, 0.28), "station": "Challenge4", "npc": "Egyptian"},
-	{"id": "future_north", "center": Vector3(7.8, 0, -11.2), "side": "north", "title": "06   OBSERVATORY", "accent": Color(0.77, 0.48, 0.9), "station": "Challenge6", "npc": "MetricA"},
+	{"id": "egypt", "center": Vector3(-13, 0, -11.2), "side": "north", "title": "01   EGYPT FRACTAL", "accent": Color(0.95, 0.68, 0.28), "station": "Challenge4", "npc": "Egyptian"},
+	{"id": "future_north", "center": Vector3(2, 0, -11.2), "side": "north", "title": "06   OBSERVATORY", "accent": Color(0.77, 0.48, 0.9), "station": "Challenge6", "npc": "MetricA"},
 	{"id": "challenge1", "center": Vector3(-14, 0, 11.2), "side": "south", "title": "04   WORKSHOP", "accent": Color(0.95, 0.53, 0.27), "station": "Challenge1", "npc": "Engineer"},
 	{"id": "challenge2", "center": Vector3(-7, 0, 11.2), "side": "south", "title": "05   CALENDAR", "accent": Color(0.41, 0.81, 0.65), "station": "Challenge2", "npc": "Mayan"},
 	{"id": "cards", "center": Vector3(7, 0, 11.2), "side": "south", "title": "03   THE BROTHERS", "accent": Color(0.93, 0.74, 0.34), "station": "Challenge3", "npc": "Augmented"},
 	# Two chambers with nothing in them yet.
-	{"id": "seventh", "center": Vector3(1, 0, -11.2), "side": "north", "title": "07   UNOPENED", "accent": Color(0.55, 0.7, 0.95), "station": "Challenge7", "npc": ""},
+	{"id": "seventh", "center": Vector3(-5.5, 0, -11.2), "side": "north", "title": "07   UNOPENED", "accent": Color(0.55, 0.7, 0.95), "station": "Challenge7", "npc": ""},
 	{"id": "eighth", "center": Vector3(0, 0, 11.2), "side": "south", "title": "08   UNOPENED", "accent": Color(0.95, 0.55, 0.65), "station": "Challenge8", "npc": ""},
 	{"id": "roman", "center": Vector3(14.2, 0, 0), "side": "east", "title": "02   ROMAN FLOW", "accent": Color(0.35, 0.85, 0.7), "station": "Challenge5", "npc": "Roman"},
 ]
@@ -46,7 +46,7 @@ static func build(parent: Node3D) -> Dictionary:
 		"ceiling": Geometry.surface(Color(0.08, 0.105, 0.12), 0.25, .75),
 	}
 	Geometry.floor_tiles(root, Vector3((WEST + EAST) / 2.0, 0, 0), Vector2(EAST - WEST, 16), mats.floor, mats.tile)
-	_wall_with_openings(root, WEST, EAST, -8.0, true, [-6.0, 1.0, 7.8], mats.wall)
+	_wall_with_openings(root, WEST, EAST, -8.0, true, [-13.0, -5.5, 2.0], mats.wall)
 	_wall_with_openings(root, WEST, EAST, 8.0, true, [-14.0, -7.0, 0.0, 7.0], mats.wall)
 	_wall_with_openings(root, -8.0, 8.0, EAST, false, [0.0], mats.wall)
 	_wall_with_openings(root, -8.0, 8.0, WEST, false, [0.0], mats.wall)
@@ -59,7 +59,7 @@ static func build(parent: Node3D) -> Dictionary:
 		for z: float in [-4.0, 4.0]:
 			Geometry.lamp(root, Vector3(x, HEIGHT - 0.5, z), Color(0.95, 0.97, 1.0), 12.0, 2.3)
 	Details.build(root)
-	Sign.plaque(root, "REFRACTION HALL", "A PLACE BETWEEN TESTS", Vector3(-12.5, 4.02, -7.73), Vector2(4.7, .73), Sign.GOLD)
+	Sign.plaque(root, "REFRACTION HALL", "A PLACE BETWEEN TESTS", Vector3(8.2, 4.02, -7.73), Vector2(4.7, .73), Sign.GOLD)
 	var result := {"root": root, "stations": {}, "rooms": {}, "locked_door": null}
 	for spec in ROOM_SPECS:
 		_build_room(root, spec, mats)

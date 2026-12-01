@@ -5,7 +5,7 @@ extends RefCounted
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Meshes := preload("res://scenes/escape/hub_meshes.gd")
 const ServerPanels := preload("res://scenes/room/greebles.gd")
-const NORTH := [[-17.55, -12.9], [-12.5, -7.85], [-4.15, -0.85], [2.85, 5.95], [9.65, 10.55]]
+const NORTH := [[-17.55, -14.85], [-11.15, -7.35], [-3.65, 0.15], [3.85, 7.1], [7.3, 10.55]]
 const SOUTH := [[-17.55, -15.85], [-12.15, -8.85], [-5.15, -1.85], [1.85, 5.15], [8.85, 10.55]]
 var _boxes: Array[Transform3D] = []
 var _pipes: Array[Transform3D] = []

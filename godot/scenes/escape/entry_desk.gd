@@ -198,7 +198,7 @@ func _hologram(at: Vector3) -> void:
 	for wall: Array in [[Vector3(0, 0, -0.1), Vector3(0.362, 0.025, 0.004)], [Vector3(0, 0, 0.1), Vector3(0.362, 0.025, 0.004)],
 			[Vector3(-0.181, 0, 0), Vector3(0.004, 0.025, 0.2)], [Vector3(0.181, 0, 0), Vector3(0.004, 0.025, 0.2)]]:
 		_holo_box(screen, wall[0], wall[1])
-	for room: Vector2 in [Vector2(-6, -11.2), Vector2(1, -11.2), Vector2(7.8, -11.2), Vector2(-14, 11.2), Vector2(-7, 11.2),
+	for room: Vector2 in [Vector2(-13, -11.2), Vector2(-5.5, -11.2), Vector2(2, -11.2), Vector2(-14, 11.2), Vector2(-7, 11.2),
 			Vector2(0, 11.2), Vector2(7, 11.2), Vector2(14.2, 0)]:
 		_holo_box(screen, Vector3(room.x - MIDDLE_X, 0, room.y) * 0.0125, Vector3(0.07, 0.04, 0.07))
 	_beacon = Node3D.new()

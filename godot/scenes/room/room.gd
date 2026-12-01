@@ -143,7 +143,7 @@ func _board_time_machine() -> void:
 func _create_rewards() -> void:
 	reward_pedestal = Reward.new()
 	reward_pedestal.name = "PrismReward"
-	reward_pedestal.position = Vector3(-4.4, 0, -10.0)
+	reward_pedestal.position = Vector3(-11.4, 0, -10.0)
 	reward_pedestal.rotation.y = -PI / 2
 	reward_pedestal.configure(inventory)
 	add_child(reward_pedestal)

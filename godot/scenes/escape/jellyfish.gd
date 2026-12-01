@@ -122,7 +122,7 @@ static func roosts() -> Array[Vector3]:
 			spots.append(middle + (at[0] as Vector3) + (at[1] as Vector3) * (Atrium.trough_reach(s, round) * 0.97) + Vector3.UP * 6.08)
 			s += 1.15
 	# The ledges of the door signs.
-	for sign: Vector3 in [Vector3(-6, 4.68, -7.7), Vector3(1, 4.68, -7.7), Vector3(7.8, 4.68, -7.7), Vector3(-14, 4.68, 7.7),
+	for sign: Vector3 in [Vector3(-13, 4.68, -7.7), Vector3(-5.5, 4.68, -7.7), Vector3(2, 4.68, -7.7), Vector3(-14, 4.68, 7.7),
 			Vector3(-7, 4.68, 7.7), Vector3(0, 4.68, 7.7), Vector3(7, 4.68, 7.7), Vector3(10.7, 4.68, 0)]:
 		var along := Vector3.BACK if sign.x > 10.0 else Vector3.RIGHT
 		for offset: float in [-1.2, 0.0, 1.2]:

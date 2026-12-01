@@ -9,9 +9,10 @@ const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 ## Stretches of wall to dress: [point on the wall face, along it, out from it, from, to,
 ## and (over a sign) the only levels to use].
 const UPPER := [
-	[Vector3(0, 0, -7.82), Vector3.RIGHT, Vector3.BACK, -17.7, -15.0],
-	[Vector3(0, 0, -7.82), Vector3.RIGHT, Vector3.BACK, -15.0, -10.0, [4.78, 5.22]],  # above the hall's name
-	[Vector3(0, 0, -7.82), Vector3.RIGHT, Vector3.BACK, -10.0, -9.6],
+	[Vector3(0, 0, -7.82), Vector3.RIGHT, Vector3.BACK, -17.7, -14.9],
+	[Vector3(0, 0, -7.82), Vector3.RIGHT, Vector3.BACK, -11.1, -9.0],
+	[Vector3(0, 0, -7.82), Vector3.RIGHT, Vector3.BACK, 5.4, 5.8],
+	[Vector3(0, 0, -7.82), Vector3.RIGHT, Vector3.BACK, 5.8, 10.6, [4.78, 5.22]],  # above the hall's name
 	[Vector3(0, 0, 7.82), Vector3.RIGHT, Vector3.FORWARD, -17.7, -15.9],
 	[Vector3(0, 0, 7.82), Vector3.RIGHT, Vector3.FORWARD, -12.0, -9.0],
 	[Vector3(-17.84, 0, 0), Vector3.BACK, Vector3.RIGHT, -7.6, -2.2],

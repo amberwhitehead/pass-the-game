@@ -777,3 +777,9 @@ Built with Claude Sonnet 5.5.
 - The jellies are one smooth body with three long lobes. Their default settings now
   settle into two or three main clusters.
 - The renderer's light limits are raised (the hall has more than 32 lights).
+
+### The north wall reordered
+
+- From the entrance: Egypt, the unopened 07, the Observatory, then the Refraction Hall
+  wall at the far end beside the laser puzzle. Egypt's second light, its sun disc and
+  prism pedestal, and two found cards moved with it.

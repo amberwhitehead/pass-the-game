@@ -54,7 +54,7 @@ func _test_architecture() -> void:
 	for node_name: String in _room.architecture.stations:
 		var position: Vector3 = _room.architecture.stations[node_name].position
 		_expect(_room.get_node(node_name).position.is_equal_approx(position), node_name + " is in its side room")
-	for x in [-6.0, 1.0, 7.8]:
+	for x in [-13.0, -5.5, 2.0]:
 		_expect(not _ray(Vector3(x, 1.2, -7), Vector3(x, 1.2, -10)), "North doorway %s is walkable" % x)
 	for x in [-14.0, -7.0, 0.0, 7.0]:
 		_expect(not _ray(Vector3(x, 1.2, 7), Vector3(x, 1.2, 10)), "South doorway %s is walkable" % x)
@@ -85,7 +85,7 @@ func _test_architecture() -> void:
 	await physics_frame
 	var egyptian: Node3D = _room.get_node("Egyptian")
 	_expect(not _player._can_see(egyptian, egyptian.get_focus_position()), "The solid side wall blocks NPC interaction")
-	_player.position = Vector3(-6, 0, -9.2)
+	_player.position = Vector3(-13, 0, -9.2)
 	_player.rotation.y = 0.0
 	await physics_frame
 
