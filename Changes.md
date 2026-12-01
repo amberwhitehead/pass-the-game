@@ -1045,3 +1045,11 @@ Lantern and the Pea Warlord.
   Brother Gregor in person, now talking about parents, dominant traits and fresh stock.
 - **Wiring.** The stage is `peas`, required by the exit, named on the desk card after
   the Observatory, and lit on the travellers' board. Old `pachinko` progress is ignored.
+
+### `d4420b6` — Pea-garden plants
+
+- Room 07's trellis now grows four bushy pea plants from a planter: thick climbing
+  stems, pointed leaves, hanging pods, curling tendrils and small flowers
+  (`scenes/escape/pea_garden.gd`). The old floating pods are gone.
+- The bay's ceiling lamp is warm greenhouse light over the beds instead of the green
+  accent glow, so the foliage and pods read as plants.
