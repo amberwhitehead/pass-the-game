@@ -15,8 +15,8 @@ const TOP := 0.76
 const AT_ONCE := 2
 const SEAT_SHIFT := 0.8     ## Chairs stand this far either side of the middle.
 const SEATS := [Vector2(-0.5, -1), Vector2(0.5, -1), Vector2(-0.5, 1), Vector2(0.5, 1)]  ## x, side
-## From the seventh room's hidden corner out to the table (world).
-const WAY_IN := [Vector3(-8.15, 0, -9.25), Vector3(-5.6, 0, -9.1), Vector3(-5.5, 0, -7.0), Vector3(-6.5, 0, -2.4)]
+## From the seventh room's portal out to the table (world).
+const WAY_IN := [Vector3(-7.85, 0, -10.25), Vector3(-5.6, 0, -9.1), Vector3(-5.5, 0, -7.0), Vector3(-6.5, 0, -2.4)]
 ## Each from their own time and place: model, who they are, what they say if asked.
 const GUESTS := [
 	[preload("res://assets/characters/viking_trader.glb"), "Trader from Hedeby",

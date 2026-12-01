@@ -955,3 +955,9 @@ Built with Claude Sonnet 5.5.
 - The CHRONO RAIDER cabinet carries screen-printed side art made from captures of the
   game: the Chronarch boss on the right side, a wave of clock drones on the left
   (`assets/arcade/`).
+
+### Bay Seven's portal
+
+- The empty seventh room has the 1950s workshop's brass portal on its west wall
+  (`scenes/escape/bay_portal.gd`). The conference visitors now arrive from it and leave
+  by it. It is scenery: no collision, nothing to use.

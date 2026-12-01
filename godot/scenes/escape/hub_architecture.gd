@@ -4,6 +4,7 @@ extends RefCounted
 
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Details := preload("res://scenes/escape/hub_details.gd")
+const BayPortal := preload("res://scenes/escape/bay_portal.gd")
 const DoorFrames := preload("res://scenes/escape/door_frames.gd")
 const Signs := preload("res://scenes/escape/hall_signs.gd")
 const Door := preload("res://scenes/escape/escape_door.gd")
@@ -186,6 +187,9 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 		"challenge1": "AUTHORISED PERSONNEL  ·  NO COFFEE ON CONSOLES", "challenge2": "HOUSE OF THE DAY COUNT",
 		"seventh": "BAY SEVEN  ·  FITTING OUT", "eighth": "VISITING DELEGATION IN RESIDENCE", "roman": "WATERWORKS, BY ORDER OF THE AEDILE"}
 	Signs.door(frame, spec.id, String(spec.title).left(2).to_int(), titles[spec.id], notes[spec.id], Vector3(0, 4.12, .22))
+	# Bay Seven is where the hall's visitors come from.
+	if spec.id == "seventh":
+		BayPortal.build(room)
 	# The Observatory's blackboard: the sigils forged in its minigame.
 	if spec.id == "future_north":
 		var board: Node3D = ObservatoryBoard.new()

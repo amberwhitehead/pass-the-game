@@ -26,6 +26,11 @@ func _run() -> void:
 	_expect(table.guests.size() == 1 and table.guests[0].state == "seated", "Someone is already at the table")
 	_expect(table.guests[0].things != null, "with something in front of them")
 
+	# Visitors step out of bay seven's portal, which is scenery only.
+	var portal: Node3D = _room.find_child("BayPortal", true, false)
+	_expect(portal != null and portal.global_position.distance_to(Conference.WAY_IN[0] + Vector3(0, 1.45, 0)) < 1.0, "The visitors arrive at the bay's portal")
+	_expect(portal.find_children("*", "CollisionObject3D", true, false).is_empty() and not portal is Interactable, "which the player cannot touch or use")
+
 	# Every seat's walk is clear of walls and furniture.
 	var skip: Array[RID] = [_room.get_node("Player").get_rid()]
 	for body: StaticBody3D in _room.find_children("*", "StaticBody3D", true, false):
