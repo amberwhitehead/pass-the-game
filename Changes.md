@@ -938,3 +938,8 @@ Built with Claude Sonnet 5.5.
 - The desk card, the officer's pointing and the hologram marker now name the first test
   not yet won, in room order, after the beam is solved (Roman Flow, the Brothers, the
   Workshop, the Calendar, the Observatory), instead of staying on Roman Flow.
+
+### Two more camera feeds, and Blender
+
+- The break room's wall shows six feeds now, adding the front desk and the card parlour.
+- Blender is acknowledged in the end credits (`ui/credits.gd`).

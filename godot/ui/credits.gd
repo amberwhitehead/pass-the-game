@@ -54,6 +54,8 @@ const ACKNOWLEDGMENTS := [
 		"work": "The Observatory's LCD uses DSEG (14-segment classic) by keshikan, under the SIL Open Font License 1.1. Notice: assets/fonts/DSEG-LICENSE.txt."},
 	{"name": "DejaVu Sans",
 		"work": "The DejaVu fonts project (Stepan Roh and contributors), derived from Bitstream Vera. Notice: assets/fonts/DejaVu-LICENSE.txt."},
+	{"name": "Blender",
+		"work": "Every character, prop and set piece was modelled and rigged in Blender, the free and open source 3D creation suite from the Blender Foundation and its community, under the GNU General Public License. blender.org."},
 	{"name": "Godot Engine",
 		"work": "Made with Godot Engine 4.7.2 and its Jolt Physics integration, under the MIT License, copyright the Godot Engine contributors."},
 ]
