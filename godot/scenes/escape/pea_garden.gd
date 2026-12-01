@@ -18,6 +18,13 @@ static func build(room: Node3D) -> Node3D:
 	var chalk := Geometry.material(Color("202a27"), 0.1)
 	var pea := Geometry.material(Color("6fae45"), 0.0, 0.15)
 	var jar := Geometry.material(Color("cfd8c8"), 0.05)
+	var soil := Geometry.material(Color("2a1c12"), 0.0)
+	var stem := Geometry.material(Color("365f28"), 0.0)
+	var leaf := Geometry.material(Color("3f7f30"), 0.0, 0.02)
+	leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var pod := Geometry.material(Color("8ab84f"), 0.0, 0.05)
+	var flower := Geometry.material(Color("f4efdc"), 0.0, 0.12)
+	var flower_center := Geometry.material(Color("8a5aa8"), 0.0, 0.12)
 
 	# A tall pea trellis against the east wall, clear of the doorway.
 	for i in 7:
@@ -26,22 +33,12 @@ static func build(room: Node3D) -> Node3D:
 	for j in 5:
 		var y := 0.85 + j * 0.45
 		Geometry.box(garden, Vector3(3.10, y, -1.05), Vector3(0.045, 0.035, 2.45), wood)
-	# Pea clusters and pods clinging to the trellis.
-	for k in 12:
-		var z := -2.15 + k * 0.20
-		var y := 1.0 + float((k * 37) % 19) * 0.10
-		var pod := SphereMesh.new()
-		pod.radius = 0.030
-		pod.height = 0.095
-		pod.radial_segments = 8
-		pod.rings = 4
-		var view := MeshInstance3D.new()
-		view.mesh = pod
-		view.material_override = pea
-		view.position = Vector3(3.02, y, z)
-		view.scale = Vector3(0.7, 1.7, 0.65)
-		view.rotation = Vector3(0.3, 0.4, -0.25)
-		garden.add_child(view)
+	# A planter along the foot of the trellis, with six pea plants climbing it.
+	Geometry.box(garden, Vector3(3.02, 0.18, -1.05), Vector3(0.18, 0.30, 2.35), wood_dark)
+	Geometry.box(garden, Vector3(3.02, 0.335, -1.05), Vector3(0.15, 0.02, 2.30), soil)
+	var leaf_mesh := _leaf_mesh()
+	for i in 4:
+		_plant(garden, -1.85 + i * 0.70, i, stem, leaf, pod, flower, flower_center, leaf_mesh)
 
 	# The seed table and its jars.
 	Geometry.box(garden, Vector3(2.62, 0.80, -0.95), Vector3(0.72, 0.07, 1.70), wood)
@@ -89,6 +86,145 @@ static func build(room: Node3D) -> Node3D:
 	Geometry.box(garden, Vector3(0, 0.024, 0.95), Vector3(1.52, 0.01, 0.86), Geometry.material(Color("a28d58"), 0.0))
 
 	# Warm lamps: the room is lit like a workroom, not a parlour.
-	Geometry.lamp(garden, Vector3(2.55, 2.55, 0.10), Color("ffd7a0"), 3.4, 0.75)
-	Geometry.lamp(garden, Vector3(2.20, 2.30, -1.50), Color("ffcf8a"), 2.8, 0.55)
+	Geometry.lamp(garden, Vector3(2.55, 2.55, 0.10), Color("ffd7a0"), 3.4, 1.05)
+	Geometry.lamp(garden, Vector3(2.20, 2.30, -1.50), Color("ffcf8a"), 2.8, 0.8)
+	Geometry.lamp(garden, Vector3(2.55, 2.95, -1.00), Color("ffe8c4"), 3.2, 1.5)
 	return garden
+
+
+# --- The pea plants -----------------------------------------------------------------
+
+static func _plant(parent: Node3D, z0: float, index: int, stem: Material, leaf: Material,
+		pod: Material, flower: Material, flower_center: Material, leaf_mesh: Mesh) -> void:
+	var height := 1.55 + float((index * 23) % 4) * 0.14
+	var points: Array[Vector3] = []
+	for s in 14:
+		var t := float(s) / 13.0
+		var y := 0.34 + t * height
+		var wave := sin(t * 3.9 + index * 1.9) * 0.075 * t
+		var x := 3.02 + cos(t * 2.1 + float(index)) * 0.012
+		points.append(Vector3(x, y, z0 + wave))
+	for s in 13:
+		_segment(parent, points[s], points[s + 1], 0.026 - s * 0.0009, 0.030 - s * 0.0010, stem)
+	for s in range(2, 14):
+		var side := -1.0 if s % 2 == 0 else 1.0
+		var direction := Vector3(-0.86, 0.30, side * 0.42).normalized()
+		_leaf(parent, points[s] + direction * 0.030, direction, leaf, leaf_mesh, side * 0.4 + index * 0.2)
+		var other := Vector3(-0.80, 0.10, -side * 0.55).normalized()
+		_leaf(parent, points[s] + other * 0.030, other, leaf, leaf_mesh, -side * 0.35)
+		if s % 2 == 0:
+			var low := Vector3(-0.72, -0.18, side * 0.62).normalized()
+			_leaf(parent, points[s] + low * 0.028, low, leaf, leaf_mesh, side * 0.6)
+	# Two side shoots, each with its own leaves, pod and flower.
+	for shoot_index in [4, 8]:
+		var shoot_base := points[shoot_index]
+		var side := -1.0 if shoot_index == 4 else 1.0
+		var shoot: Array[Vector3] = []
+		for s in 4:
+			var t := float(s) / 3.0
+			shoot.append(shoot_base + Vector3(-0.02 * t, t * 0.50,
+				side * 0.22 * t + sin(t * 2.6 + index) * 0.025))
+		for s in 3:
+			_segment(parent, shoot[s], shoot[s + 1], 0.009, 0.014, stem)
+		for s in [1, 2, 3]:
+			var direction := Vector3(-0.82, 0.25, side * 0.5).normalized()
+			_leaf(parent, shoot[s] + direction * 0.03, direction, leaf, leaf_mesh, 0.35 * s)
+			_leaf(parent, shoot[s] + Vector3(-0.7, -0.05, -side * 0.5).normalized() * 0.03,
+				Vector3(-0.7, -0.05, -side * 0.5).normalized(), leaf, leaf_mesh, -0.4)
+		_pod(parent, shoot[3], Vector3(-0.55, -0.45, side * 0.4).normalized(), pod, stem)
+		_flower(parent, shoot[3] + Vector3(-0.03, 0.05, 0.03), flower, flower_center)
+	# Three heavy pods on the main stem, and a flower at the tip.
+	for s in [3, 6, 9]:
+		var direction := Vector3(-0.55, -0.42, (0.35 if s % 2 == 0 else -0.35)).normalized()
+		_pod(parent, points[s], direction, pod, stem)
+	_flower(parent, points[13] + Vector3(-0.03, 0.04, 0.04), flower, flower_center)
+	# Tendrils curling at the tip.
+	var tip := points[13] + Vector3(-0.02, 0.02, 0.02)
+	_segment(parent, tip, tip + Vector3(-0.05, 0.08, 0.04), 0.004, 0.005, stem)
+	_segment(parent, tip + Vector3(-0.05, 0.08, 0.04), tip + Vector3(-0.11, 0.10, 0.08), 0.002, 0.004, stem)
+	_segment(parent, tip, tip + Vector3(-0.03, 0.10, -0.05), 0.0035, 0.0045, stem)
+
+
+static func _segment(parent: Node3D, a: Vector3, b: Vector3, top: float, bottom: float, mat: Material) -> void:
+	var length := a.distance_to(b)
+	if length < 0.001:
+		return
+	var view := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = 1.0
+	mesh.radial_segments = 6
+	view.mesh = mesh
+	view.material_override = mat
+	view.transform = Transform3D(Basis(Quaternion(Vector3.UP, (b - a).normalized())).scaled(
+		Vector3(1.0, length, 1.0)), (a + b) / 2.0)
+	parent.add_child(view)
+
+
+static func _leaf(parent: Node3D, at: Vector3, direction: Vector3, mat: Material, mesh: Mesh,
+		roll: float) -> void:
+	var view := MeshInstance3D.new()
+	view.mesh = mesh
+	view.material_override = mat
+	view.scale = Vector3.ONE * 2.35
+	var z := direction.normalized()
+	var up := Vector3.UP if absf(z.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+	var x := up.cross(z).normalized()
+	var y := z.cross(x)
+	view.transform = Transform3D(Basis(x, y, z) * Basis(Vector3.BACK, roll), at)
+	parent.add_child(view)
+
+
+## A pointed oval leaf in the XY plane, tip at +Y, normal +Z.
+static func _leaf_mesh() -> ArrayMesh:
+	var outline := [Vector2(0, -0.050), Vector2(0.028, -0.018), Vector2(0.034, 0.014),
+		Vector2(0.017, 0.048), Vector2(0, 0.066), Vector2(-0.017, 0.048),
+		Vector2(-0.034, 0.014), Vector2(-0.028, -0.018)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in outline.size():
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % outline.size()]
+		for point: Vector2 in [Vector2(0, -0.050), b, a]:
+			st.add_vertex(Vector3(point.x, point.y, 0.0))
+	st.generate_normals()
+	return st.commit()
+
+
+static func _pod(parent: Node3D, at: Vector3, direction: Vector3, mat: Material, stem: Material) -> void:
+	_segment(parent, at, at + direction * 0.05, 0.004, 0.006, stem)
+	var view := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.045
+	mesh.height = 0.150
+	mesh.radial_segments = 10
+	mesh.rings = 5
+	view.mesh = mesh
+	view.material_override = mat
+	view.transform = Transform3D(Basis(Quaternion(Vector3.UP, direction.normalized())).scaled(
+		Vector3(0.80, 1.55, 0.70)), at + direction * 0.16)
+	parent.add_child(view)
+
+
+static func _flower(parent: Node3D, at: Vector3, petal: Material, center: Material) -> void:
+	var bloom := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.030
+	mesh.height = 0.042
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	bloom.mesh = mesh
+	bloom.material_override = petal
+	bloom.scale = Vector3(1.0, 0.6, 1.0)
+	bloom.position = at
+	parent.add_child(bloom)
+	var heart := MeshInstance3D.new()
+	var dot := SphereMesh.new()
+	dot.radius = 0.009
+	dot.height = 0.018
+	dot.radial_segments = 6
+	heart.mesh = dot
+	heart.material_override = center
+	heart.position = at + Vector3(-0.012, 0.010, 0.012)
+	parent.add_child(heart)

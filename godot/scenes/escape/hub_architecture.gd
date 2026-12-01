@@ -172,6 +172,8 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 		glow = Color(1.0, 0.80, 0.54)
 	if den:
 		glow = Color(0.78, 0.82, 0.92)
+	if spec.id == "seventh":
+		glow = Color(1.0, 0.94, 0.80)  # A warm greenhouse lamp over Brother Gregor's beds.
 	Geometry.lamp(room, Vector3(0, 3.9, 0), glow, 5.6, 1.25)
 	if not atrium and not egypt and not den:
 		var tube := Geometry.material(Color(1.0, 0.95, 0.84), 0.0, 1.3) if machines else strip
