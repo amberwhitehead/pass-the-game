@@ -11,6 +11,8 @@ const ObservatoryBoard := preload("res://scenes/escape/observatory_board.gd")
 const CalendarAtrium := preload("res://scenes/escape/calendar_atrium.gd")
 const WorkshopComputers := preload("res://scenes/escape/workshop_computers.gd")
 const HallAtrium := preload("res://scenes/escape/hall_atrium.gd")
+const EgyptQuarters := preload("res://scenes/escape/egypt_quarters.gd")
+const EgyptSurfaces := preload("res://scenes/escape/egypt_surfaces.gd")
 const HEIGHT := 5.5
 const ROOM_HALF := 3.2
 const OPENING_HALF := 1.6
@@ -119,6 +121,10 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	var machines: bool = spec.id == "challenge1"
 	if machines:
 		wall = WorkshopComputers.paint()
+	# 01 Egypt is a furnished room of painted stone.
+	var egypt: bool = spec.id == "egypt"
+	if egypt:
+		wall = EgyptSurfaces.wall()
 	# Three full walls; the fourth is the already-split main-room wall.
 	for side: float in [-1.0, 1.0]:
 		var side_wall := tangent * side * ROOM_HALF + Vector3.UP * 2.25
@@ -130,6 +136,8 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 		CalendarAtrium.build(room, wall)
 	elif machines:
 		WorkshopComputers.build(room)
+	elif egypt:
+		EgyptQuarters.build(room)
 	else:
 		# A single inset accent panel anchors each chamber's station.
 		var back_panel := Geometry.box(room, -inward * 3.05 + Vector3.UP * 2.1,
@@ -142,8 +150,10 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	var glow := Color(1.0, 0.88, 0.70) if atrium else accent.lightened(0.4)
 	if machines:
 		glow = Color(1.0, 0.94, 0.84)
+	if egypt:
+		glow = Color(1.0, 0.80, 0.54)
 	Geometry.lamp(room, Vector3(0, 3.9, 0), glow, 5.6, 1.25)
-	if not atrium:
+	if not atrium and not egypt:
 		var tube := Geometry.material(Color(1.0, 0.95, 0.84), 0.0, 1.3) if machines else strip
 		var light_panel := Geometry.box(room, Vector3(0, 4.47, 0), Vector3(2.2, 0.04, 0.55), tube)
 		light_panel.rotation.y = yaw

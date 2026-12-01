@@ -24,6 +24,7 @@ func _run() -> void:
 		await physics_frame
 	_hall()
 	_door_signs()
+	_egypt()
 	_calendar()
 	_workshop()
 	_room.queue_free()
@@ -61,6 +62,17 @@ func _hall() -> void:
 		if view.global_position.is_equal_approx(emitter) and view.mesh is CylinderMesh:
 			found = true
 	_expect(found, "The refraction emitter hangs where it did")
+
+
+## The furnishings stay out of the way of the puzzle and its later visit.
+func _egypt() -> void:
+	var chamber: Node3D = _room.find_child("EgyptChamber", true, false)
+	_expect(chamber.get_node_or_null("EgyptQuarters") != null, "The Egypt room is furnished")
+	var at := chamber.position
+	_expect(not _ray(at + Vector3(0, 1.0, 4.5), at + Vector3(0, 1.0, 0.8)), "Its doorway and the way to the dais are clear")
+	_expect(not _ray(at + Vector3(1.08, 1.25, 3.4), at + Vector3(2.85, 1.25, 0.4)), "The sun disc's beam path is clear")
+	_expect(not _ray(at + Vector3(0.2, 0.6, 1.9), at + Vector3(1.0, 0.6, 1.5)), "The prism pedestal can be walked up to")
+	_expect(_ray(at + Vector3(-1.2, 0.4, 1.4), at + Vector3(-3.0, 0.4, 1.4)), "The bed is solid")
 
 
 func _calendar() -> void:

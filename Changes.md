@@ -671,3 +671,13 @@ Built with Claude Sonnet 5.5.
 
 - The chamber signs show one to six dots, laid out like a die, instead of numerals
   (`ui/world_sign.gd`).
+
+### The Egypt room
+
+- Furnished as the quarters of a royal advisor who was a soldier first: a sandstone
+  dado under whitewashed walls with painted borders and a kheker frieze, flagstones,
+  palm-log and reed-mat ceiling, papyrus columns, a winged sun, linen hangings and
+  rugs, a bed with headrest, folding stool, chest, jars, oil lamps, a scribe's table
+  and a rack of spears, shield, sickle sword and bow
+  (`scenes/escape/egypt_quarters.gd`, `egypt_surfaces.gd`).
+- The dais, the sun disc and its beam, and the prism pedestal are left clear.
