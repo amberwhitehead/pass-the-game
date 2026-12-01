@@ -11,6 +11,7 @@ Low-poly blocky characters, flat-coloured from a tiny shared palette texture.
     blender -b -P blends/props/newton_platform.py      # Newton's Table platform + controls (Egyptian machine) -> godot/assets/props/
     blender -b -P blends/props/turing_platform.py      # Turing Table platform + controls (Roman machine-house) -> godot/assets/props/
     blender -b -P blends/props/time_machine.py         # the time machine outside the exit -> godot/assets/props/
+    blender -b -P blends/props/maya_calendar.py        # the calendar wheel in 05 Calendar -> godot/assets/props/
     blender -b -P blends/props/mainframe_platform.py   # 1950s mainframe platform + example control kit (no minigame yet)
 
 - `palette/palette.py` — 16x16 cell palette (128x128 px): albedo, metal/rough, emission PNGs.

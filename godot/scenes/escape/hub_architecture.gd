@@ -8,6 +8,7 @@ const Sign := preload("res://ui/world_sign.gd")
 const Door := preload("res://scenes/escape/escape_door.gd")
 const BrothersRoom := preload("res://scenes/escape/brothers_room.gd")
 const ObservatoryBoard := preload("res://scenes/escape/observatory_board.gd")
+const CalendarAtrium := preload("res://scenes/escape/calendar_atrium.gd")
 const HEIGHT := 5.5
 const ROOM_HALF := 3.2
 const OPENING_HALF := 1.6
@@ -101,7 +102,10 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	var wall := Geometry.surface(Color(0.12, 0.15, 0.17).lerp(accent, 0.10), 0.25, .62)
 	var floor := Geometry.surface(Color(0.20, 0.23, 0.24).lerp(accent, 0.10), 0.30, .5)
 	Geometry.floor_tiles(room, Vector3.ZERO, Vector2(6.4, 6.4), mats.floor, floor)
-	Geometry.box(room, Vector3(0, 4.6, 0), Vector3(6.65, 0.2, 6.65), mats.ceiling)
+	# 05 Calendar opens upward into its atrium instead of having a ceiling.
+	var atrium: bool = spec.id == "challenge2"
+	if not atrium:
+		Geometry.box(room, Vector3(0, 4.6, 0), Vector3(6.65, 0.2, 6.65), mats.ceiling)
 	var inward := Vector3.BACK
 	var yaw := 0.0
 	match spec.side:
@@ -119,16 +123,22 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 		Geometry.box(room, side_wall, wall_size, wall, true)
 	var back_size := Vector3(6.65, 4.5, 0.25) if spec.side != "east" else Vector3(0.25, 4.5, 6.65)
 	Geometry.box(room, -inward * ROOM_HALF + Vector3.UP * 2.25, back_size, wall, true)
-	# A single inset accent panel anchors each chamber's station.
-	var back_panel := Geometry.box(room, -inward * 3.05 + Vector3.UP * 2.1,
-		Vector3(4.4, 2.8, 0.06), mats.frame)
-	back_panel.rotation.y = yaw
-	var rear_strip := Geometry.box(room, -inward * 2.99 + Vector3.UP * 3.65,
-		Vector3(4.4, 0.045, 0.045), strip)
-	rear_strip.rotation.y = yaw
-	Geometry.lamp(room, Vector3(0, 3.9, 0), accent.lightened(0.4), 5.6, 1.25)
-	var light_panel := Geometry.box(room, Vector3(0, 4.47, 0), Vector3(2.2, 0.04, 0.55), strip)
-	light_panel.rotation.y = yaw
+	if atrium:
+		CalendarAtrium.build(room, wall)
+	else:
+		# A single inset accent panel anchors each chamber's station.
+		var back_panel := Geometry.box(room, -inward * 3.05 + Vector3.UP * 2.1,
+			Vector3(4.4, 2.8, 0.06), mats.frame)
+		back_panel.rotation.y = yaw
+		var rear_strip := Geometry.box(room, -inward * 2.99 + Vector3.UP * 3.65,
+			Vector3(4.4, 0.045, 0.045), strip)
+		rear_strip.rotation.y = yaw
+	# The calendar's painted stone needs warm light to read true.
+	var glow := Color(1.0, 0.88, 0.70) if atrium else accent.lightened(0.4)
+	Geometry.lamp(room, Vector3(0, 3.9, 0), glow, 5.6, 1.25)
+	if not atrium:
+		var light_panel := Geometry.box(room, Vector3(0, 4.47, 0), Vector3(2.2, 0.04, 0.55), strip)
+		light_panel.rotation.y = yaw
 	var entry := inward * ROOM_HALF
 	var frame := Node3D.new()
 	frame.position = entry

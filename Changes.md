@@ -632,3 +632,12 @@ Built with Claude Sonnet 5.5.
 - Getting in the machine seats you, spins it up and plays the ending: the opening's
   time-travel warp, then the credits rolling over it, then the title screen. Hold the
   main button or mouse to hurry; back leaves (`scenes/ending/`).
+
+### The Calendar room
+
+- A 4.6 m Maya calendar wheel (`blends/props/maya_calendar.py`) fills the back wall:
+  the sun god's face, the 13 numbers in bar-and-dot numerals, 20 day signs and the
+  19 Haab' months inside a toothed rim. The glyph carvings are stylised, not real writing.
+- The chamber's ceiling is gone, opening into a two-gallery atrium with upright
+  frosted windows, hanging vines, planters and lanterns, under a solid roof
+  (`scenes/escape/calendar_atrium.gd`).
