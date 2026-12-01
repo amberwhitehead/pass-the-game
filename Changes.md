@@ -1018,3 +1018,30 @@ trellis. The ball is a pea; the golden mother pod in the floor is the winning be
 - **Wiring** is unchanged: the stage is required, the front desk points at it after
   the Observatory, and the travellers' board lights its piece. The pea wins by
   landing in the centre pod; the rim is a miss.
+
+This vine chamber was replaced later the same day by the pea studbook below.
+
+### `38784e3` — Room 07: The Pea Studbook, a Mendelian breeding bench
+
+The ball and the cabinet's pachinko board are gone. Room 07 is Brother Gregor's pea
+garden, and its machine is a breeding bench with three specimen cards: the Wink, the
+Lantern and the Pea Warlord.
+
+- **Genetics** (`minigames/peas/pea_model.gd`). Four genes — size (T/t), eyes (E/e),
+  glow (L/l, glowing is recessive), spikes (S/s) — with the genotype shown as letters
+  and as physiology. A pod is deterministic: four children, one Punnett corner each,
+  with true-breeding parents breeding true.
+- **Three beds.** Each specimen comes from its own seed stock. Choose two parents,
+  breed, read the four children, and present a pea that matches the card. Fresh stock
+  restores the current bed. The exact crosses for all three are in the suite.
+- **The bench** (`pea_world.gd`, `peas.gd`, `pea_art.gd`). A 3D wooden bench with four
+  pea stands, parent rings, three brass actions (breed, present, fresh stock) and
+  Brother Gregor behind it. Peas are built from their genes: size, one or two eyes,
+  angry brows, spikes, a sprout and a glow light. Mouse picks stands and plaques; the
+  stick/D-pad moves within the peas and out to the actions.
+- **The room** (`pea_station.gd`, `pea_garden.gd`, `room.tscn`). The cabinet's niche
+  shows the three specimens on stands under a PEA STUDBOOK marquee. The bay keeps the
+  pea trellis, seed table and jars, the pea ledger (Mendel's 315:101 and 787:277) and
+  Brother Gregor in person, now talking about parents, dominant traits and fresh stock.
+- **Wiring.** The stage is `peas`, required by the exit, named on the desk card after
+  the Observatory, and lit on the travellers' board. Old `pachinko` progress is ignored.
