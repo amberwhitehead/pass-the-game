@@ -122,8 +122,8 @@ func _build() -> void:
 
 
 ## Screen-printed side art, as on real cabinets: a capture of the game itself in a
-## neon frame. The right side is the Chronarch boss; the left, a wave of clock drones.
-const SIDE_ART := {1.0: preload("res://assets/arcade/side_boss.png"), -1.0: preload("res://assets/arcade/side_clocks.png")}
+## neon frame. One side is a wave of clock drones, the other the Chronarch boss.
+const SIDE_ART := {1.0: preload("res://assets/arcade/side_clocks.png"), -1.0: preload("res://assets/arcade/side_boss.png")}
 const ART := Vector2(.5, 1.075)
 const ART_AT := Vector3(0, .98, -.08)   ## On the side face: y up, z along the cabinet.
 

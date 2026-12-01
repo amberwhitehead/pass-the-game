@@ -953,7 +953,7 @@ Built with Claude Sonnet 5.5.
 
 - The break room has a suspended acoustic-tile ceiling with four troffer light panels.
 - The CHRONO RAIDER cabinet carries screen-printed side art made from captures of the
-  game: the Chronarch boss on the right side, a wave of clock drones on the left
+  game: a wave of clock drones on one side, the Chronarch boss on the other
   (`assets/arcade/`).
 
 ### Bay Seven's portal
