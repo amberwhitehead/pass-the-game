@@ -879,3 +879,8 @@ Built with Claude Sonnet 5.5.
 
 - The level bars, mixer lamps and speaker cones move as if the music is always
   playing, so you see it from the hall.
+
+### The impound lot
+
+- The camera outside the exit is labelled "IMPOUND LOT"; the captured time machine
+  just happens to be parked in it.
