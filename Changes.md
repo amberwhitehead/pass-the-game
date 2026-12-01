@@ -1055,3 +1055,34 @@ Lantern and the Pea Warlord.
   accent glow, so the foliage and pods read as plants.
 - Side shoots are kept short (about a quarter of a metre) so the plants read as
   bushes rather than bare sticks.
+## Amber Whitehead — December 2, 2026
+
+### `a2ebeb8` — Room 07: The Vine Loom, a second machine in the pea garden
+
+Room 07 now holds two games. Against the west wall, a wooden loom grows a plant
+from a grammar: the player builds an axiom from F, +, -, [ ] and X, chooses the X
+and F productions, an angle and an iteration count, and matches three silhouette
+cards — the Fan, the Candelabra and the Crown.
+
+- **The grammar** (`minigames/lsystem/lsystem_model.gd`). A pure, deterministic
+  L-system with three X productions (Bush, Weed, Fern), three F productions
+  (Double, Fork, Fan), five angles and up to four iterations. A turtle turns the
+  expanded string into stems, branches and tips; each target has tolerances on
+  height, spread and branch count. Presenting a match advances the card; three
+  matches finish the loom.
+- **The bench** (`lsystem.gd`, `lsystem_world.gd`, `lsystem_art.gd`). A 2D editor
+  panel of ordinary focusable buttons over a 3D terrarium: the player's plant in
+  green, the card's silhouette ghost in gold. Controller, keyboard and mouse all
+  reach the same buttons; a finished loom closes the ledger.
+- **The room** (`scenes/escape/vine_loom.gd`). A framed loom, planter and VINE LOOM
+  plaque stand against the room's west wall, showing a sample Fan until a saved win
+  builds the winning plant from the grammar.
+- **Wiring.** The stage is `lsystem`, registered and required; the front desk names
+  it after the pea studbook, the exit now needs nine wins, and the travellers'
+  board gains a vine piece (the pea studbook and the loom share room 07's tile,
+  which lights when either is won).
+- **Tests.** `lsystem_test` covers expansion, the turtle, the three cards, the
+  editor's present path, saves and the room station; the affected hall suites were
+  extended for the ninth win and the shared tile.
+
+Full suite: 59 passed, 1 skipped, 3,561 checks.
