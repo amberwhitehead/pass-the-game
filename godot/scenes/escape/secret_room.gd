@@ -5,8 +5,8 @@ extends Node3D
 ## room far below the hall; a clearly labelled panel there returns them.
 ## Keep the decorative panels plain meshes: no prompt, focus, sound or input.
 ##
-## The room is deliberately empty for future developers to build on: add to `room`
-## (local origin = the room's floor centre). Visits are scene-local; nothing is saved.
+## It is the travellers' break room: add to `room` (local origin = the room's floor
+## centre). Visits are scene-local; nothing is saved.
 ## Teleports happen in the physics step with collision untouched; the player's
 ## position, facing and pitch are remembered and restored, or the hall entrance is used
 ## if that spot is blocked.
@@ -30,6 +30,7 @@ const DECOR := [
 const ROOM_AT := Vector3(0, -6, 0)
 const ROOM_HALF := 3.0
 const ROOM_HEIGHT := 3.2
+const GREETING := "You found the secret break room"
 const ARRIVAL := Vector3(0, 0.02, 1.5)  # Room-local: clear of every wall, facing the signs.
 const ARRIVAL_YAW := 0.0  # Facing -Z, the north wall with the signs.
 const HALL_ENTRANCE := {"position": Vector3(-16.5, 0.02, 0.4), "yaw": -PI / 2, "pitch": 0.0}
@@ -180,8 +181,7 @@ func _build_room() -> void:
 	cabinet.rotation.y = -PI / 2
 	room.add_child(cabinet)
 	var back := -ROOM_HALF + .01  # The north wall's inner face.
-	Sign.plaque(room, "You found an Easter Egg!", "", Vector3(-.6, 2.05, back), Vector2(3.4, .6), Sign.GOLD)
-	Sign.plaque(room, "This room should be developed by other developers.", "", Vector3(-.6, 1.3, back), Vector2(3.4, .42), Sign.GOLD)
+	Sign.plaque(room, GREETING, "", Vector3(-.6, 2.05, back), Vector2(3.4, .6), Sign.GOLD)
 	var way_out := Node3D.new()
 	way_out.name = "ReturnPanel"
 	way_out.position = Vector3(2.05, 0, back)

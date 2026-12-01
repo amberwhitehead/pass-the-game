@@ -823,3 +823,7 @@ Built with Claude Sonnet 5.5.
   coils fills one of eight notches. The charge is kept.
 - Winning it is now one of the seven required to open the exit, and it places the
   Maya temple on the travellers' board.
+
+### The break room's greeting
+
+- The wall says only "You found the secret break room".

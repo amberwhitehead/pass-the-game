@@ -118,7 +118,7 @@ func _visible_from_arrival() -> void:
 	var space := (_room as Node3D).get_world_3d().direct_space_state
 	var targets := [secret.exit.get_focus_position()]
 	for label: Label3D in secret.room.find_children("*", "Label3D", true, false):
-		if label.text in ["You found an Easter Egg!", "This room should be developed by other developers."]:
+		if label.text == "You found the secret break room":
 			targets.append(label.global_position)
 	for target: Vector3 in targets:
 		var ray := PhysicsRayQueryParameters3D.create(eye, target)
