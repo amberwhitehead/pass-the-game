@@ -76,6 +76,8 @@ func _observatory() -> void:
 	_expect(den != null and den.get_node_or_null("SpaceWindow") != null and den.get_node_or_null("DjTable") != null,
 		"The Observatory has its window into space and a DJ table")
 	_expect(_room.find_child("ObservatoryBoard", true, false) != null, "The sigil board is still there")
+	_expect(get_tree().get_nodes_in_group("code_rain").size() == 2, "Code falls on two panels only")
+	_expect(den.find_child("JackChair", true, false) != null, "It has the ship's chair")
 	var at := chamber.position
 	_expect(not _ray(at + Vector3(0, 1.0, 4.5), at + Vector3(0, 1.0, 0.8)), "Its doorway is clear")
 	var song := Song.compile(DenSong.all().den, Synth.RATE)

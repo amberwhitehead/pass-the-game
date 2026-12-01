@@ -1,11 +1,13 @@
 extends Node3D
-## 06 Observatory dressed as a stargazer's den: a great window into space, falling green
-## code on screens round the walls, and a DJ's table with speakers that keeps the beat.
+## 06 Observatory dressed as the inside of a salvaged ship: a great window into space, a
+## DJ's table with speakers that keeps the beat, and falling green code on two panels only
+## (the table's front and the wall by the door). The rest is observatory_ship.gd.
 ## Chamber space: the entrance is at +Z, the window at -Z. The dais is left alone.
 
 const Shapes := preload("res://scenes/escape/hall_atrium_mesh.gd")
 const Music := preload("res://scenes/escape/observatory_music.gd")
 const Song := preload("res://scenes/escape/observatory_song.gd")
+const Ship := preload("res://scenes/escape/observatory_ship.gd")
 const WINDOW := Vector2(4.7, 2.9)
 const WINDOW_AT := Vector3(0, 2.4, -3.03)
 
@@ -91,8 +93,6 @@ void fragment() {
 	float inside = step(0.12, f.x) * step(f.x, 0.88) * step(0.12, f.y) * step(f.y, 0.88);
 	float flicker = floor(TIME * 2.0 + hash(id) * 7.0);
 	float glyph = step(0.52, hash(pixel + id * 7.0 + flicker * 0.37 + seed)) * inside;
-	float detail = 1.0 - smoothstep(0.12, 0.35, max(fwidth(g.x), fwidth(g.y)));
-	glyph = mix(0.4 * inside, glyph, detail);
 	vec3 green = vec3(0.12, 0.95, 0.36);
 	vec3 colour = vec3(0.002, 0.020, 0.008) + green * glyph * tail * tail * brightness;
 	if (behind >= 0.0 && behind < 1.0) colour += vec3(0.65, 1.0, 0.75) * glyph * brightness;
@@ -135,7 +135,7 @@ func _assemble(room: Node3D) -> void:
 	_dj_table(Vector3(2.45, 0, -0.55))
 	for x: float in [-2.62, 2.62]:
 		_speaker(Vector3(x, 0, -2.65), -signf(x) * 0.38)
-	_monitors()
+	Ship.build(self)
 	_cables()
 	music = Music.new()
 	music.name = "ObservatoryMusic"
@@ -229,9 +229,9 @@ func _window() -> void:
 	view.material_override = mat
 	view.position = WINDOW_AT
 	add_child(view)
-	# A heavy rounded frame with a thin line of light inside it.
+	# A heavy bolted frame, a thin cold line inside it.
 	var corner := 0.36
-	for ring: Array in [[0.04, 0.085, _metal, 0.03], [-0.03, 0.016, _violet, 0.085]]:
+	for ring: Array in [[0.05, 0.11, _metal, 0.03], [-0.04, 0.012, _white, 0.1]]:
 		var half := WINDOW / 2.0 + Vector2.ONE * float(ring[0])
 		var path: Array = []
 		for k in 4:
@@ -242,38 +242,24 @@ func _window() -> void:
 				path.append(WINDOW_AT + Vector3(centre.x + cos(a) * corner, centre.y + sin(a) * corner, ring[3]))
 		path.append(path[0])
 		_rod(path, ring[1], ring[2])
-	_box(WINDOW_AT + Vector3(0, -WINDOW.y / 2.0 - 0.14, 0.12), Vector3(WINDOW.x * 0.9, 0.07, 0.24), _metal)
+	for k in 9:
+		for y: float in [-1.0, 1.0]:
+			_cylinder(WINDOW_AT + Vector3(-1.92 + k * 0.48, y * (WINDOW.y / 2.0 + 0.05), 0.14), 0.03, 0.035, 0.04, _chrome).rotation.x = PI / 2.0
+	_box(WINDOW_AT + Vector3(0, -WINDOW.y / 2.0 - 0.18, 0.12), Vector3(WINDOW.x * 0.9, 0.07, 0.24), _metal)
 
 
+## The one big panel of code, on the wall to your right as you come in, and the plate
+## skin over the hall's wall by the doorway.
 func _walls() -> void:
+	var at := Vector3(3.05, 2.05, 2.25)
+	_screen(at, Vector2(1.15, 2.7), Vector3(0, -PI / 2.0, 0), Vector2(15, 24), 6.0, 0.85)
+	for edge: float in [-1.0, 1.0]:
+		_box(at + Vector3(-0.02, 0, edge * 0.62), Vector3(0.07, 2.86, 0.09), _metal)
+		_box(at + Vector3(-0.02, edge * 1.39, 0), Vector3(0.07, 0.09, 1.33), _metal)
+	var skin := Ship.plate()
 	for side: float in [-1.0, 1.0]:
-		var turn := Vector3(0, -side * PI / 2.0, 0)
-		var x := side * 3.065
-		# Tall strips of code between thin lit seams.
-		var seed := 1.0
-		for z: float in [-2.55, -0.25, 1.15, 2.35]:
-			# The sigil board hangs on the west wall.
-			if side < 0.0 and z < 0.0:
-				continue
-			_screen(Vector3(x, 2.15, z), Vector2(0.72, 3.9), turn, Vector2(9, 34), seed + side * 5.0, 0.8)
-			for edge: float in [-0.4, 0.4]:
-				_box(Vector3(x - side * 0.015, 2.15, z + edge), Vector3(0.02, 3.96, 0.02), _metal)
-			seed += 1.0
-		_box(Vector3(x - side * 0.01, 0.12, 0), Vector3(0.02, 0.03, 6.1), _green)
-		_box(Vector3(x - side * 0.01, 4.3, 0), Vector3(0.02, 0.03, 6.1), _violet)
-	for x: float in [-2.85, 2.85]:
-		_screen(Vector3(x, 2.15, -3.065), Vector2(0.4, 3.9), Vector3.ZERO, Vector2(5, 34), x, 0.8)
-	_screen(Vector3(0, 4.15, -3.065), Vector2(4.7, 0.42), Vector3.ZERO, Vector2(60, 4), 9.0, 0.7)
-	# Dark skin over the hall's wall by the doorway, and a floor ruled in faint light.
-	for side: float in [-1.0, 1.0]:
-		_box(Vector3(side * 2.34, 2.25, 3.045), Vector3(1.46, 4.5, 0.03), _black)
-		_screen(Vector3(side * 2.4, 2.15, 3.02), Vector2(0.7, 3.4), Vector3(0, PI, 0), Vector2(9, 30), side * 3.0, 0.7)
-	var line := _flat(Color(0.05, 0.45, 0.2), 0.7)
-	for i in 9:
-		var offset := -2.8 + i * 0.7
-		_box(Vector3(offset, 0.022, -0.2), Vector3(0.012, 0.004, 5.7), line)
-		if offset < 2.6:
-			_box(Vector3(0, 0.022, offset), Vector3(6.1, 0.004, 0.012), line)
+		_box(Vector3(side * 2.34, 2.25, 3.045), Vector3(1.46, 4.5, 0.03), skin)
+	_box(Vector3(0, 4.08, 3.045), Vector3(3.22, 0.84, 0.03), skin)
 
 
 # --- the DJ ------------------------------------------------------------------------------
@@ -288,7 +274,8 @@ func _dj_table(at: Vector3) -> void:
 	_box(Vector3(0, 0.46, 0), Vector3(2.1, 0.92, 0.66), _black, Vector3.ZERO, table)
 	_box(Vector3(0, 0.945, 0), Vector3(2.2, 0.05, 0.76), _metal, Vector3.ZERO, table)
 	# A strip of code and a line of light across the front.
-	_screen(Vector3(0, 0.55, -0.335), Vector2(1.9, 0.5), Vector3(0, PI, 0), Vector2(30, 6), 4.0, 1.0, table)
+	_box(Vector3(0, 0.55, -0.34), Vector3(1.98, 0.58, 0.02), _metal, Vector3.ZERO, table)
+	_screen(Vector3(0, 0.55, -0.362), Vector2(1.9, 0.5), Vector3(0, PI, 0), Vector2(26, 6), 4.0, 1.0, table)
 	_box(Vector3(0, 0.885, -0.34), Vector3(2.1, 0.025, 0.01), _violet, Vector3.ZERO, table)
 	for side: float in [-1.0, 1.0]:
 		var deck := Vector3(side * 0.66, 0.99, 0.0)
@@ -334,7 +321,9 @@ func _dj_table(at: Vector3) -> void:
 	# A laptop and the headphones.
 	_box(Vector3(-0.04, 1.075, 0.34), Vector3(0.5, 0.018, 0.2), _metal, Vector3.ZERO, table)
 	_box(Vector3(-0.04, 1.23, 0.46), Vector3(0.5, 0.3, 0.015), _metal, Vector3(0.18, 0, 0), table)
-	_screen(Vector3(-0.04, 1.232, 0.45), Vector2(0.46, 0.27), Vector3(0.18, PI, 0), Vector2(26, 12), 12.0, 1.0, table)
+	for k in 12:
+		_box(Vector3(-0.255 + k * 0.039, 1.17 + (k * 5 % 7) * 0.014, 0.449), Vector3(0.022, 0.04 + (k * 5 % 7) * 0.027, 0.004),
+			_violet if k % 3 == 0 else _green, Vector3(0.18, 0, 0), table)
 	var band: Array = []
 	for i in 13:
 		var a := PI * i / 12.0
@@ -374,25 +363,6 @@ func _speaker(at: Vector3, turn: float) -> void:
 		view.scale.y = 0.4
 		driver.add_child(view)
 	_solid(at + Vector3(0, 0.95, 0), Vector3(0.74, 1.9, 0.52), turn)
-
-
-## A heap of old screens by the door, all running the same nonsense.
-func _monitors() -> void:
-	var heap := [[Vector3(-2.6, 0.28, 2.35), Vector2(0.62, 0.48), 0.55], [Vector3(-2.65, 0.26, 1.6), Vector2(0.56, 0.44), 1.25],
-		[Vector3(-2.7, 0.75, 2.05), Vector2(0.5, 0.4), 0.95], [Vector3(2.65, 0.24, 2.45), Vector2(0.52, 0.4), -0.6],
-		[Vector3(2.7, 0.63, 2.42), Vector2(0.4, 0.32), -0.9]]
-	for i in heap.size():
-		var spec: Array = heap[i]
-		var size: Vector2 = spec[1]
-		var monitor := Node3D.new()
-		monitor.position = spec[0]
-		monitor.rotation.y = spec[2]
-		add_child(monitor)
-		_box(Vector3.ZERO, Vector3(size.x, size.y, 0.34), _metal, Vector3.ZERO, monitor)
-		_box(Vector3(0, 0, -0.25), Vector3(size.x * 0.7, size.y * 0.7, 0.18), _black, Vector3.ZERO, monitor)
-		_screen(Vector3(0, 0.01, 0.172), size - Vector2(0.09, 0.1), Vector3.ZERO, Vector2(18, 11), 20.0 + i, 1.0, monitor)
-	_solid(Vector3(-2.7, 0.5, 2.0), Vector3(0.55, 1.0, 1.2))
-	_solid(Vector3(2.68, 0.45, 2.44), Vector3(0.55, 0.9, 0.55))
 
 
 func _cables() -> void:

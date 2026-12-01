@@ -126,10 +126,10 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	var egypt: bool = spec.id == "egypt"
 	if egypt:
 		wall = EgyptSurfaces.wall()
-	# 06 Observatory is a dark den with a window into space.
+	# 06 Observatory is a salvaged ship's cabin with a window into space.
 	var den: bool = spec.id == "future_north"
 	if den:
-		wall = Geometry.surface(Color(0.025, 0.035, 0.04), 0.2, 0.75)
+		wall = ObservatoryDen.Ship.plate()
 	# Three full walls; the fourth is the already-split main-room wall.
 	for side: float in [-1.0, 1.0]:
 		var side_wall := tangent * side * ROOM_HALF + Vector3.UP * 2.25
@@ -160,7 +160,7 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	if egypt:
 		glow = Color(1.0, 0.80, 0.54)
 	if den:
-		glow = Color(0.62, 0.52, 1.0)
+		glow = Color(0.78, 0.82, 0.92)
 	Geometry.lamp(room, Vector3(0, 3.9, 0), glow, 5.6, 1.25)
 	if not atrium and not egypt and not den:
 		var tube := Geometry.material(Color(1.0, 0.95, 0.84), 0.0, 1.3) if machines else strip
