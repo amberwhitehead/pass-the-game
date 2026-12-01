@@ -78,6 +78,13 @@ func _observatory() -> void:
 	_expect(_room.find_child("ObservatoryBoard", true, false) != null, "The sigil board is still there")
 	_expect(get_tree().get_nodes_in_group("code_rain").size() == 2, "Code falls on two panels only")
 	_expect(den.find_child("JackChair", true, false) != null, "It has the ship's chair")
+	var under: Node3D = den.find_child("Underfloor", true, false)
+	_expect(under != null and under.get_child_count() > 60, "Cables and gear lie under the floor")
+	var lids := chamber.get_children().filter(func(n: Node) -> bool: return n is MultiMeshInstance3D)
+	_expect(lids.is_empty(), "with no solid floor tiles over them")
+	var query := PhysicsRayQueryParameters3D.create(chamber.position + Vector3(-1.4, 1.0, 1.4), chamber.position + Vector3(-1.4, -1.0, 1.4))
+	var hit: Dictionary = _room.get_world_3d().direct_space_state.intersect_ray(query)
+	_expect(not hit.is_empty() and absf(hit.position.y) < 0.03, "and the grating still holds you up")
 	var screen: Node3D = den.find_child("ConstructScreen", true, false)
 	var chair: Node3D = den.find_child("JackChair", true, false)
 	_expect(screen != null and screen.global_position.z > chair.global_position.z and absf(screen.global_position.x - chair.global_position.x) < 0.2,

@@ -110,7 +110,8 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	var strip := Geometry.material(accent, 0.0, 1.3)
 	var wall := Geometry.surface(Color(0.12, 0.15, 0.17).lerp(accent, 0.10), 0.25, .62)
 	var floor := Geometry.surface(Color(0.20, 0.23, 0.24).lerp(accent, 0.10), 0.30, .5)
-	Geometry.floor_tiles(room, Vector3.ZERO, Vector2(6.4, 6.4), mats.floor, floor)
+	if spec.id != "future_north":  # The Observatory's floor is raised grating (observatory_ship.gd).
+		Geometry.floor_tiles(room, Vector3.ZERO, Vector2(6.4, 6.4), mats.floor, floor)
 	# 05 Calendar opens upward into its atrium instead of having a ceiling.
 	var atrium: bool = spec.id == "challenge2"
 	if not atrium:

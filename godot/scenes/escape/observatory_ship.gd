@@ -44,22 +44,25 @@ void fragment() {
 
 const DECK_SHADER := """
 shader_type spatial;
-// Open grating over a dark bilge, in bolted sections.
+render_mode cull_disabled;
+// Raised-floor grating: bolted square panels of open bars, so what is underneath shows.
 varying vec3 at;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 p = at.xz;
-	vec2 tile = fract(p / 1.0);
-	vec2 id = floor(p / 1.0);
-	float slot = step(0.45, fract(p.x / 0.085)) * step(0.12, tile.y) * step(tile.y, 0.88) * step(0.08, tile.x) * step(tile.x, 0.92);
-	float fade = 1.0 - smoothstep(0.2, 0.6, fwidth(p.x / 0.085));
-	slot = mix(0.4, slot, fade);
-	vec3 steel = vec3(0.19, 0.20, 0.20) * (0.75 + hash(id) * 0.45 + hash(floor(p * 60.0)) * 0.12);
-	float seam = 1.0 - smoothstep(0.006, 0.016, min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y)));
-	ALBEDO = mix(steel, vec3(0.01, 0.012, 0.012), slot) * (1.0 - seam * 0.7);
-	METALLIC = 0.5 * (1.0 - slot);
-	ROUGHNESS = 0.5;
+	vec2 tile = fract(p);
+	vec2 id = floor(p);
+	float frame = min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y));
+	float bar = fract(p.x / 0.105);
+	float brace = abs(fract(p.y / 0.34) - 0.5) * 0.34;
+	if (frame > 0.055 && bar > 0.3 && brace > 0.012) discard;
+	vec3 steel = vec3(0.23, 0.25, 0.25) * (0.75 + hash(id) * 0.4 + hash(floor(p * 60.0)) * 0.12);
+	float seam = 1.0 - smoothstep(0.004, 0.012, frame);
+	float bolt = 1.0 - smoothstep(0.012, 0.018, length(min(tile, 1.0 - tile) - 0.03));
+	ALBEDO = steel * (1.0 - seam * 0.75) + vec3(0.2) * bolt;
+	METALLIC = 0.55;
+	ROUGHNESS = 0.45;
 }
 """
 
@@ -224,7 +227,11 @@ func _run_of(points: Array, radius: float, mat: Material) -> void:
 	_rod(path, radius, mat)
 
 
+const PIT := 0.38   ## How far below the grating the real floor of the cabin lies.
+
+
 func _deck() -> void:
+	_underfloor()
 	var shader := Shader.new()
 	shader.code = DECK_SHADER
 	var mat := ShaderMaterial.new()
@@ -237,6 +244,61 @@ func _deck() -> void:
 	view.material_override = mat
 	view.position = Vector3(0, 0.019, -0.225)
 	add_child(view)
+	var body := StaticBody3D.new()
+	body.name = "DeckCollision"
+	body.position = Vector3(0, -0.12, 0)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(6.4, 0.24, 6.4)
+	shape.shape = box
+	body.add_child(shape)
+	add_child(body)
+	_box(Vector3(0, 0.0, 2.9), Vector3(6.2, 0.036, 0.58), _steel)   # sill at the door
+
+
+## What a raised floor hides: looms of cable, pipes, junction boxes with their lamps and
+## the pedestals the panels rest on.
+func _underfloor() -> void:
+	var under := Node3D.new()
+	under.name = "Underfloor"
+	add_child(under)
+	var random := RandomNumberGenerator.new()
+	random.seed = 404
+	_box(Vector3(0, -PIT - 0.03, 0), Vector3(6.3, 0.06, 6.3), _flat(Color(0.025, 0.03, 0.032)), Vector3.ZERO, under)
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(side * 3.1, -PIT / 2.0, 0), Vector3(0.06, PIT, 6.3), _dark, Vector3.ZERO, under)
+		_box(Vector3(0, -PIT / 2.0, side * 3.12), Vector3(6.3, PIT, 0.06), _dark, Vector3.ZERO, under)
+	for x in 7:
+		for z in 7:
+			var at := Vector3(-3.0 + x, 0, -3.0 + z)
+			_box(at + Vector3(0, -PIT / 2.0, 0), Vector3(0.045, PIT, 0.045), _steel, Vector3.ZERO, under)
+			_box(at + Vector3(0, -0.02, 0), Vector3(0.13, 0.02, 0.13), _steel, Vector3.ZERO, under)
+	var colours := [_flat(Color(0.75, 0.12, 0.08), 0.35), _flat(Color(0.1, 0.35, 0.8), 0.35), _flat(Color(0.85, 0.62, 0.1), 0.35),
+		_flat(Color(0.12, 0.5, 0.28), 0.35), _rubber, _copper]
+	# Bundles running mostly one way or the other, wandering as they go.
+	for bundle in 11:
+		var along_x := bundle % 2 == 0
+		var offset := random.randf_range(-2.5, 2.5)
+		var strands := random.randi_range(3, 5)
+		var wander: Array = []
+		for k in 7:
+			wander.append(random.randf_range(-0.28, 0.28))
+		for strand in strands:
+			var path: Array = []
+			var colour: Material = colours[random.randi() % colours.size()]
+			for k in 7:
+				var t := -3.0 + k
+				var across: float = offset + wander[k] + (strand - strands / 2.0) * 0.045
+				var y := -PIT + 0.045 + (bundle % 3) * 0.035 + random.randf_range(0.0, 0.03)
+				path.append(Vector3(t, y, across) if along_x else Vector3(across, y, t))
+			_rod(path, random.randf_range(0.012, 0.022), colour, 6, under)
+	for run: Array in [[Vector3(-3.0, -PIT + 0.1, -1.7), Vector3(3.0, -PIT + 0.1, -1.7)], [Vector3(1.9, -PIT + 0.09, -3.0), Vector3(1.9, -PIT + 0.09, 3.0)]]:
+		_rod(run, 0.075, _rust, 10, under)
+	for i in 14:
+		var at := Vector3(random.randf_range(-2.7, 2.7), -PIT + 0.07, random.randf_range(-2.7, 2.5))
+		var turn := Vector3(0, random.randf() * PI, 0)
+		_box(at, Vector3(random.randf_range(0.2, 0.42), 0.13, random.randf_range(0.14, 0.3)), _olive if i % 3 else _steel, turn, under)
+		_box(at + Vector3(0.03, 0.072, 0.0), Vector3(0.035, 0.014, 0.035), [_amber, _red, _flat(Color(0.2, 1.0, 0.6), 1.8)][i % 3], turn, under)
 
 
 ## Hull frames climbing each wall and crossing overhead.
