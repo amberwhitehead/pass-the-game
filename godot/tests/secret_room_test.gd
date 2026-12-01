@@ -45,6 +45,16 @@ func _layout() -> void:
 	board_labels += _labels(cabinet).size()  # The arcade cabinet's marquee.
 	_expect(not _labels(_secret.entrance.get_parent()).size(), "The hall entrance has no sign")
 	_expect("You found the secret break room" in labels, "The wall greets the finder")
+	var station: Node3D = _secret.room.get_node("CoffeeStation")
+	var offered := _labels(station)
+	_expect("COFFEE" in offered and "TEA" in offered and "NEBULA SAP" in offered, "Coffee, tea and something from further off")
+	var mugs: Array = station.get_children().filter(
+		func(n: Node) -> bool: return n.find_children("*", "Label3D", true, false).size() == 1 and n.name != "EnamelSign")
+	_expect(mugs.size() >= 16, "The rack is full of joke mugs (%d)" % mugs.size())
+	var pegs := 0
+	for row: Array in preload("res://scenes/escape/break_coffee.gd").RACK:
+		pegs += row.count("")
+	_expect(pegs >= 3, "with gaps for the ones in use (%d)" % pegs)
 	_expect(not "You found an Easter Egg!" in labels and not "This room should be developed by other developers." in labels,
 		"with no second line")
 	_expect("Return to the hall" in labels and _secret.exit.prompt == "Return to the hall", "The return panel is labelled")

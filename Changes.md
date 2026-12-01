@@ -839,3 +839,9 @@ Built with Claude Sonnet 5.5.
 - The break room's table is the hall in miniature as now laid out, with all eight
   chambers. A won game lights its chamber and stands its piece there; the exit
   lights when every game is won.
+
+### Coffee in the break room
+
+- A station on the east wall with coffee, tea and Nebula Sap, under a rack of the
+  travellers' joke mugs with gaps for the ones in use
+  (`scenes/escape/break_coffee.gd`, `mug.gd`).
