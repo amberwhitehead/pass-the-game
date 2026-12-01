@@ -15,7 +15,7 @@ const HALL := Rect2(-18.0, -8.0, 29.0, 16.0)
 const MIDDLE := -0.3            ## World x at the middle of the table.
 ## Stage -> the chamber it stands in.
 const CHAMBERS := {"Egypt Fractal": "egypt", "Roman Flow": "roman", "The Brothers": "cards", "Workshop": "challenge1",
-	"Calendar": "challenge2", "Observatory": "future_north", "Garden Engine": "seventh"}
+	"Calendar": "challenge2", "Observatory": "future_north", "Pea Studbook": "seventh"}
 
 ## Stage -> piece. A piece appears when any listed completed_minigames ID is recorded.
 ## The Brothers' two matches share one piece.
@@ -31,7 +31,7 @@ const STAGES := [
 	{"stage": "Workshop", "piece": "mainframe", "wins": ["workshop"]},
 	{"stage": "Calendar", "piece": "maya_temple", "wins": ["calendar"]},
 	{"stage": "Observatory", "piece": "metric", "wins": ["observatory"]},
-	{"stage": "Garden Engine", "piece": "pachinko", "wins": ["pachinko"]},
+	{"stage": "Pea Studbook", "piece": "peas", "wins": ["peas"]},
 ]
 const TOP := .8  # Table height; the plan sits on it.
 

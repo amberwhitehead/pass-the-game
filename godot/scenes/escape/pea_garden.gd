@@ -9,7 +9,7 @@ const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 
 static func build(room: Node3D) -> Node3D:
 	var garden := Node3D.new()
-	garden.name = "PachinkoParlour"
+	garden.name = "PeaGarden"
 	room.add_child(garden)
 
 	var wood := Geometry.surface(Color("5a3c28"), 0.05, 0.72)

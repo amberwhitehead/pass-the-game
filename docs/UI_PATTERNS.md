@@ -21,7 +21,7 @@ Every screen must be fully playable with a controller, and with mouse and keyboa
 - **Any pad slot.** Browsers put pads in later slots (a DualSense showed up as 2). Pad events made in code use `device = -1`; polled reads loop over `Input.get_connected_joypads()`.
 - **Menus** use Godot's `ui_*` actions; ✕ is `ui_accept` and ○ is `ui_cancel` (`game.gd`).
 - **2D point-and-click** screens get a stick-driven cursor (`minigames/workshop/pad_pointer.gd`); **board games** get a focus that steps between legal targets (`minigames/cards/table_pad.gd`). Moving the mouse hands control back to it; tiny mouse jitter (< 4 px) doesn't.
-- **Grids and cabinets** may step a cell cursor with the stick or D-pad, and let the mouse point at the same cells. Keep the main action contextual (the prompt names the cell or control) and give a board-wide tool the second action: the Garden Engine's R2 steps its vine from anywhere (`minigames/pachinko/`).
+- **Benches and grids** may step a focus with the stick or D-pad and let the mouse pick the same things. Keep the main action contextual (the prompt names the pea, cell or control). A bench may put its tools on a row of brass actions reached with up/down: the Pea Studbook moves between its peas and breed/present/fresh (`minigames/peas/`).
 - Keyboard keys stay rebindable (Controls); Escape still opens the menu.
 
 ## Showing buttons

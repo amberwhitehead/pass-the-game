@@ -6,7 +6,7 @@ extends RefCounted
 
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 
-const KINDS := ["phone", "pyramid", "arch", "augmented", "mainframe", "maya_temple", "metric", "pachinko"]
+const KINDS := ["phone", "pyramid", "arch", "augmented", "mainframe", "maya_temple", "metric", "peas"]
 
 
 static func build(kind: String) -> Node3D:
@@ -20,7 +20,7 @@ static func build(kind: String) -> Node3D:
 		"mainframe": _mainframe(piece)
 		"maya_temple": _maya_temple(piece)
 		"metric": _metric(piece)
-		"pachinko": _pachinko(piece)
+		"peas": _peas(piece)
 		_: push_error("Unknown board piece: " + kind)
 	return piece
 
@@ -139,18 +139,16 @@ static func _metric(piece: Node3D) -> void:
 	_box(piece, Vector3(.021, .126, .004), Vector3(.004, .006, .006), "#5ee8ff", 0.0, 1.0)  # earpiece LED
 
 
-## Garden Engine: a cabinet with a lit playfield, three pegs and a red lever.
-static func _pachinko(piece: Node3D) -> void:
-	_box(piece, Vector3(0, .006, 0), Vector3(.10, .012, .05), "#0d1b19")
-	_box(piece, Vector3(0, .068, 0), Vector3(.092, .12, .044), "#143a33")
-	_box(piece, Vector3(0, .068, .023), Vector3(.072, .094, .004), "#0a1f19")
-	_box(piece, Vector3(0, .012, .023), Vector3(.072, .006, .004), "#2f6b52")  # field floor
-	_box(piece, Vector3(0, .134, .002), Vector3(.098, .018, .048), "#d6b577", .3)  # marquee
-	_box(piece, Vector3(0, .134, .027), Vector3(.07, .008, .002), "#ffe6a3", 0.0, 1.4)
-	for i in 3:
-		_sphere(piece, Vector3(-.022 + i * .022, .072 + (i % 2) * .018, .026), .005, "#8fe6a8", 1.5)
-	_sphere(piece, Vector3(.052, .074, .026), .008, "#b2352a")
-	_box(piece, Vector3(-.034, .026, .026), Vector3(.04, .034, .003), "#4b2320")  # tray
+## Pea Studbook: a green specimen pea on a little ledger card, with one eye and a spike.
+static func _peas(piece: Node3D) -> void:
+	_box(piece, Vector3(0, .006, 0), Vector3(.10, .012, .055), "#3a2019", .1)
+	_box(piece, Vector3(0, .012, 0), Vector3(.092, .004, .050), "#6b4a33", .2)
+	_sphere(piece, Vector3(0, .075, 0), .052, "#6fae45")
+	_sphere(piece, Vector3(0, .075, .040), .022, "#f4f1e4")
+	_sphere(piece, Vector3(0, .075, .056), .011, "#121a12")
+	_box(piece, Vector3(-.028, .118, .006), Vector3(.012, .040, .012), "#38552a", .2)
+	_box(piece, Vector3(.026, .125, .004), Vector3(.014, .004, .030), "#8fd35a", 0.0, .2)  # leaf
+	_box(piece, Vector3(0, .026, .030), Vector3(.05, .004, .002), "#e8d9a8", 0.0, .3)  # card line
 
 
 static func _pawn_base(piece: Node3D, color: String) -> void:
