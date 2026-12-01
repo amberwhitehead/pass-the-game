@@ -948,3 +948,10 @@ Built with Claude Sonnet 5.5.
 
 - Beating Little Brother earns his lucky card (a bonus card, "Little Brother": cost 1,
   2 power, 5 health), which joins Older Brother's deck.
+
+### Break room: ceiling and cabinet art
+
+- The break room has a suspended acoustic-tile ceiling with four troffer light panels.
+- The CHRONO RAIDER cabinet carries screen-printed side art made from captures of the
+  game: the Chronarch boss on the right side, a wave of clock drones on the left
+  (`assets/arcade/`).

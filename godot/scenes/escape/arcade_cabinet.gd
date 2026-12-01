@@ -44,8 +44,7 @@ func _build() -> void:
 	Geometry.box(self, Vector3(0, 1.4, -.08), Vector3(.72, 1.0, .54), body)
 	for side in [-1.0, 1.0]:
 		Geometry.box(self, Vector3(side * .385, .95, 0), Vector3(.05, 1.9, .74), body)
-		Geometry.box(self, Vector3(side * .412, .95, .1), Vector3(.01, 1.5, .05), trim)
-		Geometry.box(self, Vector3(side * .412, .55, -.12), Vector3(.01, .05, .5), trim)
+		_side_art(side, trim)
 	# Control panel, tilted toward the player, with a joystick and three buttons.
 	var panel := Node3D.new()
 	panel.position = Vector3(0, .95, .3)
@@ -120,6 +119,39 @@ func _build() -> void:
 	notifier.screen_entered.connect(_set_running.bind(true))
 	notifier.screen_exited.connect(_set_running.bind(false))
 	add_child(notifier)
+
+
+## Screen-printed side art, as on real cabinets: a capture of the game itself in a
+## neon frame. The right side is the Chronarch boss; the left, a wave of clock drones.
+const SIDE_ART := {1.0: preload("res://assets/arcade/side_boss.png"), -1.0: preload("res://assets/arcade/side_clocks.png")}
+const ART := Vector2(.5, 1.075)
+const ART_AT := Vector3(0, .98, -.08)   ## On the side face: y up, z along the cabinet.
+
+
+func _side_art(side: float, trim: Material) -> void:
+	var holder := Node3D.new()
+	holder.name = "SideArt"
+	holder.position = Vector3(side * .4125, ART_AT.y, ART_AT.z)
+	holder.rotation.y = side * PI / 2.0
+	add_child(holder)
+	Geometry.box(holder, Vector3(0, 0, 0), Vector3(ART.x + .1, ART.y + .1, .008), Geometry.material(Color("08070c")))
+	Geometry.box(holder, Vector3(0, ART.y / 2.0 + .06, .002), Vector3(ART.x + .1, .02, .01), trim)
+	Geometry.box(holder, Vector3(0, -ART.y / 2.0 - .06, .002), Vector3(ART.x + .1, .02, .01), trim)
+	for edge: float in [-1.0, 1.0]:
+		Geometry.box(holder, Vector3(edge * (ART.x / 2.0 + .06), 0, .002), Vector3(.02, ART.y + .14, .01), trim)
+	var picture := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = ART
+	picture.mesh = quad
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = SIDE_ART[side]
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.emission_enabled = true
+	mat.emission_texture = SIDE_ART[side]
+	mat.emission_energy_multiplier = .8
+	picture.material_override = mat
+	picture.position.z = .008
+	holder.add_child(picture)
 
 
 func _set_running(on: bool) -> void:

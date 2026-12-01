@@ -158,6 +158,56 @@ static func service_cladding(parent: Node3D, height := 1.0, variant := "plain") 
 	return worked
 
 
+## Acoustic tiles in a suspended grid: pale, speckled and fissured, with a few troffer
+## light panels set in.
+const CEILING_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 at;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = at.xz / 0.6;
+	vec2 tile = fract(p);
+	vec2 id = floor(p);
+	float edge = min(min(tile.x, 1.0 - tile.x), min(tile.y, 1.0 - tile.y)) * 0.6;
+	float grain = hash(floor(at.xz * 90.0)) * 0.5 + hash(floor(at.xz * 23.0)) * 0.25;
+	float pit = step(0.93, hash(floor(at.xz * 45.0 + id)));
+	float fissure = smoothstep(0.44, 0.5, abs(sin((at.x * 7.0 + sin(at.z * 5.0 + id.x) * 1.3) * 2.2 + id.y)) ) * 0.06;
+	vec3 colour = vec3(0.80, 0.78, 0.71) * (0.9 + grain * 0.14 - pit * 0.22 - fissure + (hash(id) - 0.5) * 0.05);
+	float bar = 1.0 - smoothstep(0.012, 0.02, edge);
+	float shadow = 1.0 - smoothstep(0.02, 0.05, edge) * 0.0;
+	colour = mix(colour, vec3(0.86, 0.87, 0.88), bar);
+	colour *= mix(1.0, 0.82, smoothstep(0.05, 0.02, edge) * (1.0 - bar));
+	ALBEDO = colour;
+	ROUGHNESS = 0.95;
+	METALLIC = bar * 0.5;
+}
+"""
+
+
+func _ceiling() -> void:
+	var shader := Shader.new()
+	shader.code = CEILING_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	var tiles := MeshInstance3D.new()
+	tiles.name = "AcousticCeiling"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(ROOM_HALF * 2, ROOM_HALF * 2)
+	tiles.mesh = quad
+	tiles.material_override = mat
+	tiles.position = Vector3(0, ROOM_HEIGHT - .01, 0)
+	tiles.rotation.x = PI / 2.0  # Facing down.
+	tiles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(tiles)
+	var glow := Geometry.material(Color(.82, .86, .92), 0.0, 0.7)
+	var steel := Geometry.material(Color(.7, .72, .74), .6)
+	for at: Vector2 in [Vector2(-1.2, -1.2), Vector2(1.2, 1.2), Vector2(-1.2, 1.2), Vector2(1.2, -1.2)]:
+		Geometry.box(room, Vector3(at.x, ROOM_HEIGHT - .03, at.y), Vector3(1.22, .04, .62), steel)
+		Geometry.box(room, Vector3(at.x, ROOM_HEIGHT - .056, at.y), Vector3(1.14, .012, .54), glow)
+
+
 func _build_room() -> void:
 	room = Node3D.new()
 	room.name = "EasterEggRoom"
@@ -173,6 +223,7 @@ func _build_room() -> void:
 		Geometry.box(room, Vector3(0, ROOM_HEIGHT / 2, side * (ROOM_HALF + .12)),
 			Vector3(ROOM_HALF * 2 + .5, ROOM_HEIGHT, .25), wall, true)
 	Geometry.box(room, Vector3(0, ROOM_HEIGHT + .12, 0), Vector3(ROOM_HALF * 2 + .5, .25, ROOM_HALF * 2 + .5), wall, true)
+	_ceiling()
 	# Lights cast no shadows here, so the range stays short of the hall floor 6 m above.
 	Geometry.lamp(room, Vector3(0, 1.6, 0), Color(.9, .92, 1.0), 4.8, 1.4)
 	# The travellers' board: west of the arrival, turned toward it, low enough that the
