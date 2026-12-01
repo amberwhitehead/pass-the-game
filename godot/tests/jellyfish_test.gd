@@ -85,6 +85,13 @@ func _run() -> void:
 	var unit: Node3D = _room.get_node("JellyPanel")
 	_expect(unit.global_position.z > 7.3 and unit.find_children("*", "Label3D", true, false).any(
 		func(l: Label3D) -> bool: return l.text.begins_with("BLOOPS")), "It is BLOOPS, on the greeble wall")
+	var hole: Rect2 = preload("res://scenes/escape/hub_details.gd").BLOOPS_HOLE
+	var spill := 0
+	for view: MeshInstance3D in unit.find_children("*", "MeshInstance3D", true, false):
+		var box: AABB = view.global_transform * view.mesh.get_aabb()
+		spill += int(box.position.y < hole.position.y - 0.02 or box.end.y > hole.end.y + 0.02
+			or box.position.x < hole.position.x - 0.02 or box.end.x > hole.end.x + 0.02 or box.position.z < 7.64)
+	_expect(spill == 0, "set into its hole in the wall, with no legs or overhang (%d)" % spill)
 	for row: Dictionary in _room.get_node("JellyPanel").rows.values():
 		var control: Node3D = row.control
 		var eye: Vector3 = control.global_position + Vector3(0, 0.45, -1.1)

@@ -2,8 +2,9 @@ extends Node3D
 ## "BLOOPS": the jellies' tuning unit, one more piece of the hall's wall machinery. One
 ## channel per setting, each with a rotary knob, a row of lamp segments and a readout.
 ## Look at a channel and press to turn it up, second press to turn it down. The last two
-## send them all up or home, and put everything back. The front faces local +Z; the
-## wall is behind, at -Z; the floor is y = 0.
+## send them all up or home, and put everything back. It is built into a hole left for it
+## in the south wall's machinery (hub_details.gd BLOOPS_HOLE). The front faces local +Z;
+## the floor is y = 0.
 
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Sign := preload("res://ui/world_sign.gd")
@@ -47,12 +48,8 @@ func _ready() -> void:
 	var ids: Array = Jellyfish.PARAMS.keys() + ["mode", "reset"]
 	var height := ids.size() * ROW + 0.26
 	var top := MIDDLE + height / 2.0
-	Geometry.box(self, Vector3(0, MIDDLE, -0.1), Vector3(WIDTH + 0.12, height + 0.1, 0.18), body)
+	Geometry.box(self, Vector3(0, MIDDLE, -0.09), Vector3(WIDTH + 0.12, height + 0.1, 0.14), body)
 	Geometry.box(self, Vector3(0, MIDDLE, -0.012), Vector3(WIDTH, height, 0.016), plate)
-	for x: float in [-1.0, 1.0]:  # side rails and their bolts
-		Geometry.box(self, Vector3(x * (WIDTH / 2.0 + 0.045), MIDDLE, 0.0), Vector3(0.04, height + 0.06, 0.05), black)
-		for k in 6:
-			Geometry.box(self, Vector3(x * (WIDTH / 2.0 + 0.045), MIDDLE - height / 2.0 + 0.07 + k * (height - 0.14) / 5.0, 0.03), Vector3(0.016, 0.016, 0.01), _mark)
 	# Header: a stencil, a few indicator lamps.
 	Geometry.box(self, Vector3(0, top - 0.065, 0.0), Vector3(WIDTH - 0.06, 0.1, 0.012), black)
 	_label("BLOOPS", Vector3(-WIDTH / 2.0 + 0.07, top - 0.065, 0.012), 0.05, Color(0.63, 0.73, 0.75), HORIZONTAL_ALIGNMENT_LEFT)
@@ -60,12 +57,10 @@ func _ready() -> void:
 		_lamps.append(Geometry.box(self, Vector3(WIDTH / 2.0 - 0.09 - k * 0.045, top - 0.065, 0.012), Vector3(0.022, 0.022, 0.012), _amber if k % 3 == 0 else _lit))
 	for i in ids.size():
 		_row(ids[i], top - 0.165 - i * ROW, black, brass)
-	# Vent slats and a conduit under it, down to the floor.
+	# Vent slats along the foot.
 	var foot := MIDDLE - height / 2.0
 	for k in 4:
 		Geometry.box(self, Vector3(0, foot + 0.022 + k * 0.018, 0.002), Vector3(WIDTH * 0.6, 0.008, 0.012), black)
-	for x: float in [-0.4, 0.36, 0.43]:
-		Geometry.box(self, Vector3(x, (foot - 0.05) / 2.0, -0.06), Vector3(0.035, foot - 0.05, 0.035), brass if x < 0 else black)
 	refresh()
 
 

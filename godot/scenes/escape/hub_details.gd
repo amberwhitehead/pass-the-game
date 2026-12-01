@@ -7,6 +7,9 @@ const Meshes := preload("res://scenes/escape/hub_meshes.gd")
 const ServerPanels := preload("res://scenes/room/greebles.gd")
 const NORTH := [[-17.55, -14.85], [-11.15, -7.35], [-3.65, 0.15], [3.85, 7.1], [7.3, 10.55]]
 const SOUTH := [[-17.55, -15.85], [-12.15, -8.85], [-5.15, -1.85], [1.85, 5.15], [8.85, 10.55]]
+## The opening in the south wall's machinery where BLOOPS is built in (x along the wall, y up).
+const BLOOPS_HOLE := Rect2(2.82, 0.8, 1.36, 1.32)
+const POST := 0.1
 var _boxes: Array[Transform3D] = []
 var _pipes: Array[Transform3D] = []
 var _bolts: Array[Transform3D] = []
@@ -22,13 +25,44 @@ static func build(parent: Node3D) -> void:
 		var bays: Array = NORTH if side < 0 else SOUTH
 		for i in bays.size():
 			var bay: Array = bays[i]
-			sections.append({"side": side, "wall": 7.82, "x0": bay[0] + .08,
-				"x1": bay[1] - .08, "y0": .57, "y1": 3.35})
+			var whole := Rect2(bay[0] + .08, .57, bay[1] - bay[0] - .16, 2.78)
+			var pieces: Array[Rect2] = [whole]
+			if side > 0 and whole.encloses(BLOOPS_HOLE):
+				pieces = _around(whole, BLOOPS_HOLE)
+				builder._frame_hole(BLOOPS_HOLE)
+			for piece in pieces:
+				sections.append({"side": side, "wall": 7.82, "x0": piece.position.x,
+					"x1": piece.end.x, "y0": piece.position.y, "y1": piece.end.y})
 			builder._rack_surround(details, side, bay, i)
 		builder._ceiling_conduits(side)
 	var count := ServerPanels.build_sections(details, sections)
 	details.set_meta("server_detail_count", count)
 	builder._emit(details)
+
+
+## The panel field of a bay, cut into what fits either side of, below and above a hole.
+static func _around(whole: Rect2, hole: Rect2) -> Array[Rect2]:
+	var left := hole.position.x - POST
+	var right := hole.end.x + POST
+	var pieces: Array[Rect2] = [
+		Rect2(whole.position.x, whole.position.y, left - whole.position.x, whole.size.y),
+		Rect2(right, whole.position.y, whole.end.x - right, whole.size.y),
+		Rect2(left, .53, right - left, hole.position.y - .06 - .53),
+		Rect2(left, hole.end.y + .06, right - left, whole.end.y - hole.end.y - .06),
+	]
+	return pieces
+
+
+## Rack members round a built-in unit, bolted like the bay's own.
+func _frame_hole(hole: Rect2) -> void:
+	var middle := hole.get_center()
+	var z := 7.78
+	for x: float in [hole.position.x - POST / 2.0, hole.end.x + POST / 2.0]:
+		_rect(Vector3(x, 1.94, z), Vector3(POST, 3.1, .26))
+		for y: float in [hole.position.y - .03, middle.y, hole.end.y + .03]:
+			_bolt(Vector3(x, y, 7.64), Vector3.FORWARD)
+	for y: float in [hole.position.y - .03, hole.end.y + .03]:
+		_rect(Vector3(middle.x, y, z), Vector3(hole.size.x, .06, .26))
 
 
 func _rack_surround(parent: Node3D, side: float, bay: Array, index: int) -> void:

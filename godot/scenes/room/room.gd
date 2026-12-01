@@ -25,6 +25,7 @@ const Aliens := preload("res://scenes/escape/aliens.gd")
 const Sugar := preload("res://scenes/escape/sugar.gd")
 const Conference := preload("res://scenes/escape/conference.gd")
 const JellyPanel := preload("res://scenes/escape/jelly_panel.gd")
+const HubDetails := preload("res://scenes/escape/hub_details.gd")
 const Objectives := preload("res://scenes/escape/objectives.gd")
 const ExitCourtyard := preload("res://scenes/exit/exit_courtyard.gd")
 const Boarding := preload("res://scenes/ending/boarding.gd")
@@ -181,7 +182,7 @@ func _create_jellyfish() -> void:
 	add_child(swarm)
 	var panel := JellyPanel.new()
 	panel.configure(swarm)
-	panel.position = Vector3(3.5, 0, 7.52)  # Racked into the greeble bank; its back to the south wall.
+	panel.position = Vector3(HubDetails.BLOOPS_HOLE.get_center().x, 0, 7.7)  # Set into the south wall's rack.
 	panel.rotation.y = PI
 	add_child(panel)
 

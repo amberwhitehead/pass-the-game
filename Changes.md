@@ -899,7 +899,8 @@ Built with Claude Sonnet 5.5.
 
 - The jellies' tuning desk is now a wall unit in the greeble bank between room 08 and
   the Brothers, built like the machinery round it: stencilled channels, knobs, lamp
-  segments and readouts, titled BLOOPS (`scenes/escape/jelly_panel.gd`).
+  segments and readouts, titled BLOOPS (`scenes/escape/jelly_panel.gd`). It is set into
+  the wall, with that bay's panels rebuilt round the hole (`hub_details.gd`).
 
 ### Raised floor in the Observatory
 
