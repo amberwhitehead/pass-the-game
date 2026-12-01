@@ -75,6 +75,25 @@ func _run() -> void:
 	_expect("ROMAN" in console._chapter.text, "Solving the beam updates the console")
 	await _point_at(console, _room.get_node("Challenge5").global_position, "Roman Flow's station")
 
+	# Always the next test not yet won, in room order.
+	for id in ["turing", "newton"]:
+		_game.record_win(id, {"won": true})
+	MiniGames.ended.emit("turing", {"won": true})
+	await process_frame
+	_expect("BROTHERS" in console._chapter.text and Objectives.current().place == "cards", "With Roman Flow won, the card moves on to the Brothers")
+	await _point_at(console, _room.get_node("Challenge3").global_position, "the card table")
+	for id in ["cards", "cards_older", "workshop"]:
+		_game.record_win(id, {"won": true})
+	MiniGames.ended.emit("workshop", {"won": true})
+	await process_frame
+	_expect("CALENDAR" in console._chapter.text, "and then to the first one still open, whichever order they were won in")
+	await _point_at(console, _room.get_node("Challenge2").global_position, "the calendar")
+	for id in ["calendar", "observatory"]:
+		_game.record_win(id, {"won": true})
+	MiniGames.ended.emit("observatory", {"won": true})
+	await process_frame
+	_expect(Objectives.current().place == "exit" and "HOME" in console._chapter.text.to_upper(), "Everything won, it points at the exit")
+
 	_room.queue_free()
 	await process_frame
 	_game.flags.clear()

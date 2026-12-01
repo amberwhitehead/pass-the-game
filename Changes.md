@@ -932,3 +932,9 @@ Built with Claude Sonnet 5.5.
 
 - The three maize plots of the Count of Days can be rained on in any order. Help works
   towards the nearest unwatered plot; older saves resume as before.
+
+### The next test, always
+
+- The desk card, the officer's pointing and the hologram marker now name the first test
+  not yet won, in room order, after the beam is solved (Roman Flow, the Brothers, the
+  Workshop, the Calendar, the Observatory), instead of staying on Roman Flow.

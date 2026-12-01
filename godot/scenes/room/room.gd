@@ -208,12 +208,18 @@ func _create_entry_desk() -> void:
 	objective_console.locate = _objective_place
 	objective_console.roster = roster
 	add_child(objective_console)
-	var follow := func(_flag := "", _value: Variant = null):
-		var place: Variant = _objective_place(Objectives.current().place)
-		if place is Vector3:
-			entry_desk.mark(place)
-	Game.flag_changed.connect(follow)
-	follow.call_deferred()
+	Game.flag_changed.connect(func(_flag := "", _value: Variant = null): _follow_objective())
+	MiniGames.ended.connect(func(_id: String, _result: Dictionary): _follow_objective())
+	_follow_objective.call_deferred()
+
+
+## Moves the hologram's marker to the next unfinished test.
+func _follow_objective() -> void:
+	if not is_inside_tree() or entry_desk == null:
+		return
+	var place: Variant = _objective_place(Objectives.current().place)
+	if place is Vector3:
+		entry_desk.mark(place)
 
 
 func _objective_place(place: String) -> Variant:
@@ -222,8 +228,16 @@ func _objective_place(place: String) -> Variant:
 			return $DoorWest.global_position
 		"egypt":
 			return $Challenge4.global_position
-		"roman":
+		"roman", "turing":
 			return $Challenge5.global_position
+		"cards", "cards_older":
+			return $Challenge3.global_position if place == "cards" else $OlderBrother.global_position
+		"workshop":
+			return $Challenge1.global_position
+		"calendar":
+			return $Challenge2.global_position
+		"observatory":
+			return $Challenge6.global_position
 		"prisms":
 			return reward_pedestal.global_position
 		"receiver":

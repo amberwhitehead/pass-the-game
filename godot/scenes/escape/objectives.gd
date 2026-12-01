@@ -4,16 +4,32 @@ extends RefCounted
 ## it and points its laser at the place (room.gd turns the place into a position).
 ##
 ## Places: "egypt" (the amber room's station), "prisms" (the reward pedestal),
-## "receiver" (the green receiver beside Room 2), "roman" (Roman Flow's station), "exit"
-## (the west doors, once every test is passed).
+## "receiver" (the green receiver beside Room 2), then each station by its minigame id
+## ("turing", "cards", "cards_older", "workshop", "calendar", "observatory"), and "exit"
+## (the west doors, once every test is passed). Once the beam is solved the card always
+## names the first test, in room order, that has not been won.
 
 const ExitRules := preload("res://scenes/exit/exit_rules.gd")
+
+## After the beam: the remaining tests, in room order.
+const AFTER_BEAM := {
+	"turing": ["02  /  Roman flow", "The green receiver has opened the east room."],
+	"cards": ["03  /  The Brothers", "Little Brother is waiting at the card table."],
+	"cards_older": ["03  /  The Brothers", "Older Brother wants a bigger wager."],
+	"workshop": ["04  /  Workshop", "The Engineer's ideas are still under construction."],
+	"calendar": ["05  /  Calendar", "Feed the engine sugar, then count the days."],
+	"observatory": ["06  /  Observatory", "The sigils wait in the Observatory."],
+}
+
 
 static func current() -> Dictionary:
 	if ExitRules.passed():
 		return {"chapter": "The way home", "text": "Every test is passed. The west exit is yours.", "place": "exit"}
 	if Game.get_flag("escape_prism_solved"):
-		return {"chapter": "02  /  Roman flow", "text": "The green receiver has opened the east room.", "place": "roman"}
+		for id: String in AFTER_BEAM:
+			if not Game.completed_minigames.has(id):
+				return {"chapter": AFTER_BEAM[id][0], "text": AFTER_BEAM[id][1], "place": id}
+		return {"chapter": "The way home", "text": "The tests are done. Check the secret machinery for anything left.", "place": "exit"}
 	if Game.get_flag("escape_rewards_revealed"):
 		var rewards: Array = Game.get_flag("escape_reward_items", [])
 		var remaining := rewards.count("prism")
