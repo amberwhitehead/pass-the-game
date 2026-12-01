@@ -867,3 +867,10 @@ Built with Claude Sonnet 5.5.
 
 - The keyboard now sits in front of the officer's left hand with its space bar
   nearest, the telephone by their right hand turned toward them.
+
+### Security cameras
+
+- Four cameras with screens on the break room's north wall
+  (`scenes/escape/break_cameras.gd`): a fisheye down from the atrium, one outside
+  the exit watching the time machine, the laser puzzle floor and the calendar engine.
+  They only render while someone is in the room, one per frame.

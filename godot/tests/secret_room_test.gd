@@ -45,6 +45,12 @@ func _layout() -> void:
 	board_labels += _labels(cabinet).size()  # The arcade cabinet's marquee.
 	_expect(not _labels(_secret.entrance.get_parent()).size(), "The hall entrance has no sign")
 	_expect("You found the secret break room" in labels, "The wall greets the finder")
+	var cameras: Node = _secret.get_node("Cameras")
+	_expect(cameras.views.size() == 4 and cameras.views.all(func(v: SubViewport) -> bool:
+		return v.render_target_update_mode == SubViewport.UPDATE_DISABLED), "Four camera feeds, idle while nobody watches")
+	_expect(_secret.room.find_children("Monitor*", "Node3D", false, false).size() == 4, "each with a screen in the room")
+	var names := _labels(_secret.room)
+	_expect("ATRIUM" in names and "TIME MACHINE" in names, "The atrium and the time machine are watched")
 	var station: Node3D = _secret.room.get_node("CoffeeStation")
 	var offered := _labels(station)
 	_expect("COFFEE" in offered and "TEA" in offered and "NEBULA SAP" in offered, "Coffee, tea and something from further off")

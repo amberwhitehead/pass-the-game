@@ -16,6 +16,7 @@ const Sign := preload("res://ui/world_sign.gd")
 const EggBoard := preload("res://scenes/escape/egg_board.gd")
 const ArcadeCabinet := preload("res://scenes/escape/arcade_cabinet.gd")
 const CoffeeStation := preload("res://scenes/escape/break_coffee.gd")
+const Cameras := preload("res://scenes/escape/break_cameras.gd")
 
 ## Panel on the east wall's inner face, south of Door 2, facing into the hall.
 const PANEL_AT := Vector3(10.86, 0, 5.4)
@@ -188,6 +189,11 @@ func _build_room() -> void:
 	coffee.position = Vector3(ROOM_HALF - .005, 0, 0)
 	coffee.rotation.y = -PI / 2
 	room.add_child(coffee)
+	var cameras := Cameras.new()
+	cameras.name = "Cameras"
+	cameras.secret = self
+	add_child(cameras)  # Their props stand about the building; the screens go on the north wall.
+	cameras.build(room, Vector3(0, 0, -ROOM_HALF + .005))
 	var greeting := Node3D.new()  # High on the east wall, met on walking in.
 	greeting.position = Vector3(ROOM_HALF - .02, 2.68, 0)
 	greeting.rotation.y = -PI / 2
