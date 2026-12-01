@@ -4,6 +4,10 @@ extends "res://tests/test_suite.gd"
 ## Run: python3 tools/run_tests.py hall_dressing
 
 const ROOM := "res://scenes/room/room.tscn"
+const Song := preload("res://audio/music/song.gd")
+const Synth := preload("res://audio/music/synth.gd")
+const MusicPlayer := preload("res://audio/music/music_player.gd")
+const DenSong := preload("res://scenes/escape/observatory_song.gd")
 var _checks := 0
 var _failures := 0
 var _room: Node3D
@@ -27,6 +31,7 @@ func _run() -> void:
 	_egypt()
 	_calendar()
 	_workshop()
+	await _observatory()
 	_room.queue_free()
 	await process_frame
 	print("Hall dressing: %d checks, %d failures" % [_checks, _failures])
@@ -65,6 +70,39 @@ func _hall() -> void:
 
 
 ## The furnishings stay out of the way of the puzzle and its later visit.
+func _observatory() -> void:
+	var chamber: Node3D = _room.find_child("FutureNorthChamber", true, false)
+	var den: Node3D = chamber.get_node_or_null("ObservatoryDen")
+	_expect(den != null and den.get_node_or_null("SpaceWindow") != null and den.get_node_or_null("DjTable") != null,
+		"The Observatory has its window into space and a DJ table")
+	_expect(_room.find_child("ObservatoryBoard", true, false) != null, "The sigil board is still there")
+	var at := chamber.position
+	_expect(not _ray(at + Vector3(0, 1.0, 4.5), at + Vector3(0, 1.0, 0.8)), "Its doorway is clear")
+	var song := Song.compile(DenSong.all().den, Synth.RATE)
+	var seconds: float = song.length / float(Synth.RATE)
+	_expect(song.errors.is_empty() and song.loop and seconds > 55.0, "The track compiles as a long loop %s %.1f s" % [song.errors, seconds])
+	var peak := 0.0
+	for frame: Vector2 in MusicPlayer.render(DenSong.all().den, seconds):
+		peak = maxf(peak, absf(frame.x))
+	_expect(peak > 0.1 and peak < 0.9, "It is audible and never clips (peak %.2f)" % peak)
+
+	var music: Node = chamber.get_node("ObservatoryMusic")
+	var player: Node3D = _room.get_node("Player")
+	_expect(not music.is_playing(), "It is silent out in the hall")
+	player.global_position = at + Vector3(0, 0, 1.6)
+	for i in 10:
+		await physics_frame
+	await process_frame
+	_expect(music.is_playing(), "Walking in starts the track")
+	player.global_position = Vector3(0, 0, 0)
+	for i in 10:
+		await physics_frame
+	await process_frame
+	_expect(not music.is_playing(), "Walking out stops it")
+	await create_timer(2.0).timeout
+	_expect(music.music == null, "and the player is put away")
+
+
 func _egypt() -> void:
 	var chamber: Node3D = _room.find_child("EgyptChamber", true, false)
 	_expect(chamber.get_node_or_null("EgyptQuarters") != null, "The Egypt room is furnished")

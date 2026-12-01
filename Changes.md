@@ -681,3 +681,15 @@ Built with Claude Sonnet 5.5.
   and a rack of spears, shield, sickle sword and bow
   (`scenes/escape/egypt_quarters.gd`, `egypt_surfaces.gd`).
 - The dais, the sun disc and its beam, and the prism pedestal are left clear.
+
+### The Observatory den
+
+- A large window into space on the back wall, looked up along the line of sight so it
+  shifts as you move: drifting stars, nebulae and a ringed planet. The sigil board
+  moved to the west wall.
+- Falling green code on screens round the room, a DJ table with turning records and
+  level lamps, speaker stacks that pulse on the beat, and a heap of old monitors
+  (`scenes/escape/observatory_den.gd`).
+- A quiet minimal-techno loop of about a minute, made with the game's own synth, that
+  plays only inside the room (`observatory_song.gd`, `observatory_music.gd`). The
+  Sound panel's Music slider and Mute apply.
