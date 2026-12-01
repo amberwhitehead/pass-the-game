@@ -833,3 +833,9 @@ Built with Claude Sonnet 5.5.
 - Entering keeps you heading the way you were: the way back is behind you on the
   west wall, and coming out again you face into the hall. The arcade cabinet moved
   to the south wall and the greeting to the east.
+
+### The travellers' table
+
+- The break room's table is the hall in miniature as now laid out, with all eight
+  chambers. A won game lights its chamber and stands its piece there; the exit
+  lights when every game is won.
