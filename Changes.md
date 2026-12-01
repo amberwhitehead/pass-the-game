@@ -789,3 +789,11 @@ Built with Claude Sonnet 5.5.
 - The loading screen's messages are about the game now ("Resolving paradoxes…",
   "Gathering gamemakers…" and eight more). The browser overlay reads the same list
   from `autoload/scene_manager.gd`.
+
+### A busier hall
+
+- Four new travellers, all women (`blends/characters/townsfolk.py`): a Metric, a
+  Roman guard, an Egyptian scribe and a Mayan astronomer.
+- Eight people about the main hall (`scenes/escape/hall_people.gd`): pairs in
+  conversation, others working at the wall machinery, and the Roman guard at the
+  gate. Each can be talked to, then goes back to what they were doing.
