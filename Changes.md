@@ -927,3 +927,8 @@ Built with Claude Sonnet 5.5.
   each room's materials, lit by its lamps instead of glowing, and worded by the people
   who work there (`scenes/escape/hall_signs.gd`). "Challenge awaits" is gone; the
   hall's name is stencilled on the wall. Door numbers are still pips.
+
+### Calendar plots in any order
+
+- The three maize plots of the Count of Days can be rained on in any order. Help works
+  towards the nearest unwatered plot; older saves resume as before.

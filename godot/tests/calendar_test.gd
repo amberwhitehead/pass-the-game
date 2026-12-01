@@ -113,6 +113,14 @@ func _play() -> void:
 	_expect(puzzle.day == 1 and Math.label(puzzle.day) == "2 Ik'", "Pressing the day stone turns both wheels one step")
 	puzzle.use("rain")
 	_expect(puzzle.plot == 0 and "waits for" in puzzle._notice, "Rain on the wrong day says why")
+	# Any plot may be watered first: go to the last one.
+	var order := Math.PLOTS.size() - 1
+	puzzle.day = Math.PLOTS[order]
+	puzzle.use("rain")
+	_expect(puzzle.grown[order] and puzzle.plot == 1 and not puzzle._solved, "The last plot can be watered first")
+	puzzle.use("rain")
+	_expect(puzzle.plot == 1 and "already" in puzzle._notice, "Watering it again says so")
+	puzzle.day = 1
 	puzzle._process(0.02)
 	_expect(not puzzle._marker.visible and not "One way" in puzzle._hud.values.text, "No advice until asked")
 	puzzle.use("help")
@@ -123,7 +131,7 @@ func _play() -> void:
 		else:
 			break
 	puzzle.use("rain")
-	_expect(puzzle.plot == 1 and puzzle._machine.grown(0) < 1.0, "Following it brings the first rain")
+	_expect(puzzle.plot == 2 and puzzle.grown.count(true) == 2, "Following it waters another plot")
 	for i in 30:
 		puzzle._machine._process(0.1)
 	var saved: Dictionary = puzzle.save_state()
@@ -134,8 +142,13 @@ func _play() -> void:
 	root.add_child(puzzle)
 	puzzle.finished.connect(func(r: Dictionary): result[0] = bool(r.get("won", false)))
 	await physics_frame
-	_expect(puzzle.plot == 1 and puzzle.day == Math.PLOTS[0] and puzzle._machine.grown(0) == 1.0, "It resumes with the day and the grown maize")
-	for harvest in 2:
+	var both: Array = []
+	for i in 3:
+		if puzzle.grown[i]:
+			both.append(i)
+	_expect(puzzle.plot == 2 and puzzle.grown == saved.grown and puzzle._machine.grown(both[0]) == 1.0 and puzzle._machine.grown(both[1]) == 1.0,
+		"It resumes with the day and whichever maize was grown")
+	for harvest in 1:
 		for i in 30:
 			var next: String = puzzle.next_stone()
 			puzzle.use(next)

@@ -1,7 +1,7 @@
 extends MiniGame
 ## The Count of Days. Walk round the stone court, step the calendar with the 1, 13 and 20
-## day stones, and pull the rain lever on the day each maize plot waits for. Three
-## harvests win. HELP shows what the stones do and which to press (calendar_math.gd).
+## day stones, and pull the rain lever on the day each maize plot waits for. The plots
+## can be watered in any order; all three harvested wins. HELP shows what the stones do and which to press (calendar_math.gd).
 ##
 ## Controls match the other tables: A/D or the stick walks round; interact presses.
 
@@ -18,7 +18,8 @@ const FOCUS_ARC := 0.19
 const FINALE := 2.8
 
 var day := 0
-var plot := 0              ## The maize plot being tended; PLOTS.size() when all are grown.
+var plot := 0              ## How many plots are grown; PLOTS.size() when all are.
+var grown: Array[bool] = [false, false, false]
 var help_on := false
 var _theta := PI / 2.0
 var _focus := ""
@@ -43,11 +44,18 @@ func _ready() -> void:
 	_hud = hud
 	super()
 	day = posmod(int(resume_state.get("day", 0)), Math.CYCLE)
-	plot = clampi(int(resume_state.get("plot", 0)), 0, Math.PLOTS.size() - 1)
+	if resume_state.has("grown"):
+		for i in mini(Math.PLOTS.size(), (resume_state.grown as Array).size()):
+			grown[i] = bool(resume_state.grown[i])
+	else:  # Saved when they were watered in order: that many, from the first.
+		for i in clampi(int(resume_state.get("plot", 0)), 0, Math.PLOTS.size() - 1):
+			grown[i] = true
+	plot = grown.count(true)
 	help_on = bool(resume_state.get("help", false))
 	_machine.show_day(day, true)
-	for i in plot:
-		_machine.grow(i, false, true)
+	for i in Math.PLOTS.size():
+		if grown[i]:
+			_machine.grow(i, false, true)
 	_update_camera()
 	_refresh()
 
@@ -55,7 +63,7 @@ func _ready() -> void:
 func save_state() -> Dictionary:
 	if _solved:
 		return {}
-	return {"day": day, "plot": plot, "help": help_on}
+	return {"day": day, "grown": grown.duplicate(), "help": help_on}
 
 
 func _build_world() -> void:
@@ -170,11 +178,17 @@ func use(id: String) -> void:
 func _rain() -> void:
 	if plot >= Math.PLOTS.size():
 		return
-	if day != Math.PLOTS[plot]:
+	var thirsty := Math.PLOTS.find(day)
+	if thirsty >= 0 and grown[thirsty]:
 		Sound.play("unavailable", self)
-		_say("No rain on %s. This maize waits for %s." % [Math.label(day), Math.label(Math.PLOTS[plot])])
+		_say("That plot is already watered. Still waiting: %s." % _waiting())
 		return
-	_machine.grow(plot)
+	if thirsty < 0:
+		Sound.play("unavailable", self)
+		_say("No rain on %s. The maize waits for %s." % [Math.label(day), _waiting()])
+		return
+	_machine.grow(thirsty)
+	grown[thirsty] = true
 	plot += 1
 	Sound.play("confirm", self)
 	Sound.play("reward_rise", self)
@@ -183,7 +197,31 @@ func _rain() -> void:
 		_finale = FINALE
 		_say("Three harvests. The count is kept.")
 	else:
-		_say("The maize rises. The next plot waits for %s." % Math.label(Math.PLOTS[plot]))
+		_say("The maize rises. Still waiting: %s." % _waiting())
+
+
+## The days of the plots not yet watered, as words.
+func _waiting() -> String:
+	var days: Array = []
+	for i in Math.PLOTS.size():
+		if not grown[i]:
+			days.append(Math.label(Math.PLOTS[i]))
+	return ", ".join(days)
+
+
+## The unwatered plot the fewest presses away (the one the cheat sheet works towards).
+func _nearest() -> int:
+	var best := -1
+	var cost := 9999
+	for i in Math.PLOTS.size():
+		if grown[i]:
+			continue
+		var plan := Math.plan(day, Math.PLOTS[i])
+		var presses: int = plan.day + plan.thirteen + plan.twenty
+		if presses < cost:
+			cost = presses
+			best = i
+	return best
 
 
 func _say(text: String) -> void:
@@ -195,7 +233,7 @@ func _say(text: String) -> void:
 func next_stone() -> String:
 	if plot >= Math.PLOTS.size():
 		return ""
-	var plan := Math.plan(day, Math.PLOTS[plot])
+	var plan := Math.plan(day, Math.PLOTS[_nearest()])
 	for id: String in ["twenty", "thirteen", "day"]:
 		if plan[id] > 0:
 			return id
@@ -205,13 +243,14 @@ func next_stone() -> String:
 func _sheet() -> String:
 	if plot >= Math.PLOTS.size():
 		return "All three plots are grown."
-	var target: int = Math.PLOTS[plot]
+	var target: int = Math.PLOTS[_nearest()]
 	var plan := Math.plan(day, target)
 	var steps: Array = []
 	for id: String in ["twenty", "thirteen", "day"]:
 		if plan[id] > 0:
 			steps.append("%s ×%d" % [NAMES[id], plan[id]])
-	return "\n".join(["Plot %d of %d wants %s." % [plot + 1, Math.PLOTS.size(), Math.label(target)],
+	return "\n".join(["Any plot first. Waiting: %s." % _waiting(),
+		"Nearest: %s." % Math.label(target),
 		"The wheels read %s." % Math.label(day),
 		"1 day turns both wheels one step.",
 		"13 days keeps the number, turns the name.",
@@ -226,8 +265,8 @@ func _refresh() -> void:
 		return
 	(_hud.values.get_parent() as Control).visible = true
 	var next := next_stone()
-	_hud.values.text = _sheet() if help_on else "Today: %s\nPlot %d of %d wants %s" % [Math.label(day),
-		mini(plot + 1, Math.PLOTS.size()), Math.PLOTS.size(), Math.label(Math.PLOTS[mini(plot, Math.PLOTS.size() - 1)])]
+	_hud.values.text = _sheet() if help_on else "Today: %s\n%d of %d plots grown. Waiting: %s" % [Math.label(day),
+		plot, Math.PLOTS.size(), _waiting() if plot < Math.PLOTS.size() else "none"]
 	var hint := "{steer} walk round the court"
 	if _notice_time > 0.0:
 		hint = _notice
