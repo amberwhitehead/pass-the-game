@@ -85,6 +85,7 @@ func _refresh_plant() -> void:
 	if _plant_root == null:
 		return
 	for child in _plant_root.get_children():
+		_plant_root.remove_child(child)
 		child.queue_free()
 	var plant := _winning_plant()
 	_plant_root.add_child(Art.build(plant, _stem, _leaf, _pod, false, 0.014))

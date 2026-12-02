@@ -30,22 +30,22 @@ func _ready() -> void:
 
 
 func refresh(model: RefCounted) -> void:
+	# Remove the old art at once: queue_free alone leaves it in the tree for the
+	# rest of the frame, so a fast edit would draw the old and new stems together.
 	for child in _plant_root.get_children():
+		_plant_root.remove_child(child)
 		child.queue_free()
 	for child in _ghost_root.get_children():
+		_ghost_root.remove_child(child)
 		child.queue_free()
-	var player: Dictionary = model.plant()
 	var ghost: Dictionary = model.ghost()
-	# One scale and one origin for both plants. Fit the taller and the wider, and
-	# centre their shared bounding box in the frame: heights and spreads are then
-	# directly comparable and a match overlaps exactly.
-	var top := maxf(float(player.height), float(ghost.height))
-	var spread := maxf(float(player.spread), float(ghost.spread))
-	var fit := minf(Art.FIT_HEIGHT / maxf(top, 0.001), FIT_WIDTH / maxf(spread, 0.001))
-	var lo := minf(float(player.min_x), float(ghost.min_x))
-	var hi := maxf(float(player.max_x), float(ghost.max_x))
-	var center := (lo + hi) / 2.0
-	_plant_root.add_child(Art.build(player, _stem, _leaf, _pod, false, 0.016, fit, center))
+	# The card fixes the frame. Its ghost supplies the scale and centre for both
+	# plants, so the gold branches stay put while the cutting changes and a
+	# matching cutting lands exactly on them.
+	var fit := minf(Art.FIT_HEIGHT / maxf(float(ghost.height), 0.001),
+		FIT_WIDTH / maxf(float(ghost.spread), 0.001))
+	var center := (float(ghost.min_x) + float(ghost.max_x)) / 2.0
+	_plant_root.add_child(Art.build(model.plant(), _stem, _leaf, _pod, false, 0.016, fit, center))
 	_ghost_root.add_child(Art.build(ghost, _ghost_mat, _ghost_leaf, _ghost_pod, true, 0.012, fit, center))
 
 

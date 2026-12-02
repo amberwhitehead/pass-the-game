@@ -212,6 +212,20 @@ func _scene() -> void:
 					if not player_stems[s_i].is_equal_approx(ghost_stems[s_i]):
 						overlays = false
 			_expect(overlays, "and every stem maps onto the card's stem")
+			var saved_angle: int = game.model.angle
+			game.model.cycle_angle(1)
+			game._refresh()
+			await process_frame
+			var moved_ghost := _stem_transforms(game.world.get_node("TargetGhost"))
+			var fixed := ghost_stems.size() == moved_ghost.size()
+			if fixed:
+				for s_i in ghost_stems.size():
+					if not ghost_stems[s_i].is_equal_approx(moved_ghost[s_i]):
+						fixed = false
+			_expect(fixed, "The card's ghost stays fixed while the cutting changes")
+			game.model.angle = saved_angle
+			game._refresh()
+			await process_frame
 		game._present()
 		if i < Model.TARGETS.size() - 1:
 			_expect(game.model.target == i + 1, "The scene advances to card %d" % (i + 2))
