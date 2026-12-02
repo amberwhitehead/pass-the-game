@@ -1200,3 +1200,16 @@ petiole.
 - **Pea leaves** (`pea_garden.gd`). Compound, smaller, attached by a petiole.
 
 Full suite: 59 passed, 1 skipped, 3,615 checks.
+### `f0b8979` — Room 07: Brother Tansy and the eyes/spikes explanation
+
+Room 07's monk is now **Brother Tansy**, a fictional keeper, not Gregor Mendel.
+
+- The room NPC, his lines, both hall signs, the front-desk objective, the studbook
+  HUD, the source comments and the tests use Brother Tansy.
+- The pea ledger replaces the famous 315/101/787/277 counts with his own small
+  counts and the chalk line "THE EYES WATCH THE RABBITS / THE SPIKES DISAGREE".
+- His silly explanation appears in his room dialogue, the studbook HUD and the
+  chalkboard: the peas grew eyes to keep an eye on the abbey's rabbits; the
+  spikes are for the rabbits who swear they were only looking.
+
+Full suite: 59 passed, 1 skipped, 3,615 checks.
