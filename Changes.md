@@ -1161,3 +1161,22 @@ defects, two consumer-visible medium issues and several test/feedback gaps.
   rebuilds on a card change, and the art shares its meshes.
 
 Full suite: 59 passed, 1 skipped, 3,588 checks.
+### `d671e21` — The Vine Loom: an optional sandbox with six specimens
+
+The loom no longer gates the exit. It opens six cards, fills its ledger after
+three matches, and a NEW CARD button browses the rest.
+
+- **Six specimens** (`lsystem_model.gd`). The Spire (tall), The Weeping (short and
+  wide) and The Thicket (many-branched) join the Fan, Candelabra and Crown. NEW CARD
+  cycles the card, ghost and heat without presenting.
+- **Three fill the ledger.** A presented count tracks the ledger; the card stays on
+  the last presented specimen when it closes. The room trophy and the travellers'
+  board still remember the win.
+- **Optional** (`exit_rules.gd`, `objectives.gd`). The exit requires eight wins;
+  the front desk no longer points at the loom; its room and board piece remain.
+- **Medium review findings** (`7fc7767`). The shared seventh-chamber pieces now sit
+  side by side, and the card's printed bands agree with PRESENT.
+- **Tests.** Six cards, the browser, the three-present ledger, the optional exit,
+  and the existing overlay/heat/room coverage.
+
+Full suite: 59 passed, 1 skipped, 3,611 checks.
