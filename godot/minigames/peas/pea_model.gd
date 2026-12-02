@@ -1,5 +1,5 @@
 extends RefCounted
-## Brother Gregor's pea studbook: four genes, dominant and recessive alleles, and a
+## Brother Tansy's pea studbook: four genes, dominant and recessive alleles, and a
 ## deterministic pod that shows all four Punnett corners at once.
 ##
 ## Each pea's genotype is one integer. Gene j occupies bits 2j (first allele) and

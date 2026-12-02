@@ -2,7 +2,7 @@ extends "res://tests/test_suite.gd"
 ## The Pea Studbook: the four-gene phenotypes, the Punnett pod, the three beds and
 ## their exact breeding paths, saves, the 3D bench's focus/picking, and the scene's
 ## breed/present flow to the third specimen. The station stands in room 07 with
-## Brother Gregor beside it.
+## Brother Tansy beside it.
 ## Run: python3 tools/run_tests.py peas
 
 const ROOM := "res://scenes/room/room.tscn"
@@ -214,10 +214,10 @@ func _room() -> void:
 	_expect(station.prompt == "Open the pea studbook", "and its prompt names the cabinet")
 	var chamber: Vector3 = room.architecture.rooms.seventh
 	_expect((station.global_position - chamber).length() < 3.0, "The cabinet stands in bay seven")
-	_expect(room.find_child("PeaGarden", true, false) != null, "Brother Gregor's pea garden is dressed")
-	var monk: Node = room.get_node_or_null("BrotherGregor")
-	_expect(monk != null and monk.npc_name == "Brother Gregor" and "pea" in str(monk.lines).to_lower(),
-		"Brother Gregor stands by the beds talking about peas")
+	_expect(room.find_child("PeaGarden", true, false) != null, "Brother Tansy's pea garden is dressed")
+	var monk: Node = room.get_node_or_null("BrotherTansy")
+	_expect(monk != null and monk.npc_name == "Brother Tansy" and "pea" in str(monk.lines).to_lower(),
+		"Brother Tansy stands by the beds talking about peas")
 	room.queue_free()
 	await process_frame
 

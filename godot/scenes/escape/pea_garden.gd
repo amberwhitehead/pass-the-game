@@ -1,6 +1,6 @@
 extends RefCounted
-## Room 07 dressed as Brother Gregor's pea garden: a wooden trellis along the east
-## wall, a seed table with jars, the pea ledger chalkboard (Mendel's counts), seed
+## Room 07 dressed as Brother Tansy's pea garden: a wooden trellis along the east
+## wall, a seed table with jars, the pea ledger chalkboard (Brother Tansy's counts and the eyes/spikes joke), seed
 ## crates and a straw mat in front of the machine. Warm oil-light, no neon.
 ## Room-local space; +Z is the doorway.
 
@@ -70,7 +70,7 @@ static func build(room: Node3D) -> Node3D:
 	Geometry.box(garden, Vector3(3.09, 2.34, -0.95), Vector3(0.06, 1.05, 1.72), wood_dark)
 	Geometry.box(garden, Vector3(3.055, 2.34, -0.95), Vector3(0.02, 0.94, 1.58), chalk)
 	var ledger := Label3D.new()
-	ledger.text = "PEA LEDGER\n\nROUND      315\nWRINKLED   101\nTALL       787\nSHORT      277"
+	ledger.text = "PEA LEDGER\n\nROUND 17   WRINKLED 4\nTALL 12    SHORT 3\nEYED 9     SPIKED 2\n\nTHE EYES WATCH THE RABBITS\nTHE SPIKES DISAGREE"
 	ledger.font_size = 42
 	ledger.pixel_size = 0.0027
 	ledger.modulate = Color("e9e3d2")

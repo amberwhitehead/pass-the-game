@@ -31,8 +31,8 @@ const ROOM_SPECS := [
 	{"id": "challenge1", "center": Vector3(-14, 0, 11.2), "side": "south", "title": "04   WORKSHOP", "accent": Color(0.95, 0.53, 0.27), "station": "Challenge1", "npc": "Engineer"},
 	{"id": "challenge2", "center": Vector3(-7, 0, 11.2), "side": "south", "title": "05   CALENDAR", "accent": Color(0.41, 0.81, 0.65), "station": "Challenge2", "npc": "Mayan"},
 	{"id": "cards", "center": Vector3(7, 0, 11.2), "side": "south", "title": "03   THE BROTHERS", "accent": Color(0.93, 0.74, 0.34), "station": "Challenge3", "npc": "Augmented"},
-	# Bay Seven holds Brother Gregor's pea studbook; the eighth is still empty.
-	{"id": "seventh", "center": Vector3(-5.5, 0, -11.2), "side": "north", "title": "07   PEA GARDEN", "accent": Color(0.48, 0.95, 0.68), "station": "Challenge7", "npc": "BrotherGregor"},
+	# Bay Seven holds Brother Tansy's pea studbook; the eighth is still empty.
+	{"id": "seventh", "center": Vector3(-5.5, 0, -11.2), "side": "north", "title": "07   PEA GARDEN", "accent": Color(0.48, 0.95, 0.68), "station": "Challenge7", "npc": "BrotherTansy"},
 	{"id": "eighth", "center": Vector3(0, 0, 11.2), "side": "south", "title": "08   UNOPENED", "accent": Color(0.95, 0.55, 0.65), "station": "Challenge8", "npc": ""},
 	{"id": "roman", "center": Vector3(14.2, 0, 0), "side": "east", "title": "02   ROMAN FLOW", "accent": Color(0.35, 0.85, 0.7), "station": "Challenge5", "npc": "Roman"},
 ]
@@ -174,7 +174,7 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	if den:
 		glow = Color(0.78, 0.82, 0.92)
 	if spec.id == "seventh":
-		glow = Color(1.0, 0.94, 0.80)  # A warm greenhouse lamp over Brother Gregor's beds.
+		glow = Color(1.0, 0.94, 0.80)  # A warm greenhouse lamp over Brother Tansy's beds.
 	Geometry.lamp(room, Vector3(0, 3.9, 0), glow, 5.6, 1.25)
 	if not atrium and not egypt and not den:
 		var tube := Geometry.material(Color(1.0, 0.95, 0.84), 0.0, 1.3) if machines else strip
@@ -189,7 +189,7 @@ static func _build_room(parent: Node3D, spec: Dictionary, mats: Dictionary) -> v
 	var titles: Dictionary = {"egypt": "Egypt Fractal", "future_north": "Observatory", "challenge1": "Workshop", "challenge2": "Calendar", "cards": "The Brothers", "roman": "Roman Flow", "seventh": "Pea Garden", "eighth": "Unopened"}
 	var notes: Dictionary = {"egypt": "QUARTERS OF THE ROYAL ADVISOR", "future_north": "DECK SIX  ·  MIND THE GRATING",
 		"challenge1": "AUTHORISED PERSONNEL  ·  NO COFFEE ON CONSOLES", "challenge2": "HOUSE OF THE DAY COUNT",
-		"seventh": "BROTHER GREGOR  ·  TRAITS COUNTED DAILY", "eighth": "VISITING DELEGATION IN RESIDENCE", "roman": "WATERWORKS, BY ORDER OF THE AEDILE"}
+		"seventh": "BROTHER TANSY  ·  TRAITS COUNTED DAILY", "eighth": "VISITING DELEGATION IN RESIDENCE", "roman": "WATERWORKS, BY ORDER OF THE AEDILE"}
 	Signs.door(frame, spec.id, String(spec.title).left(2).to_int(), titles[spec.id], notes[spec.id], Vector3(0, 4.12, .22))
 	# Bay Seven is where the hall's visitors come from, and now the pea studbook.
 	if spec.id == "seventh":

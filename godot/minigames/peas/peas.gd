@@ -1,5 +1,5 @@
 extends MiniGame
-## The Pea Studbook (room 07). Brother Gregor wants three specimens. Each bed holds
+## The Pea Studbook (room 07). Brother Tansy wants three specimens. Each bed holds
 ## four peas; choose two parents and breed, inspect the four children, and present a
 ## pea that matches the card. The pod is not random: it holds all four Punnett corners.
 ##
@@ -77,10 +77,10 @@ func _ready() -> void:
 	var hud := preload("res://ui/puzzle_hud.gd").new()
 	add_child(hud)
 	hud.setup("07", "The Pea Studbook",
-		"Brother Gregor wants three specimens. Pick two parents and breed; the pod always shows all four corners. Present a pea that matches the card.")
+		"Brother Tansy wants three specimens. Pick two parents and breed; the pod always shows all four corners. Present a pea that matches the card.")
 	_hud = hud
 	super()
-	_say("Three specimens, child. The card names the first; read the alleles and choose two parents.")
+	_say("Three specimens, child. The card names the first; read the alleles and choose two parents. The eyes watch the rabbits; the spikes settle the argument.")
 	_refresh()
 
 

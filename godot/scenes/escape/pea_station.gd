@@ -1,7 +1,7 @@
 extends "res://scenes/room/prop.gd"
 ## Room 07's studbook cabinet: a lit niche showing three specimen peas on brass
 ## stands — the Wink, the Lantern and the Warlord — under a PEA STUDBOOK marquee,
-## with Brother Gregor's ledger on a shelf below. Station space: +Z faces the doorway.
+## with Brother Tansy's ledger on a shelf below. Station space: +Z faces the doorway.
 
 const Geometry := preload("res://scenes/escape/hub_geometry.gd")
 const Art := preload("res://minigames/peas/pea_art.gd")

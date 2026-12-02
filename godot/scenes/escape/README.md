@@ -5,7 +5,7 @@ and their NPCs occupy six small square chambers with real walkable doorways.
 Egypt (01) starts open; its first win reveals two portable prisms. Completing the
 beam route opens Roman Flow (02). Little Brother (03) remains accessible; the
 Workshop, Calendar and Observatory are games of their own, room 07 is Brother
-Gregor's pea garden with its studbook and vine loom, and room 08 keeps its
+Tansy's pea garden with its studbook and vine loom, and room 08 keeps its
 placeholder station. The hall is 29 m long with eight
 chambers (`ROOM_SPECS`).
 
@@ -96,7 +96,7 @@ Everything below dresses the hall or populates it; none of it is part of the opt
   and `sugar_cube.gd`, `calendar_station.gd`.
 - Rooms: `workshop_computers.gd`, `calendar_atrium.gd`, `egypt_quarters.gd`,
   `observatory_den.gd` (+ `_ship`, `_music`, `_song`, `dj_control.gd`), and bay
-  seven's `pea_station.gd` / `pea_garden.gd` (Brother Gregor's pea studbook:
+  seven's `pea_station.gd` / `pea_garden.gd` (Brother Tansy's pea studbook:
   the [breeding bench](../minigames/peas/pea_model.gd), the pea ledger and the
   specimens) and `vine_loom.gd` (the [vine loom](../minigames/lsystem/lsystem_model.gd),
   an optional second machine against the west wall; six cards to browse, a live

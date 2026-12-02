@@ -317,7 +317,7 @@ func _room() -> void:
 	_expect(loom != null and loom.prompt == "Work the vine loom", "and its prompt names it")
 	var chamber: Vector3 = room.architecture.rooms.seventh
 	_expect(loom != null and (loom.global_position - chamber).length() < 4.0, "The loom is inside the pea garden")
-	_expect(room.find_child("PeaGarden", true, false) != null, "and shares the room with Brother Gregor's beds")
+	_expect(room.find_child("PeaGarden", true, false) != null, "and shares the room with Brother Tansy's beds")
 	var plant_node := room.find_child("LoomPlant", true, false)
 	_expect(plant_node != null, "The loom shows a plant")
 	var m := Model.new()

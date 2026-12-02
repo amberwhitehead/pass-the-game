@@ -1,5 +1,5 @@
 extends Node3D
-## Brother Gregor's breeding bench in 3D: a wooden table with four pea stands, the
+## Brother Tansy's breeding bench in 3D: a wooden table with four pea stands, the
 ## selected-parent rings, three brass action plaques (breed, present, fresh stock),
 ## the specimen card on its lectern, and the monk himself in the background.
 ##

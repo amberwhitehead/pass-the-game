@@ -1,5 +1,5 @@
 extends Interactable
-## The second machine in Brother Gregor's pea garden: a wooden vine loom against the
+## The second machine in Brother Tansy's pea garden: a wooden vine loom against the
 ## west wall. Its plaque opens the L-system game, and its frame keeps the winning
 ## plant (or a sample Fan) climbing after the loom has been worked.
 ## Room-local space: the front faces +Z.
