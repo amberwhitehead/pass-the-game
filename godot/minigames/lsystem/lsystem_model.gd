@@ -270,8 +270,10 @@ static func turtle(sentence: String, angle_degrees: float) -> Dictionary:
 	var turn := deg_to_rad(angle_degrees)
 	var at := Vector2.ZERO
 	var heading := PI / 2.0
-	var stack: Array[Vector3] = []
+	var stack: Array[Dictionary] = []
 	var segments: Array = []
+	var paths: Array[Dictionary] = [{"points": [Vector2.ZERO], "parent": -1, "depth": 0}]
+	var active := 0
 	var tips := PackedVector2Array()
 	var min_x := 0.0
 	var max_x := 0.0
@@ -284,6 +286,7 @@ static func turtle(sentence: String, angle_degrees: float) -> Dictionary:
 			"F":
 				var next := at + Vector2(cos(heading), sin(heading))
 				segments.append([at, next])
+				(paths[active]["points"] as Array).append(next)
 				at = next
 				min_x = minf(min_x, at.x)
 				max_x = maxf(max_x, at.x)
@@ -296,17 +299,21 @@ static func turtle(sentence: String, angle_degrees: float) -> Dictionary:
 			"-":
 				heading -= turn
 			"[":
-				stack.append(Vector3(at.x, at.y, heading))
+				stack.append({"at": at, "heading": heading, "path": active})
 				branches += 1
+				paths.append({"points": [at], "parent": active, "depth": int(paths[active]["depth"]) + 1})
+				active = paths.size() - 1
 			"]":
 				if not stack.is_empty():
 					tips.append(at)
-					var saved: Vector3 = stack.pop_back()
-					at = Vector2(saved.x, saved.y)
-					heading = saved.z
+					var saved: Dictionary = stack.pop_back()
+					at = saved["at"]
+					heading = saved["heading"]
+					active = saved["path"]
 	tips.append(at)
 	return {
 		"segments": segments,
+		"paths": paths,
 		"tips": tips,
 		"branches": branches,
 		"tips_count": tips.size(),

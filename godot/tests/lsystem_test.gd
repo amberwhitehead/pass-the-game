@@ -53,6 +53,17 @@ func _grammar() -> void:
 
 	var branched := Model.turtle("F[+F]F", 90.0)
 	_expect(int(branched.branches) == 1 and int(branched.tips_count) == 2, "Brackets branch and make two tips")
+	var paths: Array = branched.paths
+	_expect(paths.size() == 2, "A bracket opens one connected child branch")
+	var root_points: Array = paths[0].points
+	var child_points: Array = paths[1].points
+	_expect((root_points[0] as Vector2).distance_to(Vector2.ZERO) < 0.001
+		and (root_points[2] as Vector2).distance_to(Vector2(0, 2)) < 0.001,
+		"The root path runs from the base to its tip")
+	_expect((child_points[0] as Vector2).distance_to(root_points[1]) < 0.001
+		and (child_points[1] as Vector2).distance_to(Vector2(-1, 1)) < 0.001,
+		"The child starts on its parent stem and ends at its own tip")
+	_expect(int(paths[1]["depth"]) == 1, "and is one level deep")
 	var tips: PackedVector2Array = branched.tips
 	_expect(tips[0].distance_to(Vector2(-1, 1)) < 0.001, "The branch tip is the end of the shoot, not its base")
 	_expect(tips[1].distance_to(Vector2(0, 2)) < 0.001, "and the final tip is the top of the stem")
@@ -347,7 +358,7 @@ func _stem_transforms(root: Node) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
 	for child in root.find_children("*", "MeshInstance3D", true, false):
 		var view := child as MeshInstance3D
-		if view.mesh is CylinderMesh:
+		if view.mesh is CylinderMesh and view.has_meta("loom_stem"):
 			out.append(view.transform)
 	return out
 

@@ -48,7 +48,7 @@ func refresh(model: RefCounted) -> void:
 		for child in _ghost_root.get_children():
 			_ghost_root.remove_child(child)
 			child.queue_free()
-		_ghost_root.add_child(Art.build(ghost, _ghost_mat, _ghost_leaf, _ghost_pod, true, 0.012,
+		_ghost_root.add_child(Art.build(ghost, _ghost_mat, _ghost_leaf, _ghost_pod, true, 0.016,
 			_fit, _center))
 	for child in _plant_root.get_children():
 		_plant_root.remove_child(child)

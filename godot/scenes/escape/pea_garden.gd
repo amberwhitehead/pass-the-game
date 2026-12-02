@@ -109,12 +109,12 @@ static func _plant(parent: Node3D, z0: float, index: int, stem: Material, leaf: 
 	for s in range(2, 14):
 		var side := -1.0 if s % 2 == 0 else 1.0
 		var direction := Vector3(-0.86, 0.30, side * 0.42).normalized()
-		_leaf(parent, points[s] + direction * 0.030, direction, leaf, leaf_mesh, side * 0.4 + index * 0.2)
+		_leaf(parent, points[s] + direction * 0.030, direction, stem, leaf, leaf_mesh, side * 0.4 + index * 0.2)
 		var other := Vector3(-0.80, 0.10, -side * 0.55).normalized()
-		_leaf(parent, points[s] + other * 0.030, other, leaf, leaf_mesh, -side * 0.35)
+		_leaf(parent, points[s] + other * 0.030, other, stem, leaf, leaf_mesh, -side * 0.35)
 		if s % 2 == 0:
 			var low := Vector3(-0.72, -0.18, side * 0.62).normalized()
-			_leaf(parent, points[s] + low * 0.028, low, leaf, leaf_mesh, side * 0.6)
+			_leaf(parent, points[s] + low * 0.028, low, stem, leaf, leaf_mesh, side * 0.6)
 	# Two side shoots, each with its own leaves, pod and flower.
 	for shoot_index in [4, 8]:
 		var shoot_base := points[shoot_index]
@@ -128,9 +128,9 @@ static func _plant(parent: Node3D, z0: float, index: int, stem: Material, leaf: 
 			_segment(parent, shoot[s], shoot[s + 1], 0.008, 0.012, stem)
 		for s in [1, 2, 3]:
 			var direction := Vector3(-0.82, 0.25, side * 0.5).normalized()
-			_leaf(parent, shoot[s] + direction * 0.03, direction, leaf, leaf_mesh, 0.35 * s)
+			_leaf(parent, shoot[s] + direction * 0.03, direction, stem, leaf, leaf_mesh, 0.35 * s)
 			_leaf(parent, shoot[s] + Vector3(-0.7, -0.05, -side * 0.5).normalized() * 0.03,
-				Vector3(-0.7, -0.05, -side * 0.5).normalized(), leaf, leaf_mesh, -0.4)
+				Vector3(-0.7, -0.05, -side * 0.5).normalized(), stem, leaf, leaf_mesh, -0.4)
 		_pod(parent, shoot[3], Vector3(-0.55, -0.45, side * 0.4).normalized(), pod, stem)
 		_flower(parent, shoot[3] + Vector3(-0.03, 0.05, 0.03), flower, flower_center)
 	# Three heavy pods on the main stem, and a flower at the tip.
@@ -162,18 +162,28 @@ static func _segment(parent: Node3D, a: Vector3, b: Vector3, top: float, bottom:
 	parent.add_child(view)
 
 
-static func _leaf(parent: Node3D, at: Vector3, direction: Vector3, mat: Material, mesh: Mesh,
-		roll: float) -> void:
-	var view := MeshInstance3D.new()
-	view.mesh = mesh
-	view.material_override = mat
-	view.scale = Vector3.ONE * 2.35
-	var z := direction.normalized()
-	var up := Vector3.UP if absf(z.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
-	var x := up.cross(z).normalized()
-	var y := z.cross(x)
-	view.transform = Transform3D(Basis(x, y, z) * Basis(Vector3.BACK, roll), at)
-	parent.add_child(view)
+static func _leaf(parent: Node3D, at: Vector3, direction: Vector3, stem_mat: Material,
+		mat: Material, mesh: Mesh, roll: float) -> void:
+	# A short petiole carries a compound leaf: one terminal and two side leaflets.
+	var out := direction.normalized()
+	var petiole_end := at + out * 0.055
+	_segment(parent, at, petiole_end, 0.004, 0.005, stem_mat)
+	var y := (out + Vector3.UP * 0.42).normalized()
+	var z := Vector3.BACK
+	if absf(y.dot(z)) > 0.94:
+		z = Vector3.RIGHT
+	var x := y.cross(z).normalized()
+	z = x.cross(y).normalized()
+	var basis := Basis(x, y, z) * Basis(Vector3.BACK, roll)
+	var scales := [0.95, 0.8, 0.8]
+	var offsets := [Vector3(0, 0.035, 0), Vector3(-0.030, -0.004, 0.006), Vector3(0.030, -0.004, 0.006)]
+	for i in 3:
+		var view := MeshInstance3D.new()
+		view.mesh = mesh
+		view.material_override = mat
+		view.transform = Transform3D(basis.scaled(Vector3.ONE * scales[i]),
+			petiole_end + basis * offsets[i])
+		parent.add_child(view)
 
 
 ## A pointed oval leaf in the XY plane, tip at +Y, normal +Z.
