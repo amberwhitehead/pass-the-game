@@ -240,11 +240,6 @@ func _objective_place(place: String) -> Variant:
 			return $Challenge6.global_position
 		"peas":
 			return $Challenge7.global_position
-		"lsystem":
-			var loom := find_child("VineLoom", true, false)
-			if loom != null:
-				return loom.global_position
-			return $Challenge7.global_position
 		"prisms":
 			return reward_pedestal.global_position
 		"receiver":

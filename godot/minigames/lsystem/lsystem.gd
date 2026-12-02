@@ -119,8 +119,13 @@ func _build_panel() -> void:
 	var title := Style.label("The Vine Loom", 30, Style.PAPER, true)
 	column.add_child(title)
 	column.add_child(Style.label("Match the gold card's outline, then present it.", 12, Style.MUTED))
+	var card_row := HBoxContainer.new()
+	card_row.add_theme_constant_override("separation", 8)
 	_target_label = Style.label("", 15, Style.GOLD)
-	column.add_child(_target_label)
+	_target_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card_row.add_child(_target_label)
+	card_row.add_child(_button("NEW CARD", _next_card, 108))
+	column.add_child(card_row)
 	_need_label = Style.label("", 13, Style.MUTED)
 	column.add_child(_need_label)
 	column.add_child(HSeparator.new())
@@ -232,6 +237,15 @@ func _button(text: String, action: Callable, width := 0.0) -> Button:
 	return button
 
 
+func _next_card() -> void:
+	if phase != "play":
+		_unavailable("The loom is finishing.")
+		return
+	model.cycle_target(1)
+	Sound.play("switch", self)
+	_refresh()
+
+
 func _append(symbol: String) -> void:
 	if phase != "play":
 		return
@@ -328,7 +342,8 @@ func _refresh() -> void:
 		_need_label.text = "The loom has all three silhouettes."
 	else:
 		var number := mini(model.target + 1, Model.TARGETS.size())
-		_target_label.text = "SPECIMEN %d OF 3  ·  %s" % [number, str(data.name).to_upper()]
+		_target_label.text = "SPECIMEN %d OF %d  ·  %s" % [number, Model.TARGETS.size(),
+		str(data.name).to_upper()]
 		_need_label.text = str(model.need_text())
 	_axiom_label.text = model.axiom if not model.axiom.is_empty() else "(empty)"
 	_x_label.text = str(Model.X_RULES[model.x_rule].name)

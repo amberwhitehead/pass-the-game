@@ -99,9 +99,9 @@ Everything below dresses the hall or populates it; none of it is part of the opt
   seven's `pea_station.gd` / `pea_garden.gd` (Brother Gregor's pea studbook:
   the [breeding bench](../minigames/peas/pea_model.gd), the pea ledger and the
   specimens) and `vine_loom.gd` (the [vine loom](../minigames/lsystem/lsystem_model.gd),
-  a second machine against the west wall; the card fixes the frame, the cutting
-  shares its scale and origin, and a live heat gauge and the missing directions
-  guide the tuning).
+  an optional second machine against the west wall; six cards to browse, a live
+  heat gauge and the missing directions guide the tuning, and the card fixes the
+  frame the cutting shares).
 - Break room: `secret_room.gd`, `break_coffee.gd`, `mug.gd`, `break_cameras.gd`,
   `egg_board.gd`, `arcade_cabinet.gd`.
 

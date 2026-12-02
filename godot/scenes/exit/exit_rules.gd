@@ -1,12 +1,14 @@
 extends RefCounted
-## What opens the hall's exit: a recorded win in every minigame that can be won. Anything
-## added to MiniGames.REGISTRY is required too unless it is listed in UNWINNABLE.
+## What opens the hall's exit: a recorded win in every required minigame. Anything
+## added to MiniGames.REGISTRY is required too unless it is listed in OPTIONAL.
 
-const UNWINNABLE := ["arcade"]  ## The secret room's cabinet only keeps a high score.
+## The arcade only keeps a high score; the Vine Loom is a sandbox whose wins are a
+## bonus, not a gate.
+const OPTIONAL := ["arcade", "lsystem"]
 
 
 static func required() -> Array:
-	return MiniGames.REGISTRY.keys().filter(func(id: String): return id not in UNWINNABLE)
+	return MiniGames.REGISTRY.keys().filter(func(id: String): return id not in OPTIONAL)
 
 
 static func remaining() -> Array:

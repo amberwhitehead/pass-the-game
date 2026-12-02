@@ -39,7 +39,23 @@ const TARGETS := [
 		"axiom": "X+[X]", "x_rule": 1, "f_rule": 1, "angle": 1, "iterations": 2,
 		"line": "A thorny crown of a vine. The compost will kneel.",
 	},
+	{
+		"name": "The Spire", "mood": "awesome",
+		"axiom": "X+X", "x_rule": 0, "f_rule": 0, "angle": 2, "iterations": 3,
+		"line": "A spire of a vine, tall enough to ring the abbey bell.",
+	},
+	{
+		"name": "The Weeping", "mood": "goofy",
+		"axiom": "F[+X][-X]", "x_rule": 2, "f_rule": 2, "angle": 4, "iterations": 2,
+		"line": "A weeping vine. The peas will politely pretend not to notice.",
+	},
+	{
+		"name": "The Thicket", "mood": "badass",
+		"axiom": "X+[X]+X", "x_rule": 1, "f_rule": 0, "angle": 1, "iterations": 2,
+		"line": "A thicket of a vine. The rabbits will need a map.",
+	},
 ]
+const PRESENTS_NEEDED := 3
 
 const TOLERANCE := {"height": 0.06, "spread": 0.10, "branches": 0.12}
 const SYMBOLS := ["F", "+", "-", "[", "]", "X"]
@@ -50,6 +66,7 @@ var f_rule := 0
 var angle := 0
 var iterations := 1
 var target := 0
+var presented := 0
 var finished := false
 
 var _plant_key := ""
@@ -168,16 +185,24 @@ func heat() -> float:
 	return clampf(1.0 - error / 3.0, 0.0, 1.0)
 
 
-## Present the current plant. On a match the card advances (or the loom is done).
+## Present the current plant. Three matches fill the ledger; the card deck keeps
+## the remaining specimens for browsing.
 func present() -> bool:
 	if finished or not matches():
 		return false
-	target += 1
-	if target >= TARGETS.size():
-		target = TARGETS.size() - 1
+	presented += 1
+	if presented >= PRESENTS_NEEDED:
 		finished = true
-		return true
+	else:
+		target = (target + 1) % TARGETS.size()
 	return true
+
+
+## Browse without presenting; the card, ghost and heat follow.
+func cycle_target(delta := 1) -> void:
+	if finished:
+		return
+	target = posmod(target + delta, TARGETS.size())
 
 
 func won() -> bool:
@@ -298,7 +323,7 @@ static func turtle(sentence: String, angle_degrees: float) -> Dictionary:
 
 func save_state() -> Dictionary:
 	return {"axiom": axiom, "x_rule": x_rule, "f_rule": f_rule, "angle": angle,
-		"iterations": iterations, "target": target}
+		"iterations": iterations, "target": target, "presented": presented}
 
 
 func load_state(state: Dictionary) -> void:
@@ -312,4 +337,5 @@ func load_state(state: Dictionary) -> void:
 	angle = posmod(int(state.get("angle", 0)), ANGLES.size())
 	iterations = clampi(int(state.get("iterations", 1)), 1, ITERATIONS_MAX)
 	target = clampi(int(state.get("target", 0)), 0, TARGETS.size() - 1)
+	presented = clampi(int(state.get("presented", 0)), 0, PRESENTS_NEEDED - 1)
 	finished = false

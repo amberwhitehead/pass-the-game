@@ -128,7 +128,7 @@ func _heat() -> void:
 
 func _play() -> void:
 	var m := Model.new()
-	for i in Model.TARGETS.size():
+	for i in Model.PRESENTS_NEEDED:
 		m.target = i
 		var data: Dictionary = m.target_data()
 		m.axiom = str(data.axiom)
@@ -138,16 +138,19 @@ func _play() -> void:
 		m.iterations = int(data.iterations)
 		_expect(m.present(), "Presenting %s advances the card" % data.name)
 	_expect(m.finished and m.won(), "Three presented specimens finish the loom")
+	_expect(not m.present(), "and a finished loom refuses more presenting")
 
 
 func _saves() -> void:
 	var m := Model.new()
 	m.axiom = "F[+X]"; m.x_rule = 2; m.f_rule = 1; m.angle = 3; m.iterations = 2; m.target = 1
+	m.presented = 2
 	var state: Dictionary = m.save_state()
 	var other := Model.new()
 	other.load_state(state)
 	_expect(other.axiom == "F[+X]" and other.x_rule == 2 and other.f_rule == 1 and other.angle == 3
-		and other.iterations == 2 and other.target == 1, "A cutting and its dials round-trip")
+		and other.iterations == 2 and other.target == 1 and other.presented == 2,
+		"A cutting, its dials and its ledger round-trip")
 	other.load_state({"axiom": "Q++", "x_rule": 99, "f_rule": -1, "angle": 99, "iterations": 9, "target": 9})
 	_expect(other.axiom == "X" and other.x_rule == 0 and other.f_rule == 2 and other.angle == 4
 		and other.iterations == Model.ITERATIONS_MAX and other.target == Model.TARGETS.size() - 1,
@@ -164,6 +167,7 @@ func _scene() -> void:
 	_expect(game.world.get_node_or_null("Plant") != null and game.world.get_node_or_null("TargetGhost") != null,
 		"The player's plant and the card's ghost both stand in the loom")
 	_expect(game.model.target == 0 and game.model.axiom == "X", "The loom opens on the first card and a bare cutting")
+	_expect(str(game._target_label.text).contains("OF 6"), "The card deck offers six specimens")
 	_expect(game._heat_bar != null and game._heat_label != null, "The editor has a loom-heat gauge")
 	_expect(game._heat_bar.value < 30.0, "A bare cutting starts cold on the gauge")
 	_expect(_art_top(game.world.get_node("TargetGhost")) > _art_top(game.world.get_node("Plant")) + 1.0,
@@ -189,6 +193,18 @@ func _scene() -> void:
 	if clear_button != null:
 		clear_button.pressed.emit()
 		_expect(game.model.axiom == "X", "CLEAR plants a fresh cutting")
+	var next_button: Button = null
+	for child in game._panel.find_children("*", "Button", true, false):
+		if (child as Button).text == "NEW CARD":
+			next_button = child
+	_expect(next_button != null, "The panel has a new-card button")
+	if next_button != null:
+		next_button.pressed.emit()
+		await process_frame
+		_expect(game.model.target == 1, "NEW CARD browses to the next specimen")
+		game.model.target = 0
+		game._refresh()
+		await process_frame
 	if del_button != null:
 		del_button.pressed.emit()
 		del_button.pressed.emit()
@@ -203,7 +219,7 @@ func _scene() -> void:
 	game.finished.connect(func(r: Dictionary):
 		result[0] = bool(r.get("won", false))
 		result[1] = r)
-	for i in Model.TARGETS.size():
+	for i in Model.PRESENTS_NEEDED:
 		game.model.target = i
 		var data: Dictionary = game.model.target_data()
 		game.model.axiom = str(data.axiom)
@@ -243,11 +259,11 @@ func _scene() -> void:
 			game._refresh()
 			await process_frame
 		game._present()
-		if i < Model.TARGETS.size() - 1:
+		if i < Model.PRESENTS_NEEDED - 1:
 			_expect(game.model.target == i + 1, "The scene advances to card %d" % (i + 2))
 	_expect(game.phase == "won", "Three presented plants win the loom")
 	_expect(game._first_symbol.disabled, "The finished loom disables its editor")
-	_expect(game.model.target == Model.TARGETS.size() - 1, "The finished loom rests on its last card")
+	_expect(game.model.target == Model.PRESENTS_NEEDED - 1, "The finished loom rests on its last presented card")
 	_expect(str(game._target_label.text).contains("LEDGER COMPLETE"), "and the panel closes the ledger")
 	for i in 240:
 		game._process(1.0 / 60.0)
@@ -295,7 +311,8 @@ func _room() -> void:
 	_expect(plant_node != null, "The loom shows a plant")
 	var m := Model.new()
 	m.axiom = "X+F"; m.x_rule = 0; m.f_rule = 0; m.angle = 1; m.iterations = 3
-	var expected := Art.build(m.plant(), null, null, null, false, 0.014)
+	var dummy := StandardMaterial3D.new()
+	var expected := Art.build(m.plant(), dummy, dummy, dummy, false, 0.014)
 	var room_stems := _stem_transforms(plant_node)
 	var expected_stems := _stem_transforms(expected)
 	var same := room_stems.size() > 0 and room_stems.size() == expected_stems.size()
@@ -312,7 +329,7 @@ func _room() -> void:
 	await process_frame
 	var m2 := Model.new()
 	m2.axiom = "X+[X]"; m2.x_rule = 1; m2.f_rule = 1; m2.angle = 1; m2.iterations = 2
-	var expected2 := Art.build(m2.plant(), null, null, null, false, 0.014)
+	var expected2 := Art.build(m2.plant(), dummy, dummy, dummy, false, 0.014)
 	var room_stems2 := _stem_transforms(plant_node)
 	var expected_stems2 := _stem_transforms(expected2)
 	var same2 := room_stems2.size() > 0 and room_stems2.size() == expected_stems2.size()
