@@ -52,6 +52,11 @@ var iterations := 1
 var target := 0
 var finished := false
 
+var _plant_key := ""
+var _plant_cache: Dictionary = {}
+var _ghost_key := -1
+var _ghost_cache: Dictionary = {}
+
 
 func _init() -> void:
 	reset()
@@ -101,16 +106,23 @@ func target_data() -> Dictionary:
 	return TARGETS[clampi(target, 0, TARGETS.size() - 1)]
 
 
-## The player's plant.
+## The player's plant. Cached: a refresh reads it several times.
 func plant() -> Dictionary:
-	return turtle(expand(axiom, x_rule, f_rule, iterations), ANGLES[angle])
+	var key := "%s|%d|%d|%d|%d" % [axiom, x_rule, f_rule, angle, iterations]
+	if key != _plant_key:
+		_plant_key = key
+		_plant_cache = turtle(expand(axiom, x_rule, f_rule, iterations), ANGLES[angle])
+	return _plant_cache
 
 
-## The plant on the card, drawn faintly behind the player's.
+## The plant on the card, drawn faintly behind the player's. Cached per card.
 func ghost() -> Dictionary:
-	var data := target_data()
-	return turtle(expand(str(data.axiom), int(data.x_rule), int(data.f_rule), int(data.iterations)),
-		ANGLES[int(data.angle)])
+	if target != _ghost_key:
+		_ghost_key = target
+		var data := target_data()
+		_ghost_cache = turtle(expand(str(data.axiom), int(data.x_rule), int(data.f_rule),
+			int(data.iterations)), ANGLES[int(data.angle)])
+	return _ghost_cache
 
 
 ## The card's requested metrics: the ghost's own numbers with a small tolerance.
@@ -119,11 +131,13 @@ func need() -> Dictionary:
 	var height := float(metrics.height)
 	var spread := float(metrics.spread)
 	var branches := int(metrics.branches)
+	# Round the printed bounds and the tested values to the same tenth, so the
+	# card's numbers and PRESENT agree at the edges.
 	return {
-		"height_min": height * (1.0 - TOLERANCE.height),
-		"height_max": height * (1.0 + TOLERANCE.height),
-		"spread_min": spread * (1.0 - TOLERANCE.spread),
-		"spread_max": spread * (1.0 + TOLERANCE.spread),
+		"height_min": snappedf(height * (1.0 - TOLERANCE.height), 0.1),
+		"height_max": snappedf(height * (1.0 + TOLERANCE.height), 0.1),
+		"spread_min": snappedf(spread * (1.0 - TOLERANCE.spread), 0.1),
+		"spread_max": snappedf(spread * (1.0 + TOLERANCE.spread), 0.1),
 		"branches_min": maxi(1, int(round(branches * (1.0 - TOLERANCE.branches)))),
 		"branches_max": int(round(branches * (1.0 + TOLERANCE.branches))),
 	}
@@ -136,8 +150,10 @@ func metrics() -> Dictionary:
 func matches() -> bool:
 	var have := metrics()
 	var want := need()
-	return float(have.height) >= float(want.height_min) and float(have.height) <= float(want.height_max) \
-		and float(have.spread) >= float(want.spread_min) and float(have.spread) <= float(want.spread_max) \
+	return snappedf(float(have.height), 0.1) >= float(want.height_min) \
+		and snappedf(float(have.height), 0.1) <= float(want.height_max) \
+		and snappedf(float(have.spread), 0.1) >= float(want.spread_min) \
+		and snappedf(float(have.spread), 0.1) <= float(want.spread_max) \
 		and int(have.branches) >= int(want.branches_min) and int(have.branches) <= int(want.branches_max)
 
 
@@ -170,7 +186,7 @@ func won() -> bool:
 
 func need_text() -> String:
 	var want := need()
-	return "height %.0f–%.0f  ·  spread %.0f–%.0f  ·  branches %d–%d" % [
+	return "height %.1f–%.1f  ·  spread %.1f–%.1f  ·  branches %d–%d" % [
 		float(want.height_min), float(want.height_max), float(want.spread_min), float(want.spread_max),
 		int(want.branches_min), int(want.branches_max)]
 
@@ -185,13 +201,15 @@ func missing_text() -> String:
 	var have := metrics()
 	var want := need()
 	var parts: Array[String] = []
-	if float(have.height) < float(want.height_min):
+	var height := snappedf(float(have.height), 0.1)
+	var spread := snappedf(float(have.spread), 0.1)
+	if height < float(want.height_min):
 		parts.append("taller")
-	elif float(have.height) > float(want.height_max):
+	elif height > float(want.height_max):
 		parts.append("shorter")
-	if float(have.spread) < float(want.spread_min):
+	if spread < float(want.spread_min):
 		parts.append("wider")
-	elif float(have.spread) > float(want.spread_max):
+	elif spread > float(want.spread_max):
 		parts.append("narrower")
 	if int(have.branches) < int(want.branches_min):
 		parts.append("more branches")

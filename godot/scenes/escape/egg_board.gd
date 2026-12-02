@@ -102,7 +102,17 @@ func _ready() -> void:
 	for entry: Dictionary in STAGES:
 		var chamber: Dictionary = Architecture.ROOM_SPECS.filter(func(r: Dictionary) -> bool: return r.id == CHAMBERS[entry.stage])[0]
 		var piece := Pieces.build(entry.piece)
-		piece.position = on_table(chamber.center, .007)
+		# Stages that share a chamber sit side by side on its tile, not on top of
+		# each other.
+		var slot := 0
+		var count := 0
+		for other: Dictionary in STAGES:
+			if CHAMBERS[other.stage] == CHAMBERS[entry.stage]:
+				if other.stage == entry.stage:
+					slot = count
+				count += 1
+		var offset := (float(slot) - (float(count) - 1.0) / 2.0) * 0.075
+		piece.position = on_table(chamber.center, .007) + Vector3(offset, 0.0, 0.0)
 		piece.rotation.y = PI
 		piece.visible = false
 		add_child(piece)

@@ -37,6 +37,7 @@ var _present_button: Button
 var _first_symbol: Button
 var _shown_target := -1
 var _phase_time := 0.0
+var _present_failed := false
 
 
 func _ready() -> void:
@@ -243,10 +244,13 @@ func _append(symbol: String) -> void:
 
 func _backspace() -> void:
 	if phase != "play":
+		_unavailable("The loom is finishing.")
 		return
 	if model.backspace():
 		Sound.play("pickup", self)
 		_refresh()
+	else:
+		_unavailable("The cutting is already empty.")
 
 
 func _clear() -> void:
@@ -295,14 +299,17 @@ func _present() -> void:
 	var data: Dictionary = model.target_data()
 	if not model.matches():
 		Sound.play("unavailable", self)
+		_present_failed = true
 		_status_label.text = "Not yet — check the card and the heat."
 		return
+	_present_failed = false
 	if model.present():
 		if model.finished:
 			phase = "won"
 			_phase_time = 0.0
 			Sound.play("victory", self)
-			_present_button.disabled = true
+			for child in _panel.find_children("*", "Button", true, false):
+				(child as Button).disabled = true
 		else:
 			Sound.play("confirm", self)
 		_refresh()
@@ -339,6 +346,9 @@ func _refresh() -> void:
 	_heat_label.text = _heat_word(heat, matched)
 	_heat_label.add_theme_color_override("font_color", heat_color)
 	_heat_fill.bg_color = heat_color
+	if _present_failed and matched:
+		_status_label.text = "The card is matched. Present it."
+		_present_failed = false
 	if model.finished:
 		_hint_label.text = "The ledger is full."
 	elif matched:

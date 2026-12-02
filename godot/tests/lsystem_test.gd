@@ -7,6 +7,7 @@ extends "res://tests/test_suite.gd"
 const ROOM := "res://scenes/room/room.tscn"
 const SCENE := "res://minigames/lsystem/lsystem.tscn"
 const Model := preload("res://minigames/lsystem/lsystem_model.gd")
+const Art := preload("res://minigames/lsystem/lsystem_art.gd")
 
 var _checks := 0
 var _failures := 0
@@ -24,6 +25,7 @@ func _run() -> void:
 	_play()
 	_saves()
 	await _scene()
+	await _resume()
 	await _room()
 	print("L-system: %d checks, %d failures" % [_checks, _failures])
 	quit(0 if _failures == 0 else 1)
@@ -170,19 +172,31 @@ func _scene() -> void:
 	# The symbol buttons feed the cutting.
 	var symbol_button: Button = null
 	var clear_button: Button = null
+	var del_button: Button = null
 	for child in game._panel.find_children("*", "Button", true, false):
 		var button := child as Button
 		if button.text == "F":
 			symbol_button = button
 		elif button.text == "CLEAR":
 			clear_button = button
-	_expect(symbol_button != null and clear_button != null, "The editor has symbol and clear buttons")
+		elif button.text == "DEL":
+			del_button = button
+	_expect(symbol_button != null and clear_button != null and del_button != null,
+		"The editor has symbol, clear and delete buttons")
 	if symbol_button != null:
 		symbol_button.pressed.emit()
 		_expect(game.model.axiom == "XF", "Pressing F appends to the cutting")
 	if clear_button != null:
 		clear_button.pressed.emit()
 		_expect(game.model.axiom == "X", "CLEAR plants a fresh cutting")
+	if del_button != null:
+		del_button.pressed.emit()
+		del_button.pressed.emit()
+		_expect(game.model.axiom.is_empty(), "DEL removes the last symbol")
+		_expect(str(game._status_label.text).contains("already empty"),
+			"and DEL on an empty cutting says so instead of doing nothing")
+	game._present()
+	_expect(str(game._status_label.text).contains("Not yet"), "A failed present says not yet")
 
 	game.process_mode = Node.PROCESS_MODE_DISABLED
 	var result := [false, {}]
@@ -202,6 +216,8 @@ func _scene() -> void:
 		if i == 0:
 			_expect(game._heat_bar.value > 95.0, "A matching cutting fills the heat gauge")
 			_expect(str(game._hint_label.text).contains("matches"), "and the live hint says it can be presented")
+			_expect(not str(game._status_label.text).contains("Not yet"),
+				"the failed-present status clears when the cutting matches")
 			var player_stems := _stem_transforms(game.world.get_node("Plant"))
 			var ghost_stems := _stem_transforms(game.world.get_node("TargetGhost"))
 			_expect(player_stems.size() > 0 and player_stems.size() == ghost_stems.size(),
@@ -230,6 +246,7 @@ func _scene() -> void:
 		if i < Model.TARGETS.size() - 1:
 			_expect(game.model.target == i + 1, "The scene advances to card %d" % (i + 2))
 	_expect(game.phase == "won", "Three presented plants win the loom")
+	_expect(game._first_symbol.disabled, "The finished loom disables its editor")
 	_expect(game.model.target == Model.TARGETS.size() - 1, "The finished loom rests on its last card")
 	_expect(str(game._target_label.text).contains("LEDGER COMPLETE"), "and the panel closes the ledger")
 	for i in 240:
@@ -243,7 +260,26 @@ func _scene() -> void:
 	await process_frame
 
 
+func _resume() -> void:
+	var game: Control = load(SCENE).instantiate()
+	game.resume_state = {"axiom": "F[+X]", "x_rule": 2, "f_rule": 1, "angle": 3,
+		"iterations": 2, "target": 1}
+	root.add_child(game)
+	current_scene = game
+	await process_frame
+	await process_frame
+	_expect(game.model.target == 1 and game.model.axiom == "F[+X]" and game.model.x_rule == 2
+		and game.model.f_rule == 1 and game.model.angle == 3 and game.model.iterations == 2,
+		"A resumed loom restores the card and the cutting")
+	_expect(game._heat_bar.value > 0.0 and str(game._target_label.text).contains("CANDELABRA"),
+		"and shows the resumed card with its heat")
+	game.queue_free()
+	await process_frame
+
+
 func _room() -> void:
+	Game.completed_minigames["lsystem"] = {"axiom": "X+F", "x_rule": 0, "f_rule": 0,
+		"angle": 1, "iterations": 3}
 	var room: Node3D = load(ROOM).instantiate()
 	root.add_child(room)
 	current_scene = room
@@ -255,7 +291,37 @@ func _room() -> void:
 	var chamber: Vector3 = room.architecture.rooms.seventh
 	_expect(loom != null and (loom.global_position - chamber).length() < 4.0, "The loom is inside the pea garden")
 	_expect(room.find_child("PeaGarden", true, false) != null, "and shares the room with Brother Gregor's beds")
-	_expect(room.find_child("LoomPlant", true, false) != null, "The loom shows a sample plant before it is won")
+	var plant_node := room.find_child("LoomPlant", true, false)
+	_expect(plant_node != null, "The loom shows a plant")
+	var m := Model.new()
+	m.axiom = "X+F"; m.x_rule = 0; m.f_rule = 0; m.angle = 1; m.iterations = 3
+	var expected := Art.build(m.plant(), null, null, null, false, 0.014)
+	var room_stems := _stem_transforms(plant_node)
+	var expected_stems := _stem_transforms(expected)
+	var same := room_stems.size() > 0 and room_stems.size() == expected_stems.size()
+	if same:
+		for s_i in room_stems.size():
+			if not room_stems[s_i].is_equal_approx(expected_stems[s_i]):
+				same = false
+	_expect(same, "The loom builds the saved winning plant")
+	expected.free()
+	# A later win rebuilds it from the new grammar.
+	Game.completed_minigames["lsystem"] = {"axiom": "X+[X]", "x_rule": 1, "f_rule": 1,
+		"angle": 1, "iterations": 2}
+	MiniGames.ended.emit("lsystem", {})
+	await process_frame
+	var m2 := Model.new()
+	m2.axiom = "X+[X]"; m2.x_rule = 1; m2.f_rule = 1; m2.angle = 1; m2.iterations = 2
+	var expected2 := Art.build(m2.plant(), null, null, null, false, 0.014)
+	var room_stems2 := _stem_transforms(plant_node)
+	var expected_stems2 := _stem_transforms(expected2)
+	var same2 := room_stems2.size() > 0 and room_stems2.size() == expected_stems2.size()
+	if same2:
+		for s_i in room_stems2.size():
+			if not room_stems2[s_i].is_equal_approx(expected_stems2[s_i]):
+				same2 = false
+	_expect(same2, "and rebuilds it after another win")
+	expected2.free()
 	room.queue_free()
 	await process_frame
 

@@ -3,7 +3,7 @@ extends "res://tests/test_suite.gd"
 ## a fresh game shows only the phone; real Egypt and Roman wins and either Brothers win
 ## add exactly their piece (never twice); losses and leaving add nothing; wins earned
 ## before the room is found are there on first entry; reloading and switching slots show
-## that slot's pieces; the unwired stages never appear; all seven pieces build and differ;
+## that slot's pieces; the unwired stages never appear; all eight pieces build and differ;
 ## and the board does not block the signs or the return panel.
 
 const SaveGame := preload("res://autoload/save_game.gd")
@@ -113,7 +113,16 @@ func _assets() -> void:
 	for entry: Dictionary in Board.STAGES:
 		var spec: Dictionary = Architecture.ROOM_SPECS.filter(func(r: Dictionary) -> bool: return r.id == Board.CHAMBERS[entry.stage])[0]
 		var at: Vector3 = plan.pieces[entry.stage].position
-		_expect(is_equal_approx(at.x, Board.on_table(spec.center).x) and is_equal_approx(at.z, Board.on_table(spec.center).z)
+		var slot := 0
+		var count := 0
+		for other: Dictionary in Board.STAGES:
+			if Board.CHAMBERS[other.stage] == Board.CHAMBERS[entry.stage]:
+				if other.stage == entry.stage:
+					slot = count
+				count += 1
+		var offset := (float(slot) - (float(count) - 1.0) / 2.0) * 0.075
+		_expect(is_equal_approx(at.x, Board.on_table(spec.center).x + offset)
+			and is_equal_approx(at.z, Board.on_table(spec.center).z)
 			and absf(at.x) < 0.84 and absf(at.z) < 0.68, "%s stands where its chamber is in the hall" % entry.stage)
 		var lit: bool = plan.tiles[entry.stage].material_override == plan._lit
 		var any_won := false
@@ -121,6 +130,19 @@ func _assets() -> void:
 			if Board.CHAMBERS[other.stage] == Board.CHAMBERS[entry.stage] and Board.won(other):
 				any_won = true
 		_expect(lit == any_won, "%s's chamber is lit when any game in it is won" % entry.stage)
+	# The seventh chamber holds two games on one tile. Either win lights it; each
+	# win shows its own piece, side by side.
+	Game.completed_minigames["peas"] = {}
+	plan.refresh()
+	_expect(plan.tiles["Pea Studbook"].material_override == plan._lit, "The pea win lights the shared seventh tile")
+	_expect(plan.pieces["Pea Studbook"].visible and not plan.pieces["Vine Loom"].visible,
+		"and shows only the pea piece")
+	_expect(plan.pieces["Pea Studbook"].position.distance_to(plan.pieces["Vine Loom"].position) > 0.01,
+		"The seventh chamber's two pieces sit apart")
+	Game.completed_minigames["lsystem"] = {}
+	plan.refresh()
+	_expect(plan.pieces["Pea Studbook"].visible and plan.pieces["Vine Loom"].visible,
+		"the loom win shows the vine piece too")
 	plan.queue_free()
 	var source := FileAccess.get_file_as_string("res://scenes/escape/egg_board.gd")
 	_expect("AI AGENT IMPLEMENTING A FUTURE STAGE: Connect this stage's genuine success condition" in source,

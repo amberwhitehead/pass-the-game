@@ -135,6 +135,6 @@ Its travellers' board (`egg_board.gd`) shows a phone for the player plus one pie
 per stage once that stage has a recorded win in `Game.completed_minigames`. The
 stage-to-piece mapping is `STAGES` in that file; every stage is wired to its game's
 recorded win. Room 07's pea studbook and vine loom share the seventh chamber's
-tile; a win in either lights it. Covered by `egg_board_test`. The room also has a coffee station, a
+tile, side by side; a win in either lights it. Covered by `egg_board_test`. The room also has a coffee station, a
 status table, six camera feeds and an arcade cabinet; its greeting reads "You found
 the secret break room".

@@ -14,6 +14,9 @@ var _pod: StandardMaterial3D
 var _ghost_mat: StandardMaterial3D
 var _ghost_leaf: StandardMaterial3D
 var _ghost_pod: StandardMaterial3D
+var _ghost_key := -1
+var _fit := 0.0
+var _center := 0.0
 
 
 func _ready() -> void:
@@ -32,21 +35,25 @@ func _ready() -> void:
 func refresh(model: RefCounted) -> void:
 	# Remove the old art at once: queue_free alone leaves it in the tree for the
 	# rest of the frame, so a fast edit would draw the old and new stems together.
-	for child in _plant_root.get_children():
-		_plant_root.remove_child(child)
-		child.queue_free()
-	for child in _ghost_root.get_children():
-		_ghost_root.remove_child(child)
-		child.queue_free()
 	var ghost: Dictionary = model.ghost()
 	# The card fixes the frame. Its ghost supplies the scale and centre for both
 	# plants, so the gold branches stay put while the cutting changes and a
-	# matching cutting lands exactly on them.
-	var fit := minf(Art.FIT_HEIGHT / maxf(float(ghost.height), 0.001),
-		FIT_WIDTH / maxf(float(ghost.spread), 0.001))
-	var center := (float(ghost.min_x) + float(ghost.max_x)) / 2.0
-	_plant_root.add_child(Art.build(model.plant(), _stem, _leaf, _pod, false, 0.016, fit, center))
-	_ghost_root.add_child(Art.build(ghost, _ghost_mat, _ghost_leaf, _ghost_pod, true, 0.012, fit, center))
+	# matching cutting lands exactly on them. The ghost art itself only changes
+	# when the card does.
+	if int(model.target) != _ghost_key:
+		_ghost_key = int(model.target)
+		_fit = minf(Art.FIT_HEIGHT / maxf(float(ghost.height), 0.001),
+			FIT_WIDTH / maxf(float(ghost.spread), 0.001))
+		_center = (float(ghost.min_x) + float(ghost.max_x)) / 2.0
+		for child in _ghost_root.get_children():
+			_ghost_root.remove_child(child)
+			child.queue_free()
+		_ghost_root.add_child(Art.build(ghost, _ghost_mat, _ghost_leaf, _ghost_pod, true, 0.012,
+			_fit, _center))
+	for child in _plant_root.get_children():
+		_plant_root.remove_child(child)
+		child.queue_free()
+	_plant_root.add_child(Art.build(model.plant(), _stem, _leaf, _pod, false, 0.016, _fit, _center))
 
 
 func _environment() -> void:
