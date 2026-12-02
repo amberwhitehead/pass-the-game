@@ -1105,3 +1105,21 @@ present.
 - **`docs/UI_PATTERNS.md`** records the live-tuning feedback rule.
 
 Full suite: 59 passed, 1 skipped, 3,570 checks.
+### `2a73879` — The Vine Loom: one frame for the cutting and the card
+
+The cutting and the card's gold ghost were each fitted and centred on their own
+bounds, so equal grammars did not line up and the displayed heights could not be
+compared. They now share one frame.
+
+- **One scale** (`lsystem_world.gd`). Both plants use a fit from the taller and
+  the wider of the two, and the same bounding-box centre, so heights and spreads
+  are directly comparable and a matching cutting overlays the ghost exactly.
+- **Real bounds** (`lsystem_model.gd`, `lsystem_art.gd`). The turtle records
+  `min_y`; height is the full top-to-bottom bounding height, and the art lifts
+  the lowest branch onto the planter.
+- **Tests.** A downward branch counts in the bbox; the ghost is visibly taller
+  than a bare cutting; and a matching cutting's stem cylinders map onto the
+  ghost's one for one once the freed art is flushed.
+- **README** notes the shared frame.
+
+Full suite: 59 passed, 1 skipped, 3,574 checks.
