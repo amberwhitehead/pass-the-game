@@ -1180,3 +1180,23 @@ three matches, and a NEW CARD button browses the rest.
   and the existing overlay/heat/room coverage.
 
 Full suite: 59 passed, 1 skipped, 3,611 checks.
+### `4ad8c0e` — The Vine Loom and pea leaves: connected branches, proper foliage
+
+The turtle now returns connected branch paths, and the art draws each branch as
+one continuous tapered tube with a filled joint at every node. Leaves hang from
+short petioles along the branches and at their tips; the card's ghost shares the
+same gauge.
+
+The pea garden's giant flat leaves were the old single leaf mesh scaled too far;
+they are now small compound leaves, a terminal and two side leaflets on a
+petiole.
+
+- **Branch math** (`lsystem_model.gd`). Each `[` opens a child path starting on
+  its parent's current stem point; the tests assert the shared joint, the depth,
+  the root path and the tips.
+- **Art** (`lsystem_art.gd`). Continuous stems with joint spheres, petioles,
+  leaves along the paths, pods on some tips; the ghost uses the same stem gauge so
+  a matching cutting overlays exactly.
+- **Pea leaves** (`pea_garden.gd`). Compound, smaller, attached by a petiole.
+
+Full suite: 59 passed, 1 skipped, 3,615 checks.
