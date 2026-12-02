@@ -1123,3 +1123,20 @@ compared. They now share one frame.
 - **README** notes the shared frame.
 
 Full suite: 59 passed, 1 skipped, 3,574 checks.
+### `c46762a` — The Vine Loom: the card holds still
+
+The card's ghost was fitted from the taller or wider of itself and the cutting,
+so it slid and rescaled on every edit; and queue_free left the old art in the
+tree for a frame, drawing old and new stems together.
+
+- **The card fixes the frame** (`lsystem_world.gd`). The ghost's bounding box
+  supplies the scale and centre for both plants. The gold branches stay put
+  while the cutting changes, and a matching cutting still lands on them exactly.
+- **No double frame** (`lsystem_world.gd`, `vine_loom.gd`). Old plant art is
+  removed from the tree before queue_free, so a fast edit never draws the old
+  and new stems at once.
+- **Tests.** The ghost's stems are unchanged while the cutting's angle changes,
+  and the matched stems still overlay one for one.
+- **README** says the card fixes the frame.
+
+Full suite: 59 passed, 1 skipped, 3,575 checks.
