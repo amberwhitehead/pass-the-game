@@ -45,6 +45,10 @@ func _grammar() -> void:
 	_expect(int(elbow.segments.size()) == 2 and is_equal_approx(float(elbow.height), 1.0)
 		and is_equal_approx(float(elbow.spread), 1.0), "A right-angle turn draws across")
 
+	var weeping := Model.turtle("F++FF", 90.0)
+	_expect(is_equal_approx(float(weeping.height), 2.0) and is_equal_approx(float(weeping.min_y), -1.0),
+		"A downward branch is part of the bounding height and floor")
+
 	var branched := Model.turtle("F[+F]F", 90.0)
 	_expect(int(branched.branches) == 1 and int(branched.tips_count) == 2, "Brackets branch and make two tips")
 	var tips: PackedVector2Array = branched.tips
@@ -160,6 +164,8 @@ func _scene() -> void:
 	_expect(game.model.target == 0 and game.model.axiom == "X", "The loom opens on the first card and a bare cutting")
 	_expect(game._heat_bar != null and game._heat_label != null, "The editor has a loom-heat gauge")
 	_expect(game._heat_bar.value < 30.0, "A bare cutting starts cold on the gauge")
+	_expect(_art_top(game.world.get_node("TargetGhost")) > _art_top(game.world.get_node("Plant")) + 1.0,
+		"The ghost and the cutting share one scale, so their heights compare")
 
 	# The symbol buttons feed the cutting.
 	var symbol_button: Button = null
@@ -192,9 +198,20 @@ func _scene() -> void:
 		game.model.angle = int(data.angle)
 		game.model.iterations = int(data.iterations)
 		game._refresh()
+		await process_frame
 		if i == 0:
 			_expect(game._heat_bar.value > 95.0, "A matching cutting fills the heat gauge")
 			_expect(str(game._hint_label.text).contains("matches"), "and the live hint says it can be presented")
+			var player_stems := _stem_transforms(game.world.get_node("Plant"))
+			var ghost_stems := _stem_transforms(game.world.get_node("TargetGhost"))
+			_expect(player_stems.size() > 0 and player_stems.size() == ghost_stems.size(),
+				"A matching cutting and its ghost have the same stems")
+			var overlays := player_stems.size() == ghost_stems.size()
+			if overlays:
+				for s_i in player_stems.size():
+					if not player_stems[s_i].is_equal_approx(ghost_stems[s_i]):
+						overlays = false
+			_expect(overlays, "and every stem maps onto the card's stem")
 		game._present()
 		if i < Model.TARGETS.size() - 1:
 			_expect(game.model.target == i + 1, "The scene advances to card %d" % (i + 2))
@@ -227,6 +244,22 @@ func _room() -> void:
 	_expect(room.find_child("LoomPlant", true, false) != null, "The loom shows a sample plant before it is won")
 	room.queue_free()
 	await process_frame
+
+
+func _stem_transforms(root: Node) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		var view := child as MeshInstance3D
+		if view.mesh is CylinderMesh:
+			out.append(view.transform)
+	return out
+
+
+func _art_top(root: Node) -> float:
+	var top := -INF
+	for child in root.find_children("*", "MeshInstance3D", true, false):
+		top = maxf(top, (child as Node3D).position.y)
+	return top
 
 
 func _expect(ok: bool, what: String) -> void:

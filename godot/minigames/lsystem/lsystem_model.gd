@@ -232,6 +232,7 @@ static func turtle(sentence: String, angle_degrees: float) -> Dictionary:
 	var tips := PackedVector2Array()
 	var min_x := 0.0
 	var max_x := 0.0
+	var min_y := 0.0
 	var max_y := 0.0
 	var branches := 0
 	for i in sentence.length():
@@ -243,6 +244,7 @@ static func turtle(sentence: String, angle_degrees: float) -> Dictionary:
 				at = next
 				min_x = minf(min_x, at.x)
 				max_x = maxf(max_x, at.x)
+				min_y = minf(min_y, at.y)
 				max_y = maxf(max_y, at.y)
 				if segments.size() >= SEGMENT_CAP:
 					break
@@ -265,10 +267,12 @@ static func turtle(sentence: String, angle_degrees: float) -> Dictionary:
 		"tips": tips,
 		"branches": branches,
 		"tips_count": tips.size(),
-		"height": max_y,
+		"height": max_y - min_y,
 		"spread": max_x - min_x,
 		"min_x": min_x,
 		"max_x": max_x,
+		"min_y": min_y,
+		"max_y": max_y,
 	}
 
 

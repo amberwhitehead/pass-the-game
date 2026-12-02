@@ -7,17 +7,18 @@ const FIT_HEIGHT := 2.0
 
 
 static func build(result: Dictionary, stem_mat: Material, leaf_mat: Material, pod_mat: Material,
-		ghost := false, thickness := 0.018) -> Node3D:
+		ghost := false, thickness := 0.018, fit_override := 0.0, center_override := NAN) -> Node3D:
 	var root := Node3D.new()
 	root.name = "LSystemPlant"
 	var height := maxf(float(result.height), 0.001)
-	var fit := FIT_HEIGHT / height
-	var center := (float(result.min_x) + float(result.max_x)) / 2.0
+	var fit := fit_override if fit_override > 0.0 else FIT_HEIGHT / height
+	var center := (float(result.min_x) + float(result.max_x)) / 2.0 if is_nan(center_override) else center_override
+	var floor := float(result.get("min_y", 0.0))
 	var leaf_mesh := _leaf_mesh()
 	for segment: Array in result.segments:
 		var a: Vector2 = segment[0]
 		var b: Vector2 = segment[1]
-		_stem(root, _map(a, center, fit), _map(b, center, fit), thickness, stem_mat)
+		_stem(root, _map(a, center, fit, floor), _map(b, center, fit, floor), thickness, stem_mat)
 	if ghost:
 		for tip: Vector2 in result.tips:
 			var bud := MeshInstance3D.new()
@@ -28,12 +29,12 @@ static func build(result: Dictionary, stem_mat: Material, leaf_mat: Material, po
 			mesh.rings = 4
 			bud.mesh = mesh
 			bud.material_override = stem_mat
-			bud.position = _map(tip, center, fit) + Vector3(0, 0, 0.03)
+			bud.position = _map(tip, center, fit, floor) + Vector3(0, 0, 0.03)
 			root.add_child(bud)
 	else:
 		var index := 0
 		for tip: Vector2 in result.tips:
-			var at := _map(tip, center, fit)
+			var at := _map(tip, center, fit, floor)
 			for side: float in [-1.0, 1.0]:
 				var leaf := MeshInstance3D.new()
 				leaf.mesh = leaf_mesh
@@ -58,8 +59,8 @@ static func build(result: Dictionary, stem_mat: Material, leaf_mat: Material, po
 	return root
 
 
-static func _map(point: Vector2, center: float, fit: float) -> Vector3:
-	return Vector3((point.x - center) * fit, point.y * fit, 0.0)
+static func _map(point: Vector2, center: float, fit: float, floor: float) -> Vector3:
+	return Vector3((point.x - center) * fit, (point.y - floor) * fit, 0.0)
 
 
 static func _stem(parent: Node3D, a: Vector3, b: Vector3, radius: float, mat: Material) -> void:

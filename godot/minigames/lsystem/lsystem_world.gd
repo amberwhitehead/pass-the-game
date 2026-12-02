@@ -3,6 +3,7 @@ extends Node3D
 ## green plant in front and the card's target silhouette in translucent gold behind.
 
 const Art := preload("res://minigames/lsystem/lsystem_art.gd")
+const FIT_WIDTH := 2.2
 
 var camera: Camera3D
 var _plant_root: Node3D
@@ -33,8 +34,19 @@ func refresh(model: RefCounted) -> void:
 		child.queue_free()
 	for child in _ghost_root.get_children():
 		child.queue_free()
-	_plant_root.add_child(Art.build(model.plant(), _stem, _leaf, _pod, false, 0.016))
-	_ghost_root.add_child(Art.build(model.ghost(), _ghost_mat, _ghost_leaf, _ghost_pod, true, 0.012))
+	var player: Dictionary = model.plant()
+	var ghost: Dictionary = model.ghost()
+	# One scale and one origin for both plants. Fit the taller and the wider, and
+	# centre their shared bounding box in the frame: heights and spreads are then
+	# directly comparable and a match overlaps exactly.
+	var top := maxf(float(player.height), float(ghost.height))
+	var spread := maxf(float(player.spread), float(ghost.spread))
+	var fit := minf(Art.FIT_HEIGHT / maxf(top, 0.001), FIT_WIDTH / maxf(spread, 0.001))
+	var lo := minf(float(player.min_x), float(ghost.min_x))
+	var hi := maxf(float(player.max_x), float(ghost.max_x))
+	var center := (lo + hi) / 2.0
+	_plant_root.add_child(Art.build(player, _stem, _leaf, _pod, false, 0.016, fit, center))
+	_ghost_root.add_child(Art.build(ghost, _ghost_mat, _ghost_leaf, _ghost_pod, true, 0.012, fit, center))
 
 
 func _environment() -> void:
