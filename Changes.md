@@ -1140,3 +1140,24 @@ tree for a frame, drawing old and new stems together.
 - **README** says the card fixes the frame.
 
 Full suite: 59 passed, 1 skipped, 3,575 checks.
+### `7fc7767` — Review fixes for the Vine Loom
+
+An independent review of the Loom changes found no blockers or high-severity
+defects, two consumer-visible medium issues and several test/feedback gaps.
+
+- **Shared board pieces** (`egg_board.gd`). The pea studbook and vine loom now
+  sit side by side on room 07's tile instead of interpenetrating. The board test
+  proves either win lights the tile, shows only its own piece and keeps the two
+  apart.
+- **Card bands** (`lsystem_model.gd`). The printed height and spread bands and
+  the match test now round to the same tenth, so the card's numbers and PRESENT
+  agree at the edges.
+- **Feedback** (`lsystem.gd`). DEL on an empty cutting says so; edits during the
+  closing beat say the loom is finishing; a failed present's "Not yet" clears
+  once the cutting matches; the editor disables on the win.
+- **Coverage.** Scene save/resume, the room trophy and its rebuild after another
+  win, the shared board tile, and the empty-cut/status paths.
+- **Cost.** Plant and ghost results are cached per state, the ghost art only
+  rebuilds on a card change, and the art shares its meshes.
+
+Full suite: 59 passed, 1 skipped, 3,588 checks.
