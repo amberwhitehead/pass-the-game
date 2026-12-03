@@ -50,7 +50,7 @@ func _load_room() -> void:
 
 func _test_architecture() -> void:
 	_expect(_room.architecture.rooms.size() == 8, "The hall has eight separate side rooms")
-	_expect(_room.architecture.stations.size() == 14, "All eight stations and the six hosts receive room placements")
+	_expect(_room.architecture.stations.size() == 15, "All eight stations and the seven hosts receive room placements")
 	for node_name: String in _room.architecture.stations:
 		var position: Vector3 = _room.architecture.stations[node_name].position
 		_expect(_room.get_node(node_name).position.is_equal_approx(position), node_name + " is in its side room")

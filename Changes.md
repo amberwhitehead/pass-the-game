@@ -961,3 +961,255 @@ Built with Claude Sonnet 5.5.
 - The empty seventh room has the 1950s workshop's brass portal on its west wall
   (`scenes/escape/bay_portal.gd`). The conference visitors now arrive from it and leave
   by it. It is scenery: no collision, nothing to use.
+
+## Amber Whitehead — December 1, 2026
+
+### `c672381` — Room 07: The Garden Engine
+
+The seventh bay is a pachinko stand now, and its machine is alive: every peg is a
+cell of Conway's Life. Plant pegs or step the garden, then pull the lever; the
+automaton keeps beating while the ball falls, and only the seed vault in the
+middle pocket wins.
+
+- **The board** (`minigames/pachinko/pachinko_model.gd`). A 9 by 12 Life field with
+  hard edges, a fixed chute down column two, three pockets and a ball under gravity.
+  The model is pure and deterministic, so a seed, a generation and a pattern always
+  give the same run; the tests drive it without a scene.
+  An untouched seed drains to the left gutter, generation eleven reaches the vault,
+  and a small painted deflector works too.
+- **The cabinet** (`minigames/pachinko/pachinko.gd`, `pachinko_board.gd`). A drawn
+  cabinet with a STEP and RESET bar, a DROP THE BALL lever, generation and peg
+  counters, ball trail, pocket labels and a live peg field. A miss returns the garden
+  exactly to its state when the lever was pulled; progress is saved between visits.
+- **Controls.** A cell cursor moves with the stick, D-pad, arrows/WASD or the mouse;
+  the main button is contextual, the second action (R2, Square, R) grows a
+  generation from anywhere, and holding it grows continuously. Taps pick a cell
+  directly.
+- **The room** (`scenes/escape/pachinko_station.gd`, `pachinko_parlour.gd`). Bay
+  seven has a 3D cabinet showing the same seed on its playfield, neon tubes, a prize
+  shelf and a mat; its visitors' portal is untouched.
+- **Progress.** Registered as a required stage, so it opens the exit like the other
+  games; the front desk points at it after the Observatory, and its win lights the
+  travellers' board with a new pachinko piece.
+
+This 2D board was replaced later the same day by the 3D pea garden below.
+
+### `9a014c1` — Mendel's Pea Garden: a 3D pea vine and Brother Gregor
+
+Room 07 is fitted out as a monastery pea garden, and its machine is a 3D brass
+trellis. The ball is a pea; the golden mother pod in the floor is the winning bed.
+
+- **The vine automaton** (`minigames/pachinko/pachinko_model.gd`). 12 angular slots,
+  12 levels, two rings. A planted pea climbs one level per generation, alternating a
+  straight run with a one-slot turn; at level four the strand braids into a second
+  one turning the other way. A blocked tip tries the other turn, then the other ring.
+  The rule is local and deterministic, and the next generation is previewed in white.
+- **The 3D chamber** (`pachinko_world.gd`, `pachinko.gd`). A fixed camera into a brass
+  cage, pea vines with leaves and pods, three quiet rim cups, the mother pod ringed
+  with peas, a trailing pea ball, and two flanking controls: a green grow hoop and a
+  red-topped drop lever. Up/down moves between the soil ring and the controls;
+  left/right chooses; the mouse picks bodies directly. Progress saves the peas and
+  generation; a miss restores the bed exactly.
+- **Brother Gregor and the garden** (`pachinko_parlour.gd`, `room.tscn`). A pea
+  trellis on the east wall, a seed table with jars, the pea ledger chalkboard with
+  Mendel's counts (315 round to 101 wrinkled; 787 tall to 277 short), seed crates and
+  a straw mat. Brother Gregor (the mali scholar model) stands by the beds with lines
+  about dominant and recessive peas, and the machine's notices speak in his voice.
+- **Wiring** is unchanged: the stage is required, the front desk points at it after
+  the Observatory, and the travellers' board lights its piece. The pea wins by
+  landing in the centre pod; the rim is a miss.
+
+This vine chamber was replaced later the same day by the pea studbook below.
+
+### `38784e3` — Room 07: The Pea Studbook, a Mendelian breeding bench
+
+The ball and the cabinet's pachinko board are gone. Room 07 is Brother Gregor's pea
+garden, and its machine is a breeding bench with three specimen cards: the Wink, the
+Lantern and the Pea Warlord.
+
+- **Genetics** (`minigames/peas/pea_model.gd`). Four genes — size (T/t), eyes (E/e),
+  glow (L/l, glowing is recessive), spikes (S/s) — with the genotype shown as letters
+  and as physiology. A pod is deterministic: four children, one Punnett corner each,
+  with true-breeding parents breeding true.
+- **Three beds.** Each specimen comes from its own seed stock. Choose two parents,
+  breed, read the four children, and present a pea that matches the card. Fresh stock
+  restores the current bed. The exact crosses for all three are in the suite.
+- **The bench** (`pea_world.gd`, `peas.gd`, `pea_art.gd`). A 3D wooden bench with four
+  pea stands, parent rings, three brass actions (breed, present, fresh stock) and
+  Brother Gregor behind it. Peas are built from their genes: size, one or two eyes,
+  angry brows, spikes, a sprout and a glow light. Mouse picks stands and plaques; the
+  stick/D-pad moves within the peas and out to the actions.
+- **The room** (`pea_station.gd`, `pea_garden.gd`, `room.tscn`). The cabinet's niche
+  shows the three specimens on stands under a PEA STUDBOOK marquee. The bay keeps the
+  pea trellis, seed table and jars, the pea ledger (Mendel's 315:101 and 787:277) and
+  Brother Gregor in person, now talking about parents, dominant traits and fresh stock.
+- **Wiring.** The stage is `peas`, required by the exit, named on the desk card after
+  the Observatory, and lit on the travellers' board. Old `pachinko` progress is ignored.
+
+### `d4420b6` — Pea-garden plants
+
+- Room 07's trellis now grows four bushy pea plants from a planter: thick climbing
+  stems, pointed leaves, hanging pods, curling tendrils and small flowers
+  (`scenes/escape/pea_garden.gd`). The old floating pods are gone.
+- The bay's ceiling lamp is warm greenhouse light over the beds instead of the green
+  accent glow, so the foliage and pods read as plants.
+- Side shoots are kept short (about a quarter of a metre) so the plants read as
+  bushes rather than bare sticks.
+## Amber Whitehead — December 2, 2026
+
+### `a2ebeb8` — Room 07: The Vine Loom, a second machine in the pea garden
+
+Room 07 now holds two games. Against the west wall, a wooden loom grows a plant
+from a grammar: the player builds an axiom from F, +, -, [ ] and X, chooses the X
+and F productions, an angle and an iteration count, and matches three silhouette
+cards — the Fan, the Candelabra and the Crown.
+
+- **The grammar** (`minigames/lsystem/lsystem_model.gd`). A pure, deterministic
+  L-system with three X productions (Bush, Weed, Fern), three F productions
+  (Double, Fork, Fan), five angles and up to four iterations. A turtle turns the
+  expanded string into stems, branches and tips; each target has tolerances on
+  height, spread and branch count. Presenting a match advances the card; three
+  matches finish the loom.
+- **The bench** (`lsystem.gd`, `lsystem_world.gd`, `lsystem_art.gd`). A 2D editor
+  panel of ordinary focusable buttons over a 3D terrarium: the player's plant in
+  green, the card's silhouette ghost in gold. Controller, keyboard and mouse all
+  reach the same buttons; a finished loom closes the ledger.
+- **The room** (`scenes/escape/vine_loom.gd`). A framed loom, planter and VINE LOOM
+  plaque stand against the room's west wall, showing a sample Fan until a saved win
+  builds the winning plant from the grammar.
+- **Wiring.** The stage is `lsystem`, registered and required; the front desk names
+  it after the pea studbook, the exit now needs nine wins, and the travellers'
+  board gains a vine piece (the pea studbook and the loom share room 07's tile,
+  which lights when either is won).
+- **Tests.** `lsystem_test` covers expansion, the turtle, the three cards, the
+  editor's present path, saves and the room station; the affected hall suites were
+  extended for the ninth win and the shared tile.
+
+Full suite: 59 passed, 1 skipped, 3,561 checks.
+### `0b1143a` — The Vine Loom: a hot-cold gauge
+
+Tuning by trial was too opaque. The loom now answers every edit with a live
+heat reading and the missing directions, rather than only a pass/fail at
+present.
+
+- **`heat()`** (`minigames/lsystem/lsystem_model.gd`) measures the cutting's
+  height, spread and branches against the card's exact silhouette: 0 cold, 1 a
+  match.
+- **The gauge** (`lsystem.gd`) fills a LOOM HEAT bar from cold blue through
+  amber to the card's teal, labels COLD/COOL/WARM/HOT/MATCH, and prints
+  "It wants to be taller, wider, more branches" on every change. The present
+  button still glows at the card's acceptable bands, and the panel opens with
+  "Match the gold card's outline, then present it."
+- **Tests** cover the bare cutting cold, a near cutting between, each card's
+  own grammar hot, and the scene's gauge from a cold start to a full match.
+- **`docs/UI_PATTERNS.md`** records the live-tuning feedback rule.
+
+Full suite: 59 passed, 1 skipped, 3,570 checks.
+### `2a73879` — The Vine Loom: one frame for the cutting and the card
+
+The cutting and the card's gold ghost were each fitted and centred on their own
+bounds, so equal grammars did not line up and the displayed heights could not be
+compared. They now share one frame.
+
+- **One scale** (`lsystem_world.gd`). Both plants use a fit from the taller and
+  the wider of the two, and the same bounding-box centre, so heights and spreads
+  are directly comparable and a matching cutting overlays the ghost exactly.
+- **Real bounds** (`lsystem_model.gd`, `lsystem_art.gd`). The turtle records
+  `min_y`; height is the full top-to-bottom bounding height, and the art lifts
+  the lowest branch onto the planter.
+- **Tests.** A downward branch counts in the bbox; the ghost is visibly taller
+  than a bare cutting; and a matching cutting's stem cylinders map onto the
+  ghost's one for one once the freed art is flushed.
+- **README** notes the shared frame.
+
+Full suite: 59 passed, 1 skipped, 3,574 checks.
+### `c46762a` — The Vine Loom: the card holds still
+
+The card's ghost was fitted from the taller or wider of itself and the cutting,
+so it slid and rescaled on every edit; and queue_free left the old art in the
+tree for a frame, drawing old and new stems together.
+
+- **The card fixes the frame** (`lsystem_world.gd`). The ghost's bounding box
+  supplies the scale and centre for both plants. The gold branches stay put
+  while the cutting changes, and a matching cutting still lands on them exactly.
+- **No double frame** (`lsystem_world.gd`, `vine_loom.gd`). Old plant art is
+  removed from the tree before queue_free, so a fast edit never draws the old
+  and new stems at once.
+- **Tests.** The ghost's stems are unchanged while the cutting's angle changes,
+  and the matched stems still overlay one for one.
+- **README** says the card fixes the frame.
+
+Full suite: 59 passed, 1 skipped, 3,575 checks.
+### `7fc7767` — Review fixes for the Vine Loom
+
+An independent review of the Loom changes found no blockers or high-severity
+defects, two consumer-visible medium issues and several test/feedback gaps.
+
+- **Shared board pieces** (`egg_board.gd`). The pea studbook and vine loom now
+  sit side by side on room 07's tile instead of interpenetrating. The board test
+  proves either win lights the tile, shows only its own piece and keeps the two
+  apart.
+- **Card bands** (`lsystem_model.gd`). The printed height and spread bands and
+  the match test now round to the same tenth, so the card's numbers and PRESENT
+  agree at the edges.
+- **Feedback** (`lsystem.gd`). DEL on an empty cutting says so; edits during the
+  closing beat say the loom is finishing; a failed present's "Not yet" clears
+  once the cutting matches; the editor disables on the win.
+- **Coverage.** Scene save/resume, the room trophy and its rebuild after another
+  win, the shared board tile, and the empty-cut/status paths.
+- **Cost.** Plant and ghost results are cached per state, the ghost art only
+  rebuilds on a card change, and the art shares its meshes.
+
+Full suite: 59 passed, 1 skipped, 3,588 checks.
+### `d671e21` — The Vine Loom: an optional sandbox with six specimens
+
+The loom no longer gates the exit. It opens six cards, fills its ledger after
+three matches, and a NEW CARD button browses the rest.
+
+- **Six specimens** (`lsystem_model.gd`). The Spire (tall), The Weeping (short and
+  wide) and The Thicket (many-branched) join the Fan, Candelabra and Crown. NEW CARD
+  cycles the card, ghost and heat without presenting.
+- **Three fill the ledger.** A presented count tracks the ledger; the card stays on
+  the last presented specimen when it closes. The room trophy and the travellers'
+  board still remember the win.
+- **Optional** (`exit_rules.gd`, `objectives.gd`). The exit requires eight wins;
+  the front desk no longer points at the loom; its room and board piece remain.
+- **Medium review findings** (`7fc7767`). The shared seventh-chamber pieces now sit
+  side by side, and the card's printed bands agree with PRESENT.
+- **Tests.** Six cards, the browser, the three-present ledger, the optional exit,
+  and the existing overlay/heat/room coverage.
+
+Full suite: 59 passed, 1 skipped, 3,611 checks.
+### `4ad8c0e` — The Vine Loom and pea leaves: connected branches, proper foliage
+
+The turtle now returns connected branch paths, and the art draws each branch as
+one continuous tapered tube with a filled joint at every node. Leaves hang from
+short petioles along the branches and at their tips; the card's ghost shares the
+same gauge.
+
+The pea garden's giant flat leaves were the old single leaf mesh scaled too far;
+they are now small compound leaves, a terminal and two side leaflets on a
+petiole.
+
+- **Branch math** (`lsystem_model.gd`). Each `[` opens a child path starting on
+  its parent's current stem point; the tests assert the shared joint, the depth,
+  the root path and the tips.
+- **Art** (`lsystem_art.gd`). Continuous stems with joint spheres, petioles,
+  leaves along the paths, pods on some tips; the ghost uses the same stem gauge so
+  a matching cutting overlays exactly.
+- **Pea leaves** (`pea_garden.gd`). Compound, smaller, attached by a petiole.
+
+Full suite: 59 passed, 1 skipped, 3,615 checks.
+### `f0b8979` — Room 07: Brother Tansy and the eyes/spikes explanation
+
+Room 07's monk is now **Brother Tansy**, a fictional keeper, not Gregor Mendel.
+
+- The room NPC, his lines, both hall signs, the front-desk objective, the studbook
+  HUD, the source comments and the tests use Brother Tansy.
+- The pea ledger replaces the famous 315/101/787/277 counts with his own small
+  counts and the chalk line "THE EYES WATCH THE RABBITS / THE SPIKES DISAGREE".
+- His silly explanation appears in his room dialogue, the studbook HUD and the
+  chalkboard: the peas grew eyes to keep an eye on the abbey's rabbits; the
+  spikes are for the rabbits who swear they were only looking.
+
+Full suite: 59 passed, 1 skipped, 3,615 checks.

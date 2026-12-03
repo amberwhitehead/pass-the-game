@@ -4,8 +4,10 @@ The main room now hosts the optical connector puzzle. The existing station games
 and their NPCs occupy six small square chambers with real walkable doorways.
 Egypt (01) starts open; its first win reveals two portable prisms. Completing the
 beam route opens Roman Flow (02). Little Brother (03) remains accessible; the
-Workshop, Calendar and Observatory are games of their own, and rooms 07 and 08 keep
-placeholder stations. The hall is 29 m long with eight chambers (`ROOM_SPECS`).
+Workshop, Calendar and Observatory are games of their own, room 07 is Brother
+Tansy's pea garden with its studbook and vine loom, and room 08 keeps its
+placeholder station. The hall is 29 m long with eight
+chambers (`ROOM_SPECS`).
 
 ## Playing
 
@@ -93,7 +95,13 @@ Everything below dresses the hall or populates it; none of it is part of the opt
 - Creatures and charging: `jellyfish.gd` (flock), `jelly_panel.gd` (BLOOPS), `sugar.gd`
   and `sugar_cube.gd`, `calendar_station.gd`.
 - Rooms: `workshop_computers.gd`, `calendar_atrium.gd`, `egypt_quarters.gd`,
-  `observatory_den.gd` (+ `_ship`, `_music`, `_song`, `dj_control.gd`).
+  `observatory_den.gd` (+ `_ship`, `_music`, `_song`, `dj_control.gd`), and bay
+  seven's `pea_station.gd` / `pea_garden.gd` (Brother Tansy's pea studbook:
+  the [breeding bench](../minigames/peas/pea_model.gd), the pea ledger and the
+  specimens) and `vine_loom.gd` (the [vine loom](../minigames/lsystem/lsystem_model.gd),
+  an optional second machine against the west wall; six cards to browse, a live
+  heat gauge and the missing directions guide the tuning, and the card fixes the
+  frame the cutting shares).
 - Break room: `secret_room.gd`, `break_coffee.gd`, `mug.gd`, `break_cameras.gd`,
   `egg_board.gd`, `arcade_cabinet.gd`.
 
@@ -126,6 +134,7 @@ centre). Visits are not saved. Covered by `secret_room_test`.
 Its travellers' board (`egg_board.gd`) shows a phone for the player plus one piece
 per stage once that stage has a recorded win in `Game.completed_minigames`. The
 stage-to-piece mapping is `STAGES` in that file; every stage is wired to its game's
-recorded win. Covered by `egg_board_test`. The room also has a coffee station, a
+recorded win. Room 07's pea studbook and vine loom share the seventh chamber's
+tile, side by side; a win in either lights it. Covered by `egg_board_test`. The room also has a coffee station, a
 status table, six camera feeds and an arcade cabinet; its greeting reads "You found
 the secret break room".

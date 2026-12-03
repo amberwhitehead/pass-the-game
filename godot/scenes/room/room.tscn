@@ -1,9 +1,10 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scenes/room/room.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/room/brothers_station.gd" id="s_cards_station"]
 [ext_resource type="Script" path="res://scenes/room/workshop_station.gd" id="s_workshop_station"]
 [ext_resource type="Script" path="res://scenes/escape/calendar_station.gd" id="s_calendar_station"]
+[ext_resource type="Script" path="res://scenes/escape/pea_station.gd" id="s_pea_station"]
 [ext_resource type="PackedScene" path="res://scenes/room/player.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/room/npc.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/room/prop.tscn" id="4"]
@@ -24,6 +25,7 @@
 [ext_resource type="PackedScene" path="res://assets/characters/officer_colonel.glb" id="m_officer_colonel"]
 [ext_resource type="PackedScene" path="res://assets/characters/egyptian.glb" id="m_egyptian"]
 [ext_resource type="PackedScene" path="res://assets/characters/officer_captain.glb" id="m_officer_captain"]
+[ext_resource type="PackedScene" path="res://assets/characters/mali_scholar.glb" id="m_mali_scholar"]
 
 [sub_resource type="Environment" id="1"]
 background_mode = 1
@@ -121,9 +123,11 @@ color = Color(0.4, 1, 0.5, 1)
 shape = 2
 
 [node name="Challenge7" parent="." instance=ExtResource("4")]
-prompt = "Examine"
-label_text = "Seventh room · coming soon"
-color = Color(0.55, 0.7, 0.95, 1)
+script = ExtResource("s_pea_station")
+prompt = "Open the pea studbook"
+minigame_id = "peas"
+label_text = "The Pea Studbook"
+color = Color(0.5, 1, 0.7, 1)
 shape = 2
 
 [node name="Challenge8" parent="." instance=ExtResource("4")]
@@ -131,6 +135,12 @@ prompt = "Examine"
 label_text = "Eighth room · coming soon"
 color = Color(0.95, 0.55, 0.65, 1)
 shape = 3
+
+[node name="BrotherTansy" parent="." instance=ExtResource("3")]
+npc_name = "Brother Tansy"
+lines = Array[String](["Ah. A visitor. I am Brother Tansy, keeper of the pea studbook. Three specimens are still missing.", "Choose two parents; every child is one corner of the square. There is no luck in it, only counts.", "The eyes? The peas grew them to keep an eye on the abbey's rabbits. The spikes are for the rabbits who swear they were only looking.", "The card on the bench asks for the Wink, the Lantern, and the Warlord. Bring me their children.", "The loom against the west wall grows a plant from a sentence. Do not ask it to explain."])
+lines_repeat = Array[String](["Dominant is loud; recessive hides. The pod shows all four corners. Read them.", "The eyes watch the rabbits. The spikes settle the argument. I breed for both.", "If the bed goes sour, take fresh stock. Even I start again in spring.", "A round pea is not a personality. A spiked, glowing warlord — that is a personality.", "The studbook counts the children; the loom counts the grammar. Different ledgers, same garden."])
+model = ExtResource("m_mali_scholar")
 
 [node name="MetricA" parent="." instance=ExtResource("3")]
 transform = Transform3D(0.94386, 0, 0.33035, 0, 1, 0, -0.33035, 0, 0.94386, 2.6, 0.0, -3.6)

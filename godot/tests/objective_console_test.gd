@@ -92,11 +92,15 @@ func _run() -> void:
 	await process_frame
 	_expect("CALENDAR" in console._chapter.text, "and then to the first one still open, whichever order they were won in")
 	await _point_at(console, _room.get_node("Challenge2").global_position, "the calendar")
-	for id in ["calendar", "observatory"]:
+	for id in ["calendar", "observatory", "peas"]:
 		_game.record_win(id, {"won": true})
-	MiniGames.ended.emit("observatory", {"won": true})
+	MiniGames.ended.emit("peas", {"won": true})
 	await process_frame
-	_expect(Objectives.current().place == "exit" and "HOME" in console._chapter.text.to_upper(), "Everything won, it points at the exit")
+	_expect(not _game.completed_minigames.has("lsystem")
+		and "lsystem" not in preload("res://scenes/exit/exit_rules.gd").required(),
+		"The Vine Loom is an optional playground")
+	_expect(Objectives.current().place == "exit" and "HOME" in console._chapter.text.to_upper(),
+		"Every required test won, it points at the exit")
 
 	_room.queue_free()
 	await process_frame

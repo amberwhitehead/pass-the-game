@@ -21,6 +21,7 @@ Every screen must be fully playable with a controller, and with mouse and keyboa
 - **Any pad slot.** Browsers put pads in later slots (a DualSense showed up as 2). Pad events made in code use `device = -1`; polled reads loop over `Input.get_connected_joypads()`.
 - **Menus** use Godot's `ui_*` actions; ✕ is `ui_accept` and ○ is `ui_cancel` (`game.gd`).
 - **2D point-and-click** screens get a stick-driven cursor (`minigames/workshop/pad_pointer.gd`); **board games** get a focus that steps between legal targets (`minigames/cards/table_pad.gd`). Moving the mouse hands control back to it; tiny mouse jitter (< 4 px) doesn't.
+- **Benches and grids** may step a focus with the stick or D-pad and let the mouse pick the same things. Keep the main action contextual (the prompt names the pea, cell or control). A bench may put its tools on a row of brass actions reached with up/down: the Pea Studbook moves between its peas and breed/present/fresh (`minigames/peas/`).
 - Keyboard keys stay rebindable (Controls); Escape still opens the menu.
 
 ## Showing buttons
@@ -50,6 +51,7 @@ Every screen must be fully playable with a controller, and with mouse and keyboa
 ## Feedback
 
 - **Setting something down**: with nothing targeted, the main button first asks anything in the group `placer` (`try_place(player)`), e.g. a held sugar cube goes on the floor under the crosshair, where a faint preview shows. Only then shrug.
+- **Tuning puzzles get hot-cold feedback while you edit.** A number or a shape the player tunes gets a live gauge and the missing directions on every change, not a pass/fail only at submit. The Vine Loom fills a LOOM HEAT bar and says "It wants to be taller, wider, more branches", then turns teal and says "It matches the card" when the card's bands are met (`minigames/lsystem/lsystem.gd`).
 - **Never silent.** Every press does something visible. When an action can't do anything here (nothing targeted, an empty socket with empty hands, an item that doesn't fit, ○ with nothing to go back from), the hands **shrug**: `get_tree().call_group("player_feedback", "shrug")`. Add the "unavailable" sound and a hint saying why when there is a reason to give.
 - **First-person hands act things out, and are otherwise out of sight** (`scenes/escape/fp_hands.gd`): the right hand (which holds items) reaches to use, place or take; the left waves when a conversation opens; both roll palms up, mirrored, to shrug.
 
